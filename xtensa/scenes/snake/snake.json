@@ -1,0 +1,90 @@
+{
+  "sceneClass": "snake",
+  "type": "scene",
+  "reflink": "shaders_common.json",
+  "reflink": "image_common.json",
+  "skyName": "chapel",
+  "images": [
+    {
+      "name": "textures/4761-normal.jpg",
+      "type": "2D",
+      "isLinear": true
+    }
+  ],
+  "materials": [
+    {
+      "name": "SnakeFloor",
+      "KdR": 0.12,
+      "KdG": 0.12,
+      "KdB": 0.14,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "LitOpaque",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
+      "name": "Glass",
+      "opacity": 0.55,
+      "ior": 1.52,
+      "illum": 7.0,
+      "roughness": 0.05,
+      "transmissionFactor": 0.05,
+      "TfR": 0.9,
+      "TfG": 0.95,
+      "TfB": 1.0,
+      "shaders": {
+        "DRAWPASS_TRANS": {
+          "shader": "Glass",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
+      "name": "GlassCore",
+      "KdR": 0.6,
+      "KdG": 0.9,
+      "KdB": 1.0,
+      "KeR": 0.3,
+      "KeG": 0.5,
+      "KeB": 0.6,
+      "emissiveStrength": 1.0,
+      "opacity": 0.6,
+      "roughness": 0.3,
+      "metalness": 0.0,
+      "shaders": {
+        "DRAWPASS_TRANS": {
+          "shader": "LitTrans",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_NORMAL_MAP_SLOT": "textures/4761-normal.jpg"
+      }
+    },
+    {
+      "name": "EquirectangularSky",
+      "shaders": {
+        "DRAWPASS_SKYBOX": {
+          "shader": "Sky",
+          "perms": [ "skycube" ]
+        }
+      },
+      "textures": {
+        "TEXTURE_SLOT_0": "chapel_env.img"
+      }
+    }
+  ],
+  "camera": [ 0.0, -18.0, 22.0 ]
+}

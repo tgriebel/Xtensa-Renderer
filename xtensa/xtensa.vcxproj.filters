@@ -5,6 +5,9 @@
     <ClCompile Include="scenes\chess\chessScene.cpp">
       <Filter>Scene Types</Filter>
     </ClCompile>
+    <ClCompile Include="scenes\snake\snakeScene.cpp">
+      <Filter>Scene Types</Filter>
+    </ClCompile>
     <ClCompile Include="..\external\imgui\imgui.cpp">
       <Filter>external\imgui</Filter>
     </ClCompile>
@@ -238,6 +241,9 @@
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="scenes\chess\chessScene.h">
+      <Filter>Scene Types</Filter>
+    </ClInclude>
+    <ClInclude Include="scenes\snake\snakeScene.h">
       <Filter>Scene Types</Filter>
     </ClInclude>
     <ClInclude Include="..\external\imgui\imconfig.h">

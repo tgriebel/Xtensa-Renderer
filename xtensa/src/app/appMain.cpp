@@ -17,6 +17,7 @@
 
 #include "../../scenes/chess/chessScene.h"
 #include "../../scenes/emu/nesScene.h"
+#include "../../scenes/snake/snakeScene.h"
 
 #include "imguiInterface.h"
 
@@ -89,6 +90,7 @@ MakeCVar( BOOL,		r_ssao, true );
 MakeCVar( BOOL,		r_dof, true );
 MakeCVar( BOOL,		r_rtReflection, true );
 MakeCVar( BOOL,		c_imgui, true );
+MakeCVar( BOOL,		c_editorMode, true );
 MakeCVar( INT,		r_fullscreenMode, 0 );
 MakeCVar( INT,		r_windowWidth, -1 );
 MakeCVar( INT,		r_windowHeight, -1 );
@@ -172,6 +174,9 @@ void InitSceneType( const std::string type, Scene** scene )
 	}
 	else if ( type == "nes" ) {
 		*scene = new NesScene();
+	}
+	else if ( type == "snake" ) {
+		*scene = new FlowScene();
 	}
 	else {
 		*scene = new Scene();
