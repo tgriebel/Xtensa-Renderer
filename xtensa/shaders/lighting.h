@@ -51,6 +51,7 @@ float ShadowPCF( Texture2D shadowMap, SamplerComparisonState samp,
 surfaceInput_t CalculateSurfaceInput( const gpuGlobals_t globals, const gpuView_t view, const gpuMaterial_t material, const geometryAttributes_t attribs )
 {
 	float3 albedoSample = material.albedo.rgb;
+	float albedoAlpha = 1.0f;
 	float3 normalSample = float3( 0.0f, 0.0f, 1.0f );
 	float roughnessSample = material.roughness;
 	float metalnessSample = material.metalness;
@@ -70,7 +71,9 @@ surfaceInput_t CalculateSurfaceInput( const gpuGlobals_t globals, const gpuView_
 
 	if( isTextured )
 	{
-		albedoSample *= SampleTexture( globalTextures, bilinearSamplerWrap, material, GGX_ALBEDO_MAP_SLOT, uv ).rgb;
+		const float4 albedoTexSample = SampleTexture( globalTextures, bilinearSamplerWrap, material, GGX_ALBEDO_MAP_SLOT, uv );
+		albedoSample *= albedoTexSample.rgb;
+		albedoAlpha *= albedoTexSample.a;
 
 		normalSample = SampleTextureNormal( globalTextures, bilinearSamplerWrap, material, GGX_NORMAL_MAP_SLOT, uv ).xyz;
 
@@ -103,6 +106,7 @@ surfaceInput_t CalculateSurfaceInput( const gpuGlobals_t globals, const gpuView_
 	surfaceInput_t surfaceInput = (surfaceInput_t)0;
 
 	surfaceInput.albedo = albedoSample;
+	surfaceInput.alpha = albedoAlpha;
 	surfaceInput.roughness = saturate( globals.generic.x * roughnessSample + globals.generic.y );
 	surfaceInput.metallic = saturate( globals.generic.z * metalnessSample + globals.generic.w );
 	surfaceInput.emissive = emissiveSample;

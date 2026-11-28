@@ -17,6 +17,7 @@ struct surfaceInput_t
 	float3	B;
 	float3	position;
 	float3	albedo;
+	float	alpha;
 	float3	ccNormal;
 	float3	emissive;
 	float3	sheenColor;

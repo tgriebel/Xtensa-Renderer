@@ -8,52 +8,66 @@
 #include "../../src/scene/sceneBase.h"
 #include "../../src/asset_types/model.h"
 #include <GfxCore/math/samplerGen.h>
-#include <deque>
 #include <vector>
 
-class SnakeSegment;
+class ParticleEntity;
+
+
+enum snakeControlMode_t
+{
+	SNAKE_CONTROL_MODE_NONE		= 0,
+	SNAKE_CONTROL_MODE_KEYBOARD	= 1,
+	SNAKE_CONTROL_MODE_FOLLOW	= 2,
+	SNAKE_CONTROL_MODE_HUNT		= 3,
+};
+
+
+class SnakeSegment : public Entity
+{
+public:
+	snakeControlMode_t	controlMode = SNAKE_CONTROL_MODE_NONE;
+
+	SnakeSegment*		next = nullptr;
+	SnakeSegment*		prev = nullptr;
+	Entity*				inner = nullptr;
+	bool				active = false;
+
+	vec2f				velocity = vec2f( 0.0f, 0.0f );
+
+	// Updated each frame by FindClosestSnakes(). nullptr means no other snake exists yet.
+	SnakeSegment*		closestSnake = nullptr;
+};
+
 
 class FlowScene : public Scene
 {
 private:
-	static const int32_t		GridWidth = 15;
-	static const int32_t		GridHeight = 15;
-	static const int32_t		MaxSegments = 5;
-	static constexpr float		TileSize = 1.0f;
-	static constexpr float		MoveSpeed = 5.0f;			// Max speed — velocity is clamped to this, not snapped to it
-	static constexpr float		Acceleration = 20.0f;		// Units/sec^2 applied while a direction is held
-	static constexpr float		Damping = 15.0f;			// Units/sec^2 of deceleration applied while no direction is held
-	static constexpr float		SegmentSpacing = 0.45f;
-	static constexpr float		CollisionRadius = 0.35f;
-	static constexpr int32_t	SelfCollisionSkip = 3;
+	static const int32_t			GridWidth = 200;	// Needs room for ~1000 snakes eventually
+	static const int32_t			GridHeight = 200;
+	static const int32_t			SnakeSegmentCount = 1000;	// One shared pool — the player is just segment 0
+	static constexpr float			TileSize = 1.0f;
+	static constexpr float			MoveSpeed = 5.0f;
+	static constexpr float			Acceleration = 20.0f;
+	static constexpr float			Damping = 15.0f;
+	static constexpr int32_t		SelfCollisionSkip = 3;
 
-	std::deque< vec2f >		trail;
-	vec2f					headPos = vec2f( 0.0f, 0.0f );	// Continuous grid-unit position, not tile-snapped
-	vec2f					velocity = vec2f( 0.0f, 0.0f);	// Grid units/sec, built up by acceleration rather than set directly
-	float					trailAccumulator = 0.0f;		// Distance travelled since the last trail sample
-	int32_t					segmentCount = 0;				// How many trailing points are active body segments
+	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 
-	vec2f					foodPos = vec2f( 0.0f, 0.0f );
-	bool					gameStarted = false;	// Waits for the first direction key before moving
-	bool					gameOver = false;
-	uint32_t				score = 0;
+	bool							m_gameStarted = false;
 
-	Entity*						headEntity = nullptr;
-	Entity*						headInnerEntity = nullptr;		// Non-refractive glowing core, nested inside headEntity
-	Entity*						foodEntity = nullptr;
-	Entity*						foodInnerEntity = nullptr;		// Non-refractive glowing core, nested inside foodEntity
+	SnakeSegment					m_snakePool[ SnakeSegmentCount ];
+	SnakeSegment*					playerHead = nullptr;
 
-	std::vector< SnakeSegment* >	segmentPool;		// Owns the nodes; size MaxSegments - 1
-	SnakeSegment*					bodySegmentHead = nullptr;
-	SnakeSegment*					bodySegmentTail = nullptr;
+	ParticleEntity*					particleEntity = nullptr;
 
-	UniformSamplerGen			foodSampler; // Range set once in Init(), reused for every SpawnFood() call
-
-	vec2f	SegmentPos( const int32_t segmentIndex ) const; // 0 = first segment behind the head
-	void	TrimTrail();
-	void	SpawnFood();
 	void	ResetGame();
 	void	SyncEntities();
+	void	SetKeyboardMovementDelta();
+	void	UpdateKeyboardSnake( SnakeSegment& snake, const float dt );
+	void	SpawnSnakes( const hdl_t sphereModelHdl );
+	void	FindClosestSnakes();
+	void	UpdateHuntingSnakes( const float dt );
+	void	UpdateHuntingSnake( SnakeSegment& snake, const float dt );
 
 public:
 	FlowScene() : Scene() {}

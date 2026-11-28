@@ -108,7 +108,7 @@ psOutput_t PSMain( vsToPsInterpolators input )
 
     float4 outColor;
 	outColor.rgb = Lo + ambient + surfaceInput.emissive;
-    outColor.a = material.opacity;
+    outColor.a = material.opacity * surfaceInput.alpha;
 #define DEBUG_LIGHTING
     
 #ifdef DEBUG_LIGHTING

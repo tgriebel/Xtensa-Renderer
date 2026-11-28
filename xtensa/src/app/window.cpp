@@ -83,6 +83,8 @@ static KeyPair GlfwKeyMap[] =
 	{ GLFW_KEY_RIGHT,		KEY_RIGHT_ARROW },
 	{ GLFW_KEY_UP,			KEY_UP_ARROW },
 	{ GLFW_KEY_DOWN,		KEY_DOWN_ARROW },
+	{ GLFW_KEY_ENTER,		KEY_ENTER },
+	{ GLFW_KEY_SPACE,		KEY_SPACE },
 #endif
 };
 
