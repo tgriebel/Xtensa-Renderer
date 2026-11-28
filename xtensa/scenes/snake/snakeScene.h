@@ -8,6 +8,7 @@
 #include "../../src/scene/sceneBase.h"
 #include "../../src/asset_types/model.h"
 #include <GfxCore/math/samplerGen.h>
+#include <GfxCore/acceleration/spatialGrid.h>
 #include <vector>
 
 class ParticleEntity;
@@ -34,7 +35,6 @@ public:
 
 	vec2f				velocity = vec2f( 0.0f, 0.0f );
 
-	// Updated each frame by FindClosestSnakes(). nullptr means no other snake exists yet.
 	SnakeSegment*		closestSnake = nullptr;
 };
 
@@ -42,9 +42,9 @@ public:
 class FlowScene : public Scene
 {
 private:
-	static const int32_t			GridWidth = 200;	// Needs room for ~1000 snakes eventually
+	static const int32_t			GridWidth = 200;
 	static const int32_t			GridHeight = 200;
-	static const int32_t			SnakeSegmentCount = 1000;	// One shared pool — the player is just segment 0
+	static const int32_t			SnakeSegmentCount = 2000;
 	static constexpr float			TileSize = 1.0f;
 	static constexpr float			MoveSpeed = 5.0f;
 	static constexpr float			Acceleration = 20.0f;
@@ -59,6 +59,10 @@ private:
 	SnakeSegment*					playerHead = nullptr;
 
 	ParticleEntity*					particleEntity = nullptr;
+
+	// Acceleration-strucutre
+	std::vector<vec2f>				m_snakeLocations;
+	std::vector<SnakeSegment*>		m_spartiallySortedSegments;
 
 	void	ResetGame();
 	void	SyncEntities();

@@ -6,9 +6,6 @@
 extern Window g_window;
 
 
-
-
-
 class ParticleEntity : public Entity
 {
 public:
@@ -117,6 +114,9 @@ void FlowScene::Init()
 
 void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 {
+	m_snakeLocations.reserve( SnakeSegmentCount );
+	m_spartiallySortedSegments.reserve( SnakeSegmentCount );
+
 	const float segRadius = TileSize * 0.4f;
 
 	// The floor is centered on the world origin, so the spawn range has to be too —
@@ -174,12 +174,28 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 
 void FlowScene::FindClosestSnakes()
 {
-	// Brute-force nearest-neighbor search over every active snake segment, run from
-	// the point of view of each snake that's still actively hunting (the front of its
-	// own chain, not yet attached to anyone — the player's KEYBOARD segment never
-	// qualifies). O(SnakeSegmentCount^2) per frame — fine at this population, but this
-	// is the part that gets replaced by a kdTree once the pool grows toward the
-	// ~1000-snake target.
+	m_snakeLocations.clear();
+	m_spartiallySortedSegments.clear();
+
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		if ( m_snakePool[ i ].next == nullptr )
+		{
+			m_snakeLocations.push_back( m_snakePool[ i ].GetOrigin().xy );
+			m_spartiallySortedSegments.push_back( &m_snakePool[ i ] );
+		}
+	}
+
+	// Cells are one TileSize across, matching the floor's own grid units. The floor
+	// is centered on the world origin, so the grid's min corner sits at -halfExtent.
+	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
+
+	SpatialGrid<SnakeSegment*> grid;
+	grid.Build( m_snakeLocations, m_spartiallySortedSegments, TileSize, GridWidth, GridHeight, gridOrigin );
+
+	// Then each snake that's still actively hunting (the front of its own chain, not
+	// yet attached to anyone — the player's KEYBOARD segment never qualifies) queries
+	// the grid instead of doing an O(n) linear scan.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		SnakeSegment& searcher = m_snakePool[ i ];
@@ -190,41 +206,19 @@ void FlowScene::FindClosestSnakes()
 			continue;
 		}
 
-		const vec2f searcherPos = searcher.GetOrigin().xy;
-
-		SnakeSegment* closest = nullptr;
-		float closestDistSq = FLT_MAX;
-
-		auto considerCandidate = [ & ]( SnakeSegment& candidate )
-		{
-			// Only an exposed tail end (nothing linked behind it yet) is a valid
-			// attach point, and it can't be a segment already part of the searcher's
-			// own chain (walking up `prev` from the candidate would reach the searcher).
-			if ( candidate.next != nullptr ) {
-				return;
-			}
-
-			for ( const SnakeSegment* node = &candidate; node != nullptr; node = node->prev )
-			{
-				if ( node == &searcher ) {
-					return;
-				}
-			}
-
-			const vec2f toCandidate = candidate.GetOrigin().xy - searcherPos;
-			const float distSq = ( toCandidate.x * toCandidate.x ) + ( toCandidate.y * toCandidate.y );
-			if ( distSq < closestDistSq )
-			{
-				closestDistSq = distSq;
-				closest = &candidate;
-			}
-		};
-
-		for ( int32_t j = 0; j < SnakeSegmentCount; ++j ) {
-			considerCandidate( m_snakePool[ j ] );
+		// The one candidate that must never be picked is the searcher's own exposed
+		// tail (itself, if it has no followers yet) -- every other candidate belongs
+		// to a different chain, so there's nothing else to exclude.
+		SnakeSegment* ownTail = &searcher;
+		while ( ownTail->next != nullptr ) {
+			ownTail = ownTail->next;
 		}
 
-		searcher.closestSnake = closest;
+		auto isValid = [ ownTail ]( SnakeSegment* candidate ) { return candidate != ownTail; };
+
+		SnakeSegment* closest = nullptr;
+		float closestDistSq = 0.0f;
+		searcher.closestSnake = grid.FindNearest( searcher.GetOrigin().xy, isValid, closest, closestDistSq ) ? closest : nullptr;
 	}
 }
 
