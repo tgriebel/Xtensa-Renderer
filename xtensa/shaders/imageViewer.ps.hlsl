@@ -98,7 +98,6 @@ psOutput_t PSMain( vsToPsInterpolators input )
 	else
 	{
 		output.outColor   = color * tint;
-		output.outColor.a = tint.a > 0.0f ? color.a : 1.0f;
 	}
 
 	// Viewer is SDR — clamp the tinted result back to [0, 1].

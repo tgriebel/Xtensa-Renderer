@@ -173,6 +173,15 @@ void MouseMoveCallback( GLFWwindow* window, double xpos, double ypos )
 	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_DISABLED );
 	mouse.SetCentered( true );
 }
+
+
+void MouseScrollCallback( GLFWwindow* window, double xoffset, double yoffset )
+{
+	Window* appWindow = reinterpret_cast< Window* >( glfwGetWindowUserPointer( window ) );
+	Mouse& mouse = appWindow->input.GetMouseRef();
+
+	mouse.AccumulateScroll( static_cast<float>( yoffset ) );
+}
 #endif
 
 
@@ -288,6 +297,7 @@ void Window::Init()
 	glfwSetKeyCallback( window, KeyCallback );
 	glfwSetMouseButtonCallback( window, MousePressCallback );
 	glfwSetCursorPosCallback( window, MouseMoveCallback );
+	glfwSetScrollCallback( window, MouseScrollCallback );
 #endif
 
 	mouseLocked = true;

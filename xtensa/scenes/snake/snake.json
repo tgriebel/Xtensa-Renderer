@@ -70,6 +70,25 @@
       }
     },
     {
+      "name": "ViewportIndicator",
+      "KdR": 1.0,
+      "KdG": 1.0,
+      "KdB": 1.0,
+      "opacity": 0.9,
+      "roughness": 1.0,
+      "metalness": 0.0,
+      "KeR": 1.0,
+      "KeG": 0.9,
+      "KeB": 0.2,
+      "emissiveStrength": 6.0,
+      "shaders": {
+        "DRAWPASS_TRANS": {
+          "shader": "LitTrans",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
       "name": "Glass",
       "opacity": 0.55,
       "ior": 1.52,

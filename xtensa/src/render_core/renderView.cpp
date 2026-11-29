@@ -10,6 +10,7 @@
 
 #include "../app/window.h"
 #include "../app/input.h"
+#include "../app/imguiInterface.h"
 #include "../render_core/debugMenu.h"
 
 #include "../draw_passes/debug2dPass.h"
@@ -42,6 +43,37 @@ void DrawDebugMenu( RenderView& view )
 }
 
 
+void DrawMinimapOverlay( const Image* image )
+{
+#if defined( USE_IMGUI )
+	extern void AddImageViewerCallback( ImDrawList* dl, const imageViewerCallbackData_t& callbackData );
+
+	int width, height;
+	g_window.GetWindowSize( width, height );
+
+	const float margin = 16.0f;
+	const float size = 256.0f * 0.9f; // 90% of the original on-screen size
+
+	imageViewerCallbackData_t data{};
+	data.image				= image;
+	data.x					= static_cast<float>( width ) - size - margin;
+	data.y					= margin;
+	data.width				= size;
+	data.height				= size;
+	data.tint				= vec4f( 1.0f, 1.0f, 1.0f, 0.6f ); // 60% alpha
+	data.rangeMin			= 0.0f;
+	data.rangeMax			= 1.0f;
+	data.flags				= 0x02; // Apply sRGB gamma
+	data.mipLevel			= 0;
+	data.layer				= 0;
+	data.msaaSampleIndex	= ~0u;
+
+	ImDrawList* dl = ImGui::GetBackgroundDrawList();
+	AddImageViewerCallback( dl, data );
+#endif
+}
+
+
 void RenderView::Init( const renderViewCreateInfo_t& info )
 {
 	const uint32_t frameStateCount = MaxFrameStates;
@@ -54,6 +86,7 @@ void RenderView::Init( const renderViewCreateInfo_t& info )
 
 	m_multiViewCount = info.isCubeView ? 6 : 1;
 	m_isCubeView = info.isCubeView;
+	m_isMinimapView = info.isMinimapView;
 
 	m_context = info.context;
 	m_viewParms = m_context->RegisterBindParm( std::string( m_name ) + "BindParms", bindset_view);
@@ -451,6 +484,13 @@ const renderViewMode_t RenderView::GetViewMode() const
 
 const bool RenderView::CanRenderSurface( const Entity& ent, const Material& material, const renderFlags_t renderFlags ) const
 {
+	// Minimap-only geometry (eg. the camera viewport indicator) is hidden from
+	// every view except the one view created with isMinimapView.
+	if( ent.HasFlag( ENT_FLAG_MINIMAP_ONLY ) && !m_isMinimapView )
+	{
+		return false;
+	}
+
 	if( GetViewMode() == renderViewMode_t::SHADOW )
 	{
 		if( material.GetShader( DRAWPASS_SHADOW ) == INVALID_HDL )

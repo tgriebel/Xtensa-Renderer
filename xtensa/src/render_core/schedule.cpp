@@ -1297,6 +1297,18 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			schedule->Link( tasks.imageCubemapReadBackTask );
 		}
 	}
+	if( config.useMinimap )
+	{
+		frameBufferCreateInfo_t minimapFbInfo{};
+		minimapFbInfo.name = "MinimapFB";
+		minimapFbInfo.context = renderContext;
+		minimapFbInfo.lifetime = resourceLifeTime_t::REBOOT;
+		minimapFbInfo.swapBuffering = swapBuffering_t::SINGLE_FRAME;
+		minimapFbInfo.color0 = resources->minimapColorImage;
+		minimapFbInfo.depthStencil = resources->minimapDepthImage;
+
+		schedule->Link( new RenderTask( viewContext->renderViews[ 2 ], DRAWPASS_MAIN_BEGIN, DRAWPASS_MAIN_END, minimapFbInfo ) );
+	}
 	if( tasks.brdfLutTask ) {
 		schedule->Link( tasks.brdfLutTask );
 	}

@@ -447,6 +447,25 @@ void Renderer::CommitViews( const Scene* scene )
 				renderViews[ 1 ]->lights[ lightIx ] = lightIx;
 			}
 		}
+
+		if( config.useMinimap )
+		{
+			const Camera* minimapCamera = scene->MinimapCamera();
+			if ( minimapCamera != nullptr )
+			{
+				extern CVar r_minimapSize;
+				const int32_t minimapSize = r_minimapSize.GetInt();
+
+				renderViews[ 2 ]->SetViewRect( 0, 0, minimapSize, minimapSize );
+				renderViews[ 2 ]->SetCamera( *minimapCamera );
+
+				renderViews[ 2 ]->numLights = lightCount;
+				renderViews[ 2 ]->skyboxImage = skyboxImage;
+				for ( uint32_t lightIx = 0; lightIx < lightCount; ++lightIx ) {
+					renderViews[ 2 ]->lights[ lightIx ] = lightIx;
+				}
+			}
+		}
 	}
 
 	// Post view
@@ -456,6 +475,12 @@ void Renderer::CommitViews( const Scene* scene )
 
 		extern void DrawDebugMenu( RenderView& view );
 		DrawDebugMenu( *view2Ds[ 0 ] );
+
+		if ( config.useMinimap && ( scene->MinimapCamera() != nullptr ) )
+		{
+			extern void DrawMinimapOverlay( const Image* image );
+			DrawMinimapOverlay( resources.minimapColorImage );
+		}
 	}
 
 	activeViewCount = 0;

@@ -96,6 +96,8 @@ MakeCVar( INT,		r_windowWidth, -1 );
 MakeCVar( INT,		r_windowHeight, -1 );
 MakeCVar( INT,		r_cubeWidth, 1024 );
 MakeCVar( INT,		r_cubeHeight, 1024 );
+MakeCVar( BOOL,		r_minimap, true );
+MakeCVar( INT,		r_minimapSize, 512 );
  
 
 void ParseCmdArgs( const int argc, char* argv[] )
@@ -246,6 +248,7 @@ int main( int argc, char* argv[] )
 	config.rtReflections = r_rtReflection.GetBool();
 	config.rayTracingEnabled = config.rtReflections;
 	config.useImgui = c_imgui.GetBool();
+	config.useMinimap = r_minimap.GetBool();
 
 	std::thread renderThread( RenderThread );
 

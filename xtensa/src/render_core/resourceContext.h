@@ -44,6 +44,8 @@ public:
 	Image*					mainColorImage;
 	Image*					cubeFbColorImage;
 	Image*					cubeFbDepthImage;
+	Image*					minimapColorImage;
+	Image*					minimapDepthImage;
 	Image*					gBufferLayerImage0;
 	Image*					gBufferLayerImage1;
 	Image*					depthStencilImage;
@@ -86,6 +88,8 @@ public:
 		mainColorImage = NextImage();
 		cubeFbColorImage = NextImage();
 		cubeFbDepthImage = NextImage();
+		minimapColorImage = NextImage();
+		minimapDepthImage = NextImage();
 		gBufferLayerImage0 = NextImage();
 		gBufferLayerImage1 = NextImage();
 		depthStencilImage = NextImage();

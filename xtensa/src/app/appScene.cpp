@@ -132,7 +132,7 @@ void InitScene( Scene* scene )
 		g_imguiControls.postProcess.exposureWhitePoint = 1.0f;
 		g_imguiControls.postProcess.exposureDarkLimit = 0.0005f;
 		g_imguiControls.postProcess.caEnable = true;
-		g_imguiControls.postProcess.caIntensity = 0.01f;
+		g_imguiControls.postProcess.caIntensity = 0.02f;
 		g_imguiControls.postProcess.dofEnable = false;
 		g_imguiControls.dbgImageId = -1;
 		g_imguiControls.selectedFrameBufferImageId = -1;

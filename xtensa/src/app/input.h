@@ -99,6 +99,7 @@ private:
 	float	yNormalized;	// Normalized to [0,1] range
 	float	dx;				// Change in X from last frame
 	float	dy;				// Change in Y from last frame
+	float	scroll;			// Scroll wheel delta accumulated this frame (+ away from user, - toward)
 	float	speed;			// Speed multiplier for mouse movement
 	bool	leftDown;		// Left is currently down this frame
 	bool	leftDownPrev;	// Left was down on the previous frame
@@ -115,6 +116,7 @@ public:
 		yNormalized( 0.0f ),
 		dx( 0.0f ),
 		dy( 0.0f ),
+		scroll( 0.0f ),
 		leftDown( false ),
 		leftDownPrev( false ),
 		rightDown( false ),
@@ -132,6 +134,9 @@ public:
 	// Movement delta from this frame from last
 	inline float DX() const				{ return dx; }
 	inline float DY() const				{ return dy; }
+
+	// Scroll wheel delta accumulated this frame
+	inline float ScrollDelta() const		{ return scroll; }
 
 	// Mouse movement speed multiplier
 	inline float Speed() const			{ return speed; }
@@ -155,6 +160,7 @@ private:
 		rightDownPrev = rightDown;
 		dx = 0.0f;
 		dy = 0.0f;
+		scroll = 0.0f;
 	}
 
 	inline void SetPosition( const float newX, const float newY )
@@ -175,6 +181,11 @@ private:
 		dy += ddy;
 	}
 
+	inline void AccumulateScroll( const float ddy )
+	{
+		scroll += ddy;
+	}
+
 	inline void SetSpeed( const float newSpeed )		{ speed = newSpeed;}
 	inline void SetLeftDown( const bool down )			{ leftDown = down; }
 	inline void SetRightDown( const bool down )			{ rightDown = down; }
@@ -184,6 +195,7 @@ private:
 #ifdef USE_GLFW
 	friend void MousePressCallback( GLFWwindow* window, int button, int action, int mods );
 	friend void MouseMoveCallback( GLFWwindow* window, double xpos, double ypos );
+	friend void MouseScrollCallback( GLFWwindow* window, double xoffset, double yoffset );
 #endif
 };
 
@@ -230,6 +242,7 @@ private:
 	friend void KeyCallback( GLFWwindow* window, int key, int scancode, int action, int mods );
 	friend void MousePressCallback( GLFWwindow* window, int button, int action, int mods );
 	friend void MouseMoveCallback( GLFWwindow* window, double xpos, double ypos );
+	friend void MouseScrollCallback( GLFWwindow* window, double xoffset, double yoffset );
 #endif
 };
 
@@ -237,4 +250,5 @@ private:
 void KeyCallback( GLFWwindow* window, int key, int scancode, int action, int mods );
 void MousePressCallback( GLFWwindow* window, int button, int action, int mods );
 void MouseMoveCallback( GLFWwindow* window, double xpos, double ypos );
+void MouseScrollCallback( GLFWwindow* window, double xoffset, double yoffset );
 #endif

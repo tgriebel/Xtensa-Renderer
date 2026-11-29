@@ -42,6 +42,7 @@ struct renderViewCreateInfo_t
 	bool							finalize;
 
 	bool							isCubeView;
+	bool							isMinimapView;
 	int								viewId;
 };
 
@@ -79,6 +80,7 @@ private:
 	uint64_t				m_lastResizeFrame = ~0u;
 	bool					m_committed;
 	bool					m_isCubeView;
+	bool					m_isMinimapView;
 	bool					m_clearImage;
 	bool					m_finalizeImage;
 

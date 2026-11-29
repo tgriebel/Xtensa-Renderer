@@ -85,7 +85,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 4000;
+	static const int32_t			SnakeSegmentCount	= 40;
 
 	// Particle physics
 	static constexpr float			Acceleration		= 300.0f;
@@ -102,20 +102,44 @@ private:
 	static constexpr float			MovementJitterMin	= 0.8f; // Random per-substep scale on a hunting snake's desired speed, so movement doesn't look perfectly mechanical
 	static constexpr float			MovementJitterMax	= 1.2f;
 
+	// Keyboard now pans the camera rather than the player snake (see UpdateCameraPan) --
+	// translation only, restricted to the X/Y field plane. No rotate/tilt/zoom/fly.
+	static constexpr float			CameraPanSpeed		= 60.0f;
+
+	// Fixed-step mouse wheel zoom: 3 discrete camera heights, nearest to farthest.
+	// The farthest (140, the camera's own previous default height) comfortably frames
+	// the whole field at this fixed pan/tilt angle.
+	static const int32_t			CameraZoomLevelCount = 4;
+	static constexpr float			CameraZoomHeights[ CameraZoomLevelCount ] = { 10.0f, 20.0f, 80.0f, 140.0f };
+
+	// Rectangle on the minimap (4 separate bar entities: N/S/E/W) showing the main
+	// camera's current footprint on the field. Sized as a fraction of the camera's
+	// zoom height, scaled so the farthest zoom level's rectangle matches the whole
+	// field (consistent with CameraZoomHeights' farthest level framing the field).
+	static constexpr float			ViewportIndicatorThickness = 1.5f;
+
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 
 	gameState_t						m_gameState = GAME_STATE_PENDING;
 	float							m_explodingTimer = 0.0f;
+
+	int32_t							m_cameraZoomLevel = 1; // Index into CameraZoomHeights; 0 == nearest. Starts at 1 (height 20) to match Init()'s initial camera height.
 
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	Snake*							playerHead = nullptr;
 
 	Sprite*							particleEntity = nullptr;
 
+	Camera							minimapCamera;
+	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr }; // N, S, E, W
+
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
 	void	SetKeyboardMovementDelta();
+	void	UpdateCameraPan( const float dt );
+	void	UpdateCameraZoom();
+	void	UpdateViewportIndicator();
 	void	FindClosestSnakes();
 	void	UpdateHuntingAttachments();
 	void	ApplyKeyboardForce( Snake& snake );
@@ -138,4 +162,6 @@ public:
 
 	void Init() override;
 	void Update() override;
+
+	const Camera* MinimapCamera() const override { return &minimapCamera; }
 };

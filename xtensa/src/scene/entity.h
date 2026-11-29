@@ -13,6 +13,7 @@ enum entityFlags_t
 	ENT_FLAG_WIREFRAME		= ( 1 << 3 ),
 	ENT_FLAG_DEBUG			= ( 1 << 4 ),
 	ENT_FLAG_CAMERA_LOCKED	= ( 1 << 5 ),
+	ENT_FLAG_MINIMAP_ONLY	= ( 1 << 6 ), // Only drawn by a RenderView created with isMinimapView -- hidden from every other view (main, shadow, cube, 2D)
 };
 
 class Entity

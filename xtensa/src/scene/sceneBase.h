@@ -75,6 +75,10 @@ public:
 	virtual void Init() {}
 	virtual void Shutdown() {}
 
+	// Non-null opts a scene into rendering a picture-in-picture minimap (see
+	// renderConfig_t::useMinimap) using this as the second camera/RenderView.
+	virtual const Camera* MinimapCamera() const { return nullptr; }
+
 	inline void AdvanceFrame()
 	{
 		const chronoClock_t::time_point currentTime = chronoClock_t::now();

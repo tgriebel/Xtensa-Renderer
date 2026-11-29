@@ -189,6 +189,63 @@ void Renderer::Init( const renderConfig_t& initConfig )
 		++viewCount;
 	}
 
+	if ( config.useMinimap )
+	{
+		{
+			extern CVar r_minimapSize;
+
+			imageInfo_t colorInfo{};
+			colorInfo.width = r_minimapSize.GetInt();
+			colorInfo.height = r_minimapSize.GetInt();
+			colorInfo.mipLevels = 1;
+			colorInfo.layers = 1;
+			colorInfo.subsamples = IMAGE_SMP_1;
+			colorInfo.fmt = IMAGE_FMT_RGBA_16;
+			colorInfo.type = IMAGE_TYPE_2D;
+			colorInfo.tiling = IMAGE_TILING_MORTON;
+
+			resources.minimapColorImage->Create(
+				colorInfo,
+				"FB_minimapColor", GPU_IMAGE_RW | GPU_IMAGE_TRANSFER, resourceLifeTime_t::REBOOT
+			);
+
+			resources.minimapColorImage->RegisterResize( nullptr );
+
+			imageInfo_t depthInfo = colorInfo;
+			depthInfo.fmt = IMAGE_FMT_D_16;
+
+			resources.minimapDepthImage->Create(
+				depthInfo,
+				"FB_minimapDepth", GPU_IMAGE_RW | GPU_IMAGE_TRANSFER_SRC, resourceLifeTime_t::REBOOT
+			);
+
+			resources.minimapDepthImage->RegisterResize( nullptr );
+		}
+
+		renderViewCreateInfo_t info{};
+		info.name = "Minimap View";
+		info.viewMode = renderViewMode_t::FORWARD;
+		info.viewId = viewCount;
+		info.context = &renderContext;
+		info.resources = &resources;
+
+		info.isMinimapView = true;
+
+		info.clear = true;
+		info.clearColor = vec4f( 0.0f, 0.0f, 0.0f, 1.0f );
+
+		renderPassTransition_t& t = info.transition;
+		{
+			t = {};
+			t.flags.readBefore = true;
+			t.flags.readAfter = true;
+		}
+
+		renderViews[ 2 ] = &views[ viewCount ];
+		renderViews[ 2 ]->Init( info );
+		++viewCount;
+	}
+
 	// 2D views
 	{
 		renderViewCreateInfo_t info{};
@@ -217,6 +274,9 @@ void Renderer::Init( const renderConfig_t& initConfig )
 
 	if( config.useCubeViews ) {
 		renderViews[ 1 ]->Commit();
+	}
+	if( config.useMinimap ) {
+		renderViews[ 2 ]->Commit();
 	}
 	view2Ds[ 0 ]->Commit();
 

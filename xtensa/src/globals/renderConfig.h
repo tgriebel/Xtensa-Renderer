@@ -8,6 +8,7 @@ struct renderConfig_t
 	const char*		cubemapName;
 	bool			present;
 	bool			useCubeViews;
+	bool			useMinimap;
 	bool			cubeDownsample;
 	bool			writeCubeViews;
 	bool			computeEnvMap;

@@ -74,10 +74,22 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 
 void FlowScene::Init()
 {
-	mainCamera->SetPosition( vec3f( 0.0f, -50.0f, 140.0f ) );
+	mainCamera->SetPosition( vec3f( 0.0f, 0.0f, 20.0f ) );
 	mainCamera->SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
 	mainCamera->Pan( 0.5f * PI );
 	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) );
+
+	// Straight top-down view framing the whole grid, for the picture-in-picture minimap
+	{
+		const float halfExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
+
+		minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
+		minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
+		minimapCamera.Pan( 0.5f * PI ); // Match mainCamera's yaw so the minimap's up/forward lines up with the main view
+		minimapCamera.Tilt( 0.5f * PI );
+		minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
+	}
 
 	Model unitFloor;
 	CreateBoxSurface( unitFloor, "SnakeFloor", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
@@ -195,8 +207,26 @@ void FlowScene::Init()
 
 	SpawnSnakes( unitSphereHdl );
 
+	// Camera viewport indicator -- 4 thin rectangles (N/S/E/W) laid flat on the
+	// floor, tracking the main camera's footprint on the field every frame (see
+	// UpdateViewportIndicator). ENT_FLAG_MINIMAP_ONLY keeps these out of every
+	// view except the minimap's.
+	{
+		for ( int32_t i = 0; i < 4; ++i )
+		{
+			Entity* bar = new Entity();
+			bar->name = "camera_viewport_indicator";
+			CreateEntityBounds( unitBoxHdl, *bar );
+			bar->materialHdl = MaterialLib().RetrieveHdl( "ViewportIndicator" );
+			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
+			entities.push_back( bar );
+			viewportIndicatorBars[ i ] = bar;
+		}
+	}
+
 	ResetGame();
 	SyncVisuals();
+	UpdateViewportIndicator();
 }
 
 
@@ -660,6 +690,81 @@ void FlowScene::SetKeyboardMovementDelta()
 }
 
 
+// Keyboard now drives the camera instead of the player snake -- ApplyKeyboardForce
+// is left as-is (and still callable) for the player-control logic, it's just no
+// longer wired to playerHead anywhere below. Pan only: translates along the field's
+// X/Y plane, height and angles stay exactly as set in Init() -- no rotate/tilt/zoom.
+void FlowScene::UpdateCameraPan( const float dt )
+{
+	if ( ( m_keyboardMovementDelta.x == 0.0f ) && ( m_keyboardMovementDelta.y == 0.0f ) ) {
+		return;
+	}
+
+	const vec2f dir = Normalize( m_keyboardMovementDelta );
+	const vec4f origin = mainCamera->GetOrigin();
+
+	const float halfW = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+	const float halfH = 0.5f * static_cast<float>( GridHeight ) * TileSize;
+
+	const float newX = Clamp( origin.x + ( dir.x * CameraPanSpeed * dt ), -halfW, halfW );
+	const float newY = Clamp( origin.y + ( dir.y * CameraPanSpeed * dt ), -halfH, halfH );
+
+	mainCamera->SetPosition( vec3f( newX, newY, origin.z ) );
+}
+
+
+// Fixed-step zoom: each wheel notch moves exactly one level, not a continuous
+// distance -- scroll direction only decides which way to step, never how far.
+// Scrolling up (away from the user) steps toward the nearest level; scrolling
+// down steps toward the farthest (which frames the whole field).
+void FlowScene::UpdateCameraZoom()
+{
+	const float scroll = g_window.input.GetMouse().ScrollDelta();
+	if ( scroll == 0.0f ) {
+		return;
+	}
+
+	const int32_t step = ( scroll > 0.0f ) ? -1 : 1;
+	m_cameraZoomLevel = Clamp( m_cameraZoomLevel + step, 0, CameraZoomLevelCount - 1 );
+
+	const vec4f origin = mainCamera->GetOrigin();
+	mainCamera->SetPosition( vec3f( origin.x, origin.y, CameraZoomHeights[ m_cameraZoomLevel ] ) );
+}
+
+
+// Updates the 4 viewport-indicator bars to frame the main camera's approximate
+// footprint on the field: a square centered on the camera's X/Y, sized from its
+// current zoom height. The scale factor is derived from CameraZoomHeights' own
+// farthest/nearest relationship so the farthest zoom level's rectangle matches
+// the whole field, same as that level is meant to frame it.
+void FlowScene::UpdateViewportIndicator()
+{
+	const vec4f camOrigin = mainCamera->GetOrigin();
+
+	const float halfFieldExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CameraZoomLevelCount - 1 ];
+	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
+
+	const float thickness = ViewportIndicatorThickness;
+	const float barLength = ( 2.0f * half ) + thickness; // Slight overlap so corners don't gap
+	const float z = 0.05f; // Just above the floor
+
+	// North / South -- long axis along X
+	viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
+
+	viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
+
+	// East / West -- long axis along Y
+	viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
+
+	viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
+}
+
+
 void FlowScene::UpdatePending()
 {
 	// Frozen -- nothing moves, nothing is scheduled, until the player kicks off
@@ -672,8 +777,6 @@ void FlowScene::UpdatePending()
 
 void FlowScene::UpdatePlaying( const float dt )
 {
-	SetKeyboardMovementDelta();
-
 	// The spring chain is only stable at a small enough step -- substep the
 	// whole force+integrate sequence instead of running it once with the full
 	// (and clamped, in case of a hitch) frame dt. closestSnake is only
@@ -686,7 +789,6 @@ void FlowScene::UpdatePlaying( const float dt )
 	{
 		UpdateHuntingAttachments();
 
-		ApplyKeyboardForce( *playerHead );
 		ApplyHuntingForces();
 		ApplySpringForces();
 		ApplyCollisionForces();
@@ -721,7 +823,6 @@ void FlowScene::UpdateExploding( const float dt )
 
 	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
 	{
-		ApplyKeyboardForce( *playerHead );
 		ApplyDrag();
 
 		IntegrateParticles( subDt );
@@ -741,6 +842,12 @@ void FlowScene::UpdateExploding( const float dt )
 void FlowScene::Update()
 {
 	const float dt = DeltaTime();
+
+	// Keyboard pans and the wheel zooms the camera now, independent of game state.
+	SetKeyboardMovementDelta();
+	UpdateCameraPan( dt );
+	UpdateCameraZoom();
+	UpdateViewportIndicator();
 
 	switch ( m_gameState )
 	{
