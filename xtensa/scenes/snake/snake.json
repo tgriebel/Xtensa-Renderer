@@ -15,7 +15,7 @@
     { "name": "textures/kenney_asset_particles/circle_03.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_04.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_05.png", "type": "2D" },
-    { "name": "textures/grid.png", "type": "2D" },
+    { "name": "textures/grid2.png", "type": "2D" },
     { "name": "textures/black.jpg", "type": "2D" }
   ],
   "materials": [
@@ -41,7 +41,7 @@
         }
       },
       "textures": {
-        "GGX_ALBEDO_MAP_SLOT": "textures/grid.png"
+        "GGX_ALBEDO_MAP_SLOT": "textures/grid2.png"
       }
     },
     {

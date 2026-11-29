@@ -2,8 +2,8 @@
 #include <cassert>
 #include <vector>
 
-static Particle				s_particlePool[ MaxParticleCount ];
-static std::vector<int32_t>	s_freeIndices;
+static Particle					s_particlePool[ MaxParticleCount ];
+static std::vector<int32_t>		s_freeIndices;
 static bool						s_poolInitialized = false;
 
 
@@ -14,7 +14,8 @@ static void EnsurePoolInitialized()
 	}
 
 	s_freeIndices.reserve( MaxParticleCount );
-	for ( int32_t i = MaxParticleCount - 1; i >= 0; --i ) { // Reverse, so index 0 is handed out first
+	for ( int32_t i = MaxParticleCount - 1; i >= 0; --i )
+	{
 		s_freeIndices.push_back( i );
 	}
 	s_poolInitialized = true;
@@ -25,7 +26,7 @@ Particle* AllocParticle()
 {
 	EnsurePoolInitialized();
 
-	assert( !s_freeIndices.empty() && "Particle pool exhausted -- raise MaxParticleCount" );
+	assert( !s_freeIndices.empty() && "Particle pool exhausted. Raise MaxParticleCount" );
 	if ( s_freeIndices.empty() ) {
 		return nullptr;
 	}
@@ -34,7 +35,7 @@ Particle* AllocParticle()
 	s_freeIndices.pop_back();
 
 	Particle& particle = s_particlePool[ index ];
-	particle = Particle{}; // Zero -- lifetime == 0 ("never expires") is the default, same as before
+	particle = Particle{};
 	return &particle;
 }
 
@@ -54,20 +55,16 @@ void FreeParticle( Particle* particle )
 
 void ApplyForce( Particle& particle, const vec2f& force )
 {
-	// Unit mass -- force and acceleration are treated as the same quantity here.
-	particle.acceleration = particle.acceleration + force;
+	particle.acceleration += force;
 }
 
 
 void Integrate( Particle& particle, const float dt )
 {
-	// Semi-implicit (symplectic) Euler: velocity updates from the full acceleration
-	// first, then position updates from the NEW velocity. Unlike explicit Euler, this
-	// stays numerically stable for oscillating systems without needing a tiny timestep.
-	particle.velocity = particle.velocity + ( particle.acceleration * dt );
-	particle.position = particle.position + ( particle.velocity * dt );
+	particle.velocity += dt * particle.acceleration;
+	particle.position += dt * particle.velocity;
 
-	particle.acceleration = vec2f( 0.0f, 0.0f ); // Forces are re-applied fresh each frame
+	particle.acceleration = vec2f( 0.0f, 0.0f );
 	particle.age += dt;
 }
 

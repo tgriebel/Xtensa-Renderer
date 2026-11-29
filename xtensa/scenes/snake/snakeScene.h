@@ -69,22 +69,22 @@ public:
 class FlowScene : public Scene
 {
 private:
-	static const int32_t			GridWidth = 200;
-	static const int32_t			GridHeight = 200;
-	static const int32_t			SnakeSegmentCount = 100;
-	static constexpr float			TileSize = 1.0f;
-	static constexpr float			Acceleration = 20.0f;		// Driving force for keyboard input and hunting pursuit
-	static constexpr float			LinearDrag = 4.0f;			// Velocity-proportional drag on every self-directed particle -- keeps things from coasting forever; terminal speed under pure driving force is ~Acceleration / LinearDrag
-	static constexpr int32_t		SelfCollisionSkip = 3;
+	static const int32_t			GridWidth			= 200;
+	static const int32_t			GridHeight			= 200;
+	static constexpr float			TileSize			= 1.0f;
+	static const int32_t			SnakeSegmentCount	= 50;
 
-	// Border: a raised rim around the grid -- a sloped ramp up from the grid edge,
-	// then a flat trim out to the outer edge, then a vertical wall down to the floor's
-	// own base height. See SpawnBorder.
-	static constexpr float			BorderRampWidth = 3.0f;
-	static constexpr float			BorderTrimWidth = 500.0f;	// Large enough to fill the background past the grid instead of showing sky at the edges
-	static constexpr float			BorderHeight = 3.0f;
-	static constexpr float			BorderThickness = 0.3f;
-	static constexpr float			BorderBaseZ = -0.1f;		// Matches the floor entity's own bottom face
+	// Particle physics
+	static constexpr float			Acceleration		= 100.0f;
+	static constexpr float			LinearDrag			= 4.0f;
+	static constexpr int32_t		SelfCollisionSkip	= 3; // Segments within this many chain-links of each other never collide -- lets a snake curl without its own neighbors fighting it
+	static constexpr float			SpringStiffness		= 400.0f;
+	static constexpr float			SpringDamping		= 40.0f;
+	static constexpr float			CollisionStiffness	= 300.0f;
+	static constexpr float			CollisionDamping	= 35.0f; // ~critical damping for CollisionStiffness
+	static constexpr int32_t		PhysicsSubsteps		= 8;
+	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
+	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
 
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 
@@ -95,23 +95,21 @@ private:
 
 	Sprite*							particleEntity = nullptr;
 
-	// Acceleration-strucutre
-	std::vector<vec2f>				m_snakeLocations;
-	std::vector<Snake*>				m_spartiallySortedSegments;
-
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl );
-	void	SpawnBorder( const hdl_t boxModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
 	void	SetKeyboardMovementDelta();
 	void	FindClosestSnakes();
 	void	UpdateHuntingAttachments();
 	void	ApplyKeyboardForce( Snake& snake );
 	void	ApplyHuntingForces();
+	void	ApplySpringForces();
+	void	ApplyCollisionForces();
 	void	ApplyDrag();
-	void	IntegrateSnakes( const float dt );
-	void	SyncFollowChain();
+	void	IntegrateParticles( const float dt );
 	void	SyncVisuals();
+	bool	IsChainComplete() const;
+	void	ExplodeSnake();
 
 public:
 	FlowScene() : Scene() {}

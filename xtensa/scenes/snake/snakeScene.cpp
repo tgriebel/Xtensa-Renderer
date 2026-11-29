@@ -25,6 +25,24 @@ static Snake* ResolveHuntTarget( Snake& snake )
 }
 
 
+// True if `b` is within `maxHops` chain-links of `a` (either direction). Direct
+// neighbors (prev/next) are 1 hop away.
+static bool WithinChainDistance( const Snake& a, const Snake& b, const int32_t maxHops )
+{
+	const Snake* fwd = a.next;
+	const Snake* back = a.prev;
+	for ( int32_t hop = 1; hop <= maxHops; ++hop )
+	{
+		if ( ( fwd == &b ) || ( back == &b ) ) {
+			return true;
+		}
+		if ( fwd != nullptr ) { fwd = fwd->next; }
+		if ( back != nullptr ) { back = back->prev; }
+	}
+	return false;
+}
+
+
 void FlowScene::ResetGame()
 {
 	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
@@ -51,74 +69,6 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 	box->SetRotation( rotationDegrees );
 	box->SetOrigin( origin );
 	entities.push_back( box );
-}
-
-
-void FlowScene::SpawnBorder( const hdl_t boxModelHdl )
-{
-	const float innerHalfW = 0.5f * GridWidth * TileSize;	// Grid edge -- where the ramp starts
-	const float innerHalfH = 0.5f * GridHeight * TileSize;
-	const float outerMargin = BorderRampWidth + BorderTrimWidth;
-
-	// How far from horizontal the ramp leans to climb BorderHeight over a run of
-	// BorderRampWidth, and the resulting slope length (box width before tilting).
-	const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
-	const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
-
-	// North/south ramps and trim run the full outer width along X -- past the grid's
-	// own corners -- so they overlap the east/west pieces there instead of leaving a
-	// gap; east/west pieces do the same along Y.
-	const float alongLengthNS = ( GridWidth * TileSize ) + ( 2.0f * outerMargin );
-	const float alongLengthEW = ( GridHeight * TileSize ) + ( 2.0f * outerMargin );
-
-	// Ramps: a box tilted about the axis running along its own side, so the
-	// along-the-border dimension is untouched by the rotation and only the
-	// perpendicular (inner-to-outer) dimension tilts up from z=0 to z=BorderHeight.
-	// Centered on the ramp's midline, ignoring the small amount BorderThickness
-	// pushes the visible face off that line -- harmless, and it leaves a bit of
-	// overlap at each seam rather than a gap.
-	AddBorderBox( boxModelHdl,
-		vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
-		vec3f( alongLengthNS, slopeLength, BorderThickness ),
-		vec3f( theta, 0.0f, 0.0f ) ); // North
-
-	AddBorderBox( boxModelHdl,
-		vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
-		vec3f( alongLengthNS, slopeLength, BorderThickness ),
-		vec3f( 180.0f - theta, 0.0f, 0.0f ) ); // South
-
-	AddBorderBox( boxModelHdl,
-		vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
-		vec3f( slopeLength, alongLengthEW, BorderThickness ),
-		vec3f( 0.0f, -theta, 0.0f ) ); // East
-
-	AddBorderBox( boxModelHdl,
-		vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
-		vec3f( slopeLength, alongLengthEW, BorderThickness ),
-		vec3f( 0.0f, 180.0f + theta, 0.0f ) ); // West
-
-	// Flat trim: axis-aligned, from the top of the ramp out to the outer edge. No
-	// rotation, so the top face is placed exactly at BorderHeight.
-	const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
-	const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
-	const float trimZ = BorderHeight - ( 0.5f * BorderThickness );
-
-	AddBorderBox( boxModelHdl, vec3f( 0.0f, trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // North
-	AddBorderBox( boxModelHdl, vec3f( 0.0f, -trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // South
-	AddBorderBox( boxModelHdl, vec3f( trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // East
-	AddBorderBox( boxModelHdl, vec3f( -trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // West
-
-	// Outer wall: vertical, from the trim's outer edge down to the floor's own base
-	// height, so the border reads as a solid rim instead of a floating shelf.
-	const float outerOffsetNS = innerHalfH + outerMargin;
-	const float outerOffsetEW = innerHalfW + outerMargin;
-	const float wallHeight = BorderHeight - BorderBaseZ;
-	const float wallZ = 0.5f * ( BorderHeight + BorderBaseZ );
-
-	AddBorderBox( boxModelHdl, vec3f( 0.0f, outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // North
-	AddBorderBox( boxModelHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // South
-	AddBorderBox( boxModelHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // East
-	AddBorderBox( boxModelHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // West
 }
 
 
@@ -159,7 +109,63 @@ void FlowScene::Init()
 		entities.push_back( floor );
 	}
 
-	SpawnBorder( unitBoxHdl );
+	// Border
+	{
+		constexpr float BorderRampWidth = 3.0f;
+		constexpr float BorderTrimWidth = 500.0f;
+		constexpr float BorderHeight = 3.0f;
+		constexpr float BorderThickness = 0.3f;
+		constexpr float BorderBaseZ = -0.1f;
+
+		const float innerHalfW = 0.5f * GridWidth * TileSize;	// Grid edge -- where the ramp starts
+		const float innerHalfH = 0.5f * GridHeight * TileSize;
+		const float outerMargin = BorderRampWidth + BorderTrimWidth;
+
+		const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
+		const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
+
+		const float alongLengthNS = ( GridWidth * TileSize ) + ( 2.0f * outerMargin );
+		const float alongLengthEW = ( GridHeight * TileSize ) + ( 2.0f * outerMargin );
+
+		AddBorderBox( unitBoxHdl,
+			vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
+			vec3f( alongLengthNS, slopeLength, BorderThickness ),
+			vec3f( theta, 0.0f, 0.0f ) ); // North
+
+		AddBorderBox( unitBoxHdl,
+			vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
+			vec3f( alongLengthNS, slopeLength, BorderThickness ),
+			vec3f( 180.0f - theta, 0.0f, 0.0f ) ); // South
+
+		AddBorderBox( unitBoxHdl,
+			vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
+			vec3f( slopeLength, alongLengthEW, BorderThickness ),
+			vec3f( 0.0f, -theta, 0.0f ) ); // East
+
+		AddBorderBox( unitBoxHdl,
+			vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
+			vec3f( slopeLength, alongLengthEW, BorderThickness ),
+			vec3f( 0.0f, 180.0f + theta, 0.0f ) ); // West
+
+		const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+		const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+		const float trimZ = BorderHeight - ( 0.5f * BorderThickness );
+
+		AddBorderBox( unitBoxHdl, vec3f( 0.0f, trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // North
+		AddBorderBox( unitBoxHdl, vec3f( 0.0f, -trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // South
+		AddBorderBox( unitBoxHdl, vec3f( trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // East
+		AddBorderBox( unitBoxHdl, vec3f( -trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // West
+
+		const float outerOffsetNS = innerHalfH + outerMargin;
+		const float outerOffsetEW = innerHalfW + outerMargin;
+		const float wallHeight = BorderHeight - BorderBaseZ;
+		const float wallZ = 0.5f * ( BorderHeight + BorderBaseZ );
+
+		AddBorderBox( unitBoxHdl, vec3f( 0.0f, outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // North
+		AddBorderBox( unitBoxHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // South
+		AddBorderBox( unitBoxHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // East
+		AddBorderBox( unitBoxHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // West
+	}
 
 	// Particle test entity — 1-unit quad at the stage center, cycling through the
 	// circle_ VFX frames from the Kenney particle pack.
@@ -196,9 +202,6 @@ void FlowScene::Init()
 
 void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 {
-	m_snakeLocations.reserve( SnakeSegmentCount );
-	m_spartiallySortedSegments.reserve( SnakeSegmentCount );
-
 	const float segRadius = TileSize * 0.4f;
 
 	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
@@ -253,22 +256,19 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 
 void FlowScene::FindClosestSnakes()
 {
-	m_snakeLocations.clear();
-	m_spartiallySortedSegments.clear();
-
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		if ( m_snakePool[ i ].next == nullptr )
-		{
-			m_snakeLocations.push_back( m_snakePool[ i ].GetOrigin().xy );
-			m_spartiallySortedSegments.push_back( &m_snakePool[ i ] );
-		}
-	}
-
+	// Build directly over the pool via callback -- no separate points/items vectors
+	// to gather into first. Every snake gets a bucket entry regardless of whether
+	// it's a valid attach target right now; that's checked by `isValid` below
+	// instead, at query time.
 	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
 
 	SpatialGrid<Snake*> grid;
-	grid.Build( m_snakeLocations, m_spartiallySortedSegments, TileSize, GridWidth, GridHeight, gridOrigin );
+	grid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
+		[ this ]( const int32_t i, vec2f& outPoint, Snake*& outItem )
+		{
+			outPoint = m_snakePool[ i ].GetOrigin().xy;
+			outItem = &m_snakePool[ i ];
+		} );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -280,12 +280,19 @@ void FlowScene::FindClosestSnakes()
 			continue;
 		}
 
+		// The one candidate that must never be picked is the searcher's own exposed
+		// tail (itself, if it has no followers yet) -- every other candidate belongs
+		// to a different chain, so there's nothing else to exclude beyond requiring
+		// an exposed tail end (next == nullptr).
 		Snake* ownTail = &searcher;
 		while ( ownTail->next != nullptr ) {
 			ownTail = ownTail->next;
 		}
 
-		auto isValid = [ ownTail ]( Snake* candidate ) { return candidate != ownTail; };
+		auto isValid = [ ownTail ]( Snake* candidate )
+		{
+			return ( candidate->next == nullptr ) && ( candidate != ownTail );
+		};
 
 		Snake* closest = nullptr;
 		float closestDistSq = 0.0f;
@@ -313,8 +320,9 @@ void FlowScene::UpdateHuntingAttachments()
 
 		if ( ( target->GetOrigin().xy - snake.GetOrigin().xy ).Length() <= touchDistance )
 		{
-			// Contact — attach to the target's tail. From here on this chain is picked
-			// up by SyncFollowChain, since it's reachable by walking `next` from a root.
+			// Contact — attach to the target's tail. From here on this chain is held
+			// together by a spring (ApplySpringForces), since it's reachable by
+			// walking `next` from a root.
 			snake.prev = target;
 			target->next = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
@@ -336,6 +344,11 @@ void FlowScene::ApplyKeyboardForce( Snake& snake )
 
 void FlowScene::ApplyHuntingForces()
 {
+	const float segRadius = TileSize * 0.4f;
+	const float touchDistance = 2.0f * segRadius;
+	const float slowingRadius = 4.0f * touchDistance; // Start braking well before contact
+	const float maxSpeed = Acceleration / LinearDrag;  // Natural top speed under pure seek + drag
+
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
@@ -349,7 +362,140 @@ void FlowScene::ApplyHuntingForces()
 		}
 
 		const vec2f toTarget = target->GetOrigin().xy - snake.GetOrigin().xy;
-		ApplyForce( *snake.particle, Normalize( toTarget ) * Acceleration );
+		const float dist = toTarget.Length();
+		if ( dist < 0.0001f ) {
+			continue;
+		}
+
+		// Arrival steering: aim for a velocity that ramps down to zero approaching
+		// the target, instead of a constant-magnitude "always accelerate toward
+		// target" pursuit force. Without this, two mutual pursuers (each one's
+		// nearest target is the other) can settle into a stable orbit around each
+		// other instead of ever closing to touchDistance -- pure pursuit with
+		// momentum and no braking is exactly the classic setup for that.
+		const vec2f dir = toTarget * ( 1.0f / dist );
+		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) );
+		const vec2f desiredVelocity = dir * desiredSpeed;
+
+		ApplyForce( *snake.particle, ( desiredVelocity - snake.particle->velocity ) * LinearDrag );
+	}
+}
+
+
+void FlowScene::ApplySpringForces()
+{
+	const float segRadius = TileSize * 0.4f;
+	const float restLength = 2.0f * segRadius; // Two touching spheres of equal radius
+
+	// One spring per FOLLOW link (snake <-> snake.prev). The reaction (Newton's
+	// third law) only passes upstream onto another FOLLOW segment, never onto a
+	// chain root -- the head drives the chain and shouldn't be dragged backward by
+	// its own tail. An interior segment still feels pull from both its leader and
+	// its follower, same as a real chain. Order doesn't matter: every spring's
+	// contribution just accumulates into each particle's acceleration, and
+	// IntegrateParticles consumes (and clears) it once for every snake at the end
+	// of the frame -- including FOLLOW snakes, which is what makes this safe to
+	// use as the only thing holding the chain together.
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+		if ( snake.prev == nullptr ) {
+			continue;
+		}
+
+		Snake& leader = *snake.prev;
+
+		const vec2f toLeader = leader.GetOrigin().xy - snake.GetOrigin().xy;
+		const float dist = toLeader.Length();
+		const vec2f dir = ( dist > 0.0001f ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+
+		// Hookean spring-damper: F = k*stretch + c*(rate of change of stretch). Both
+		// terms pull the pair back toward restLength; the damping term is what keeps
+		// semi-implicit Euler from making the chain oscillate forever.
+		const float stretch = dist - restLength;
+		const float stretchRate = Dot( leader.particle->velocity - snake.particle->velocity, dir );
+		const float forceMag = ( SpringStiffness * stretch ) + ( SpringDamping * stretchRate );
+
+		const vec2f force = dir * forceMag;
+
+		ApplyForce( *snake.particle, force );
+
+		if ( leader.prev != nullptr ) {
+			ApplyForce( *leader.particle, force * -1.0f );
+		}
+	}
+}
+
+
+void FlowScene::ApplyCollisionForces()
+{
+	const float segRadius = TileSize * 0.4f;
+	const float collisionDistance = 2.0f * segRadius; // Two full-size spheres touching
+
+	// Cells are one TileSize across, which is bigger than collisionDistance -- so
+	// anything a segment could possibly be overlapping is guaranteed to be in its
+	// own cell or one of the 8 immediately around it. No need to check the whole
+	// pool, just that neighborhood.
+	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
+
+	SpatialGrid<Snake*> grid;
+	grid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
+		[ this ]( const int32_t i, vec2f& outPoint, Snake*& outItem )
+		{
+			outPoint = m_snakePool[ i ].GetOrigin().xy;
+			outItem = &m_snakePool[ i ];
+		} );
+
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& a = m_snakePool[ i ];
+		const vec2f posA = a.GetOrigin().xy;
+
+		int32_t cx, cy;
+		grid.CellCoords( posA, cx, cy );
+
+		auto visit = [ & ]( Snake* candidate, const vec2f& posB )
+		{
+			// Each unordered pair only needs handling once. The pool is one
+			// contiguous array, so comparing addresses is a stable, bookkeeping-free
+			// way to dedupe: whichever of the pair has the lower address processes it.
+			if ( candidate <= &a ) {
+				return;
+			}
+
+			// Segments close together along the same chain are already kept apart
+			// by a spring (direct neighbors) or are just naturally near each other
+			// on a tight curve -- skip those rather than have this fight the spring.
+			if ( WithinChainDistance( a, *candidate, SelfCollisionSkip ) ) {
+				return;
+			}
+
+			const vec2f delta = posB - posA;
+			const float dist = delta.Length();
+			if ( dist >= collisionDistance ) {
+				return;
+			}
+
+			const vec2f dir = ( dist > 0.0001f ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+
+			// Penalty-based repulsion with damping, same shape as the Hookean
+			// spring but one-sided: only ever pushes apart, never pulls together.
+			// closingRate is positive while the overlap is still increasing.
+			const float overlap = collisionDistance - dist;
+			const float closingRate = -Dot( candidate->particle->velocity - a.particle->velocity, dir );
+			const float forceMag = Max( 0.0f, ( CollisionStiffness * overlap ) + ( CollisionDamping * closingRate ) );
+
+			const vec2f force = dir * forceMag; // Pushes candidate away from a along +dir
+
+			ApplyForce( *a.particle, force * -1.0f );
+			ApplyForce( *candidate->particle, force );
+		};
+
+		for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny ) {
+			for ( int32_t nx = cx - 1; nx <= cx + 1; ++nx ) {
+				grid.ForEachInCell( nx, ny, visit );
+			}
+		}
 	}
 }
 
@@ -359,63 +505,66 @@ void FlowScene::ApplyDrag()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( snake.prev == nullptr ) {
-			ApplyForce( *snake.particle, snake.particle->velocity * -LinearDrag );
-		}
+		ApplyForce( *snake.particle, snake.particle->velocity * -LinearDrag );
 	}
 }
 
 
-void FlowScene::IntegrateSnakes( const float dt )
+// Seeds particle.position from the entity's current origin (picking up anything
+// that moved it since last frame), integrates, then writes the result back. The
+// entity origin stays the single source of truth for "current position" between
+// frames; see particle.h.
+static void IntegrateParticleEntity( Entity& entity, Particle& particle, const float dt )
 {
+	const vec3f origin = entity.GetOrigin();
+	particle.position = origin.xy;
+
+	Integrate( particle, dt );
+
+	entity.SetOrigin( vec3f( particle.position.x, particle.position.y, origin.z ) );
+}
+
+
+void FlowScene::IntegrateParticles( const float dt )
+{
+	// Segments are TileSize*0.4 radius spheres -- inset the clamp by that so the
+	// sphere's edge stops at the grid line instead of its center.
+	const float segRadius = TileSize * 0.4f;
+	const float clampHalfW = ( 0.5f * GridWidth * TileSize ) - segRadius;
+	const float clampHalfH = ( 0.5f * GridHeight * TileSize ) - segRadius;
+
+	// Every snake integrates now -- a spring (ApplySpringForces) is what holds a
+	// FOLLOW snake to its leader, so it has to actually move under its own particle
+	// rather than being positioned afterward. Skipping FOLLOW snakes here would also
+	// leave their accumulated spring force never cleared, growing unboundedly frame
+	// after frame instead of being consumed.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( snake.prev != nullptr ) {
-			continue;
-		}
+		IntegrateParticleEntity( snake, *snake.particle, dt );
 
+		// Hard stop at the grid bounds: clamp position, and kill any velocity still
+		// pushing outward so the clamp doesn't end up fighting it every frame.
 		const vec3f origin = snake.GetOrigin();
-		snake.particle->position = origin.xy;
+		const float clampedX = Clamp( origin.x, -clampHalfW, clampHalfW );
+		const float clampedY = Clamp( origin.y, -clampHalfH, clampHalfH );
 
-		Integrate( *snake.particle, dt );
-
-		snake.SetOrigin( vec3f( snake.particle->position.x, snake.particle->position.y, origin.z ) );
-	}
-}
-
-
-void FlowScene::SyncFollowChain()
-{
-	const float segRadius = TileSize * 0.4f;
-	const float touchDistance = 2.0f * segRadius; // Two touching spheres of equal radius
-
-	auto chaseChain = [ & ]( Snake* root )
-	{
-		for ( Snake* snake = root->next; snake != nullptr; snake = snake->next )
+		if ( ( clampedX != origin.x ) || ( clampedY != origin.y ) )
 		{
-			const vec2f leaderPos = snake->prev->GetOrigin().xy;
+			snake.SetOrigin( vec3f( clampedX, clampedY, origin.z ) );
+			snake.particle->position = vec2f( clampedX, clampedY );
 
-			vec2f toOld = snake->GetOrigin().xy - leaderPos;
-			float dist = toOld.Length();
-			if ( dist < 0.0001f )
-			{
-				toOld = vec2f( 1.0f, 0.0f ); // Degenerate (freshly attached segment) — pick an arbitrary trailing direction
-				dist = 1.0f;
+			if ( clampedX != origin.x ) {
+				snake.particle->velocity.x = 0.0f;
 			}
-
-			const vec2f segPos = leaderPos + ( toOld * ( touchDistance / dist ) );
-			const vec3f origin = snake->GetOrigin();
-			snake->SetOrigin( vec3f( segPos.x, segPos.y, origin.z ) );
-		}
-	};
-
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		if ( m_snakePool[ i ].prev == nullptr ) {
-			chaseChain( &m_snakePool[ i ] );
+			if ( clampedY != origin.y ) {
+				snake.particle->velocity.y = 0.0f;
+			}
 		}
 	}
+
+	// ...and anything else in the scene that owns a particle, not just snakes.
+	IntegrateParticleEntity( *particleEntity, *particleEntity->particle, dt );
 }
 
 
@@ -433,6 +582,59 @@ void FlowScene::SyncVisuals()
 	{
 		const vec3f headPos = playerHead->GetOrigin();
 		lights[ 1 ].pos = vec4f( headPos.x, headPos.y, headPos.z, 0.0f );
+	}
+}
+
+
+bool FlowScene::IsChainComplete() const
+{
+	// "Complete" means there's exactly one chain root left -- every segment on the
+	// board, including the player, has ended up linked into that one chain. More
+	// than one root means there's still at least two separate groups.
+	int32_t rootCount = 0;
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		if ( m_snakePool[ i ].prev == nullptr )
+		{
+			++rootCount;
+			if ( rootCount > 1 ) {
+				return false;
+			}
+		}
+	}
+	return ( rootCount == 1 );
+}
+
+
+void FlowScene::ExplodeSnake()
+{
+	vec2f centroid = vec2f( 0.0f, 0.0f );
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
+		centroid = centroid + m_snakePool[ i ].GetOrigin().xy;
+	}
+	centroid = centroid * ( 1.0f / static_cast<float>( SnakeSegmentCount ) );
+
+	// Fallback direction for the (very unlikely) case a segment sits exactly on the
+	// centroid, where "away from centroid" is undefined.
+	UniformSamplerGen fallbackDirSampler;
+	fallbackDirSampler.AddRange( vec3f( -1.0f, -1.0f, 0.0f ), vec3f( 1.0f, 1.0f, 0.0f ) );
+
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+
+		snake.prev = nullptr;
+		snake.next = nullptr;
+		if ( snake.controlMode != SNAKE_CONTROL_MODE_KEYBOARD ) {
+			snake.controlMode = SNAKE_CONTROL_MODE_HUNT;
+		}
+
+		const vec2f toSnake = snake.GetOrigin().xy - centroid;
+		const float dist = toSnake.Length();
+		const vec2f dir = ( dist > 0.0001f ) ? ( toSnake * ( 1.0f / dist ) ) : Normalize( fallbackDirSampler.Sample2D() );
+
+		snake.particle->velocity = dir * ExplosionSpeed;
+		snake.particle->acceleration = vec2f( 0.0f, 0.0f );
 	}
 }
 
@@ -473,18 +675,34 @@ void FlowScene::Update()
 	{
 		SetKeyboardMovementDelta();
 
-		UpdateHuntingAttachments();
+		// The spring chain is only stable at a small enough step -- substep the
+		// whole force+integrate sequence instead of running it once with the full
+		// (and clamped, in case of a hitch) frame dt. closestSnake is only
+		// refreshed once per rendered frame (FindClosestSnakes, below), which is
+		// fine: a target doesn't need to be re-picked every substep.
+		const float clampedDt = Min( dt, MaxPhysicsDt );
+		const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
 
-		ApplyKeyboardForce( *playerHead );
-		ApplyHuntingForces();
-		ApplyDrag();
+		for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
+		{
+			UpdateHuntingAttachments();
 
-		IntegrateSnakes( dt );
-		SyncFollowChain();
+			ApplyKeyboardForce( *playerHead );
+			ApplyHuntingForces();
+			ApplySpringForces();
+			ApplyCollisionForces();
+			ApplyDrag();
+
+			IntegrateParticles( subDt );
+		}
 
 		particleEntity->Tick( dt );
 
 		SyncVisuals();
+
+		if ( IsChainComplete() ) {
+			ExplodeSnake();
+		}
 
 		FindClosestSnakes();
 	}
