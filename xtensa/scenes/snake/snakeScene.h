@@ -22,6 +22,16 @@ enum snakeControlMode_t
 };
 
 
+// pending (waiting for Space) -> playing (hunting/merging) -> exploding (the
+// completed snake scatters back out) -> pending, looping forever.
+enum gameState_t
+{
+	GAME_STATE_PENDING		= 0,
+	GAME_STATE_PLAYING		= 1,
+	GAME_STATE_EXPLODING	= 2,
+};
+
+
 class Sprite : public Entity
 {
 public:
@@ -85,10 +95,12 @@ private:
 	static constexpr int32_t		PhysicsSubsteps		= 8;
 	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
 	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
+	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
 
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 
-	bool							m_gameStarted = false;
+	gameState_t						m_gameState = GAME_STATE_PENDING;
+	float							m_explodingTimer = 0.0f;
 
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	Snake*							playerHead = nullptr;
@@ -110,6 +122,11 @@ private:
 	void	SyncVisuals();
 	bool	IsChainComplete() const;
 	void	ExplodeSnake();
+
+	// One function per overarching game state -- see gameState_t.
+	void	UpdatePending();
+	void	UpdatePlaying( const float dt );
+	void	UpdateExploding( const float dt );
 
 public:
 	FlowScene() : Scene() {}

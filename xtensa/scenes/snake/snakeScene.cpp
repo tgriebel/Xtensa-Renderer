@@ -55,7 +55,7 @@ void FlowScene::ResetGame()
 	playerHead->SetOrigin( headWorldPos );
 	playerHead->inner->SetOrigin( headWorldPos );
 
-	m_gameStarted = false;
+	m_gameState = GAME_STATE_PENDING;
 }
 
 
@@ -608,16 +608,14 @@ bool FlowScene::IsChainComplete() const
 
 void FlowScene::ExplodeSnake()
 {
-	vec2f centroid = vec2f( 0.0f, 0.0f );
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		centroid = centroid + m_snakePool[ i ].GetOrigin().xy;
-	}
-	centroid = centroid * ( 1.0f / static_cast<float>( SnakeSegmentCount ) );
+	// Same sampling range as the initial scatter in SpawnSnakes -- each exploding
+	// segment gets a fresh point to launch toward, instead of just a direction away
+	// from wherever the completed chain happened to be.
+	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
+	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
 
-	// Fallback direction for the (very unlikely) case a segment sits exactly on the
-	// centroid, where "away from centroid" is undefined.
-	UniformSamplerGen fallbackDirSampler;
-	fallbackDirSampler.AddRange( vec3f( -1.0f, -1.0f, 0.0f ), vec3f( 1.0f, 1.0f, 0.0f ) );
+	UniformSamplerGen spawnPointSampler;
+	spawnPointSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -625,13 +623,17 @@ void FlowScene::ExplodeSnake()
 
 		snake.prev = nullptr;
 		snake.next = nullptr;
-		if ( snake.controlMode != SNAKE_CONTROL_MODE_KEYBOARD ) {
-			snake.controlMode = SNAKE_CONTROL_MODE_HUNT;
+
+		if ( snake.controlMode == SNAKE_CONTROL_MODE_KEYBOARD ) {
+			continue; // The player stays put, still under keyboard control
 		}
 
-		const vec2f toSnake = snake.GetOrigin().xy - centroid;
-		const float dist = toSnake.Length();
-		const vec2f dir = ( dist > 0.0001f ) ? ( toSnake * ( 1.0f / dist ) ) : Normalize( fallbackDirSampler.Sample2D() );
+		snake.controlMode = SNAKE_CONTROL_MODE_HUNT;
+
+		const vec2f spawnPoint = spawnPointSampler.Sample2D();
+		const vec2f toSpawnPoint = spawnPoint - snake.GetOrigin().xy;
+		const float dist = toSpawnPoint.Length();
+		const vec2f dir = ( dist > 0.0001f ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		snake.particle->velocity = dir * ExplosionSpeed;
 		snake.particle->acceleration = vec2f( 0.0f, 0.0f );
@@ -663,47 +665,100 @@ void FlowScene::SetKeyboardMovementDelta()
 }
 
 
+void FlowScene::UpdatePending()
+{
+	// Frozen -- nothing moves, nothing is scheduled, until the player kicks off
+	// the next round.
+	if ( g_window.input.IsKeyPressed( KEY_SPACE ) ) {
+		m_gameState = GAME_STATE_PLAYING;
+	}
+}
+
+
+void FlowScene::UpdatePlaying( const float dt )
+{
+	SetKeyboardMovementDelta();
+
+	// The spring chain is only stable at a small enough step -- substep the
+	// whole force+integrate sequence instead of running it once with the full
+	// (and clamped, in case of a hitch) frame dt. closestSnake is only
+	// refreshed once per rendered frame (FindClosestSnakes, below), which is
+	// fine: a target doesn't need to be re-picked every substep.
+	const float clampedDt = Min( dt, MaxPhysicsDt );
+	const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
+
+	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
+	{
+		UpdateHuntingAttachments();
+
+		ApplyKeyboardForce( *playerHead );
+		ApplyHuntingForces();
+		ApplySpringForces();
+		ApplyCollisionForces();
+		ApplyDrag();
+
+		IntegrateParticles( subDt );
+	}
+
+	particleEntity->Tick( dt );
+
+	SyncVisuals();
+
+	if ( IsChainComplete() )
+	{
+		ExplodeSnake();
+		m_explodingTimer = ExplodingDuration;
+		m_gameState = GAME_STATE_EXPLODING;
+		return;
+	}
+
+	FindClosestSnakes();
+}
+
+
+void FlowScene::UpdateExploding( const float dt )
+{
+	// Let the explosion's momentum carry everyone out to their new spots. No
+	// hunting/attachment/spring logic here -- every segment is unlinked and
+	// nothing should be picking a target or re-attaching mid-scatter.
+	const float clampedDt = Min( dt, MaxPhysicsDt );
+	const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
+
+	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
+	{
+		ApplyKeyboardForce( *playerHead );
+		ApplyDrag();
+
+		IntegrateParticles( subDt );
+	}
+
+	particleEntity->Tick( dt );
+
+	SyncVisuals();
+
+	m_explodingTimer -= dt;
+	if ( m_explodingTimer <= 0.0f ) {
+		ResetGame(); // Also returns to GAME_STATE_PENDING
+	}
+}
+
+
 void FlowScene::Update()
 {
 	const float dt = DeltaTime();
 
-	if ( g_window.input.IsKeyPressed( KEY_SPACE ) ) {
-		m_gameStarted = true;
-	}
-
-	if( m_gameStarted )
+	switch ( m_gameState )
 	{
-		SetKeyboardMovementDelta();
+		case GAME_STATE_PENDING:
+			UpdatePending();
+			break;
 
-		// The spring chain is only stable at a small enough step -- substep the
-		// whole force+integrate sequence instead of running it once with the full
-		// (and clamped, in case of a hitch) frame dt. closestSnake is only
-		// refreshed once per rendered frame (FindClosestSnakes, below), which is
-		// fine: a target doesn't need to be re-picked every substep.
-		const float clampedDt = Min( dt, MaxPhysicsDt );
-		const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
+		case GAME_STATE_PLAYING:
+			UpdatePlaying( dt );
+			break;
 
-		for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
-		{
-			UpdateHuntingAttachments();
-
-			ApplyKeyboardForce( *playerHead );
-			ApplyHuntingForces();
-			ApplySpringForces();
-			ApplyCollisionForces();
-			ApplyDrag();
-
-			IntegrateParticles( subDt );
-		}
-
-		particleEntity->Tick( dt );
-
-		SyncVisuals();
-
-		if ( IsChainComplete() ) {
-			ExplodeSnake();
-		}
-
-		FindClosestSnakes();
+		case GAME_STATE_EXPLODING:
+			UpdateExploding( dt );
+			break;
 	}
 }
