@@ -22,8 +22,6 @@ enum snakeControlMode_t
 };
 
 
-// pending (waiting for Space) -> playing (hunting/merging) -> exploding (the
-// completed snake scatters back out) -> pending, looping forever.
 enum gameState_t
 {
 	GAME_STATE_PENDING		= 0,
@@ -73,6 +71,11 @@ public:
 	bool				active = false;
 
 	Snake*				closestSnake = nullptr;
+
+	// Fixed per-segment trait assigned once at spawn (see SpawnSnakes) -- scales
+	// hunting speed so each snake has its own consistent pace rather than
+	// flickering to a new random speed every frame.
+	float				speedJitter = 1.0f;
 };
 
 
@@ -82,13 +85,13 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 50;
+	static const int32_t			SnakeSegmentCount	= 4000;
 
 	// Particle physics
-	static constexpr float			Acceleration		= 100.0f;
-	static constexpr float			LinearDrag			= 4.0f;
-	static constexpr int32_t		SelfCollisionSkip	= 3; // Segments within this many chain-links of each other never collide -- lets a snake curl without its own neighbors fighting it
-	static constexpr float			SpringStiffness		= 400.0f;
+	static constexpr float			Acceleration		= 300.0f;
+	static constexpr float			LinearDrag			= 2.0f;
+	static constexpr int32_t		SelfCollisionSkip	= 2; // Segments within this many chain-links of each other never collide -- lets a snake curl without its own neighbors fighting it
+	static constexpr float			SpringStiffness		= 3000.0f;
 	static constexpr float			SpringDamping		= 40.0f;
 	static constexpr float			CollisionStiffness	= 300.0f;
 	static constexpr float			CollisionDamping	= 35.0f; // ~critical damping for CollisionStiffness
@@ -96,6 +99,8 @@ private:
 	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
 	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
 	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
+	static constexpr float			MovementJitterMin	= 0.8f; // Random per-substep scale on a hunting snake's desired speed, so movement doesn't look perfectly mechanical
+	static constexpr float			MovementJitterMax	= 1.2f;
 
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 

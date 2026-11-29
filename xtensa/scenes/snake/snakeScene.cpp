@@ -210,10 +210,14 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 	UniformSamplerGen placementSampler;
 	placementSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
+	UniformSamplerGen jitterSampler;
+	jitterSampler.AddRange( MovementJitterMin, MovementJitterMax );
+
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& seg = m_snakePool[ i ];
 		seg.particle = AllocParticle();
+		seg.speedJitter = jitterSampler.Sample();
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
@@ -374,7 +378,7 @@ void FlowScene::ApplyHuntingForces()
 		// other instead of ever closing to touchDistance -- pure pursuit with
 		// momentum and no braking is exactly the classic setup for that.
 		const vec2f dir = toTarget * ( 1.0f / dist );
-		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) );
+		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) ) * snake.speedJitter;
 		const vec2f desiredVelocity = dir * desiredSpeed;
 
 		ApplyForce( *snake.particle, ( desiredVelocity - snake.particle->velocity ) * LinearDrag );
@@ -577,20 +581,11 @@ void FlowScene::SyncVisuals()
 		snake.inner->ClearFlag( ENT_FLAG_NO_DRAW );
 		snake.inner->SetOrigin( snake.GetOrigin() );
 	}
-
-	if ( lights.size() > 1 )
-	{
-		const vec3f headPos = playerHead->GetOrigin();
-		lights[ 1 ].pos = vec4f( headPos.x, headPos.y, headPos.z, 0.0f );
-	}
 }
 
 
 bool FlowScene::IsChainComplete() const
 {
-	// "Complete" means there's exactly one chain root left -- every segment on the
-	// board, including the player, has ended up linked into that one chain. More
-	// than one root means there's still at least two separate groups.
 	int32_t rootCount = 0;
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
