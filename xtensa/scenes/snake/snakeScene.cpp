@@ -2,33 +2,27 @@
 #include "../../src/globals/assetDefs.h"
 
 #include <string>
+#include <cmath>
 
 extern Window g_window;
 
 
-class ParticleEntity : public Entity
+static Snake* ResolveHuntTarget( Snake& snake )
 {
-public:
-	std::vector< hdl_t >	frameMaterials;
-	float					frameInterval = 0.1f; // Seconds per frame
-	float					frameTimer = 0.0f;
-	size_t					frameIndex = 0;
+	Snake* target = snake.closestSnake;
+	if ( ( target == nullptr ) || ( target->next != nullptr ) ) {
+		return nullptr;
+	}
 
-	void Tick( const float dt )
+	for ( const Snake* node = target; node != nullptr; node = node->prev )
 	{
-		if ( frameMaterials.empty() ) {
-			return;
-		}
-
-		frameTimer += dt;
-		while ( frameTimer >= frameInterval )
-		{
-			frameTimer -= frameInterval;
-			frameIndex = ( frameIndex + 1 ) % frameMaterials.size();
-			materialHdl = frameMaterials[ frameIndex ];
+		if ( node == &snake ) {
+			return nullptr;
 		}
 	}
-};
+
+	return target;
+}
 
 
 void FlowScene::ResetGame()
@@ -36,7 +30,9 @@ void FlowScene::ResetGame()
 	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
 	const float segRadius = TileSize * 0.4f;
 
-	playerHead->velocity = vec2f( 0.0f, 0.0f );
+	playerHead->particle->position = startPos;
+	playerHead->particle->velocity = vec2f( 0.0f, 0.0f );
+	playerHead->particle->acceleration = vec2f( 0.0f, 0.0f );
 	const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
 	playerHead->SetOrigin( headWorldPos );
 	playerHead->inner->SetOrigin( headWorldPos );
@@ -45,19 +41,98 @@ void FlowScene::ResetGame()
 }
 
 
+void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees )
+{
+	Entity* box = new Entity();
+	box->name = "snake_border";
+	CreateEntityBounds( boxModelHdl, *box );
+	box->materialHdl = MaterialLib().RetrieveHdl( "Border" );
+	box->SetScale( scale );
+	box->SetRotation( rotationDegrees );
+	box->SetOrigin( origin );
+	entities.push_back( box );
+}
+
+
+void FlowScene::SpawnBorder( const hdl_t boxModelHdl )
+{
+	const float innerHalfW = 0.5f * GridWidth * TileSize;	// Grid edge -- where the ramp starts
+	const float innerHalfH = 0.5f * GridHeight * TileSize;
+	const float outerMargin = BorderRampWidth + BorderTrimWidth;
+
+	// How far from horizontal the ramp leans to climb BorderHeight over a run of
+	// BorderRampWidth, and the resulting slope length (box width before tilting).
+	const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
+	const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
+
+	// North/south ramps and trim run the full outer width along X -- past the grid's
+	// own corners -- so they overlap the east/west pieces there instead of leaving a
+	// gap; east/west pieces do the same along Y.
+	const float alongLengthNS = ( GridWidth * TileSize ) + ( 2.0f * outerMargin );
+	const float alongLengthEW = ( GridHeight * TileSize ) + ( 2.0f * outerMargin );
+
+	// Ramps: a box tilted about the axis running along its own side, so the
+	// along-the-border dimension is untouched by the rotation and only the
+	// perpendicular (inner-to-outer) dimension tilts up from z=0 to z=BorderHeight.
+	// Centered on the ramp's midline, ignoring the small amount BorderThickness
+	// pushes the visible face off that line -- harmless, and it leaves a bit of
+	// overlap at each seam rather than a gap.
+	AddBorderBox( boxModelHdl,
+		vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
+		vec3f( alongLengthNS, slopeLength, BorderThickness ),
+		vec3f( theta, 0.0f, 0.0f ) ); // North
+
+	AddBorderBox( boxModelHdl,
+		vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
+		vec3f( alongLengthNS, slopeLength, BorderThickness ),
+		vec3f( 180.0f - theta, 0.0f, 0.0f ) ); // South
+
+	AddBorderBox( boxModelHdl,
+		vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
+		vec3f( slopeLength, alongLengthEW, BorderThickness ),
+		vec3f( 0.0f, -theta, 0.0f ) ); // East
+
+	AddBorderBox( boxModelHdl,
+		vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
+		vec3f( slopeLength, alongLengthEW, BorderThickness ),
+		vec3f( 0.0f, 180.0f + theta, 0.0f ) ); // West
+
+	// Flat trim: axis-aligned, from the top of the ramp out to the outer edge. No
+	// rotation, so the top face is placed exactly at BorderHeight.
+	const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+	const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+	const float trimZ = BorderHeight - ( 0.5f * BorderThickness );
+
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // North
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, -trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // South
+	AddBorderBox( boxModelHdl, vec3f( trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // East
+	AddBorderBox( boxModelHdl, vec3f( -trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // West
+
+	// Outer wall: vertical, from the trim's outer edge down to the floor's own base
+	// height, so the border reads as a solid rim instead of a floating shelf.
+	const float outerOffsetNS = innerHalfH + outerMargin;
+	const float outerOffsetEW = innerHalfW + outerMargin;
+	const float wallHeight = BorderHeight - BorderBaseZ;
+	const float wallZ = 0.5f * ( BorderHeight + BorderBaseZ );
+
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // North
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // South
+	AddBorderBox( boxModelHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // East
+	AddBorderBox( boxModelHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // West
+}
+
+
 void FlowScene::Init()
 {
-	mainCamera->SetPosition( vec3f( 0.0f, 0.0f, 140.0f ) ); // Pulled back so the full 200x200 grid is in view as more snakes are added
+	mainCamera->SetPosition( vec3f( 0.0f, -50.0f, 140.0f ) );
 	mainCamera->SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
 	mainCamera->Pan( 0.5f * PI );
-	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) ); // Just off straight-down, instead of a flat top-down view
+	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) );
 
 	Model unitFloor;
 	CreateBoxSurface( unitFloor, "SnakeFloor", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
-	// CreateBoxSurface always UVs a unit box as [0,1] per face. The floor entity below
-	// scales that unit box up to GridWidth x GridHeight world units, so scaling the UVs
-	// here to match makes the (wrap-sampled) grid texture repeat once per world unit
-	// instead of stretching one copy across the whole floor.
+
+	// Repeats grid texture
 	for ( auto& vertex : unitFloor.surfs[ 0 ].vertices )
 	{
 		vertex.uv0.x *= static_cast<float>( GridWidth );
@@ -68,6 +143,10 @@ void FlowScene::Init()
 	Model unitSphere;
 	CreateSphereSurface( unitSphere, "Glass", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
 	const hdl_t unitSphereHdl = ModelLib().Add( "snakeUnitSphere", unitSphere );
+
+	Model unitBox;
+	CreateBoxSurface( unitBox, "Border", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
+	const hdl_t unitBoxHdl = ModelLib().Add( "snakeUnitBorderBox", unitBox );
 
 	// Floor
 	{
@@ -80,6 +159,8 @@ void FlowScene::Init()
 		entities.push_back( floor );
 	}
 
+	SpawnBorder( unitBoxHdl );
+
 	// Particle test entity — 1-unit quad at the stage center, cycling through the
 	// circle_ VFX frames from the Kenney particle pack.
 	{
@@ -89,7 +170,8 @@ void FlowScene::Init()
 		CreateQuadSurface2D( unitQuad, "Particle_circle_01", quadOrigin, quadSize );
 		const hdl_t unitQuadHdl = ModelLib().Add( "snakeUnitParticleQuad", unitQuad );
 
-		particleEntity = new ParticleEntity();
+		particleEntity = new Sprite();
+		particleEntity->particle = AllocParticle();
 		particleEntity->name = "snake_particle_test";
 		CreateEntityBounds( unitQuadHdl, *particleEntity );
 		particleEntity->frameMaterials =
@@ -108,7 +190,7 @@ void FlowScene::Init()
 	SpawnSnakes( unitSphereHdl );
 
 	ResetGame();
-	SyncEntities();
+	SyncVisuals();
 }
 
 
@@ -119,20 +201,16 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 
 	const float segRadius = TileSize * 0.4f;
 
-	// The floor is centered on the world origin, so the spawn range has to be too —
-	// sampling [0, GridWidth) would put half the points off the edge of the grid.
 	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
 	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
 
 	UniformSamplerGen placementSampler;
 	placementSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
-	// One shared pool — every segment starts out alone and unlinked, including the
-	// player (segment 0). Chains only form later, via hunting snakes attaching to
-	// whatever tail is nearest (FindClosestSnakes / UpdateHuntingSnake).
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
-		SnakeSegment& seg = m_snakePool[ i ];
+		Snake& seg = m_snakePool[ i ];
+		seg.particle = AllocParticle();
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
@@ -165,6 +243,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 
 			const vec2f spawnPos = placementSampler.Sample2D();
 			const vec3f spawnWorldPos = vec3f( spawnPos.x, spawnPos.y, segRadius );
+			seg.particle->position = spawnPos;
 			seg.SetOrigin( spawnWorldPos );
 			seg.inner->SetOrigin( spawnWorldPos );
 		}
@@ -186,19 +265,14 @@ void FlowScene::FindClosestSnakes()
 		}
 	}
 
-	// Cells are one TileSize across, matching the floor's own grid units. The floor
-	// is centered on the world origin, so the grid's min corner sits at -halfExtent.
 	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
 
-	SpatialGrid<SnakeSegment*> grid;
+	SpatialGrid<Snake*> grid;
 	grid.Build( m_snakeLocations, m_spartiallySortedSegments, TileSize, GridWidth, GridHeight, gridOrigin );
 
-	// Then each snake that's still actively hunting (the front of its own chain, not
-	// yet attached to anyone — the player's KEYBOARD segment never qualifies) queries
-	// the grid instead of doing an O(n) linear scan.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
-		SnakeSegment& searcher = m_snakePool[ i ];
+		Snake& searcher = m_snakePool[ i ];
 
 		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.prev != nullptr ) )
 		{
@@ -206,142 +280,133 @@ void FlowScene::FindClosestSnakes()
 			continue;
 		}
 
-		// The one candidate that must never be picked is the searcher's own exposed
-		// tail (itself, if it has no followers yet) -- every other candidate belongs
-		// to a different chain, so there's nothing else to exclude.
-		SnakeSegment* ownTail = &searcher;
+		Snake* ownTail = &searcher;
 		while ( ownTail->next != nullptr ) {
 			ownTail = ownTail->next;
 		}
 
-		auto isValid = [ ownTail ]( SnakeSegment* candidate ) { return candidate != ownTail; };
+		auto isValid = [ ownTail ]( Snake* candidate ) { return candidate != ownTail; };
 
-		SnakeSegment* closest = nullptr;
+		Snake* closest = nullptr;
 		float closestDistSq = 0.0f;
 		searcher.closestSnake = grid.FindNearest( searcher.GetOrigin().xy, isValid, closest, closestDistSq ) ? closest : nullptr;
 	}
 }
 
 
-void FlowScene::UpdateHuntingSnakes( const float dt )
-{
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		SnakeSegment& snake = m_snakePool[ i ];
-		if ( ( snake.controlMode == SNAKE_CONTROL_MODE_HUNT ) && ( snake.prev == nullptr ) ) {
-			UpdateHuntingSnake( snake, dt );
-		}
-	}
-}
-
-
-void FlowScene::UpdateHuntingSnake( SnakeSegment& snake, const float dt )
+void FlowScene::UpdateHuntingAttachments()
 {
 	const float segRadius = TileSize * 0.4f;
-	const float touchDistance = 2.0f * segRadius;
+	const float touchDistance = 2.0f * segRadius; // Two touching spheres of equal radius
 
-	SnakeSegment* target = snake.closestSnake;
-
-	// A cached target can go stale within this same frame: someone else may have
-	// already claimed it (target->next != nullptr), or — the subtler case — it may
-	// have just attached to US a moment ago in this same pass. That happens when two
-	// snakes are mutual nearest neighbors: both cache each other as closestSnake, and
-	// whichever is processed first attaches, setting target->prev = &snake. If the
-	// second one then also attached, it'd form a 2-node cycle (snake->prev == target,
-	// target->prev == snake) with no chain root, so it'd be invisible to both the
-	// chase pass and future hunts — permanently frozen. Walking target's own prev
-	// chain back to `snake` catches that case too.
-	bool targetValid = ( target != nullptr ) && ( target->next == nullptr );
-	if ( targetValid )
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
-		for ( const SnakeSegment* node = target; node != nullptr; node = node->prev )
-		{
-			if ( node == &snake )
-			{
-				targetValid = false;
-				break;
-			}
+		Snake& snake = m_snakePool[ i ];
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.prev != nullptr ) ) {
+			continue;
 		}
-	}
 
-	// No valid target this frame — coast to a stop. FindClosestSnakes re-evaluates
-	// the real topology at the end of the frame, so a stale pick here is self-correcting.
-	if ( !targetValid )
-	{
-		const float speed = snake.velocity.Length();
-		snake.velocity = ( speed > 0.0001f )
-			? ( snake.velocity * ( Max( 0.0f, speed - ( Damping * dt ) ) / speed ) )
-			: vec2f( 0.0f, 0.0f );
-	}
-	else
-	{
-		const vec2f snakePos = snake.GetOrigin().xy;
-		const vec2f targetPos = target->GetOrigin().xy;
-		const vec2f toTarget = targetPos - snakePos;
-		const float dist = toTarget.Length();
+		Snake* target = ResolveHuntTarget( snake );
+		if ( target == nullptr ) {
+			continue;
+		}
 
-		if ( dist <= touchDistance )
+		if ( ( target->GetOrigin().xy - snake.GetOrigin().xy ).Length() <= touchDistance )
 		{
-			// Contact — attach to the target's tail. SyncEntities picks this chain up
-			// from here on, since it now has a prev and is reachable from a chain root.
+			// Contact — attach to the target's tail. From here on this chain is picked
+			// up by SyncFollowChain, since it's reachable by walking `next` from a root.
 			snake.prev = target;
 			target->next = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
-			snake.velocity = vec2f( 0.0f, 0.0f );
-			return;
+			snake.particle->velocity = vec2f( 0.0f, 0.0f );
 		}
-
-		const vec2f inputDir = Normalize( toTarget );
-		vec2f velocity = snake.velocity + ( inputDir * ( Acceleration * dt ) );
-		const float speed = velocity.Length();
-		if ( speed > MoveSpeed ) {
-			velocity = velocity * ( MoveSpeed / speed );
-		}
-		snake.velocity = velocity;
 	}
-
-	const vec3f origin = snake.GetOrigin();
-	const vec2f newPos = vec2f( origin.x, origin.y ) + ( snake.velocity * dt );
-	const vec3f newWorldPos = vec3f( newPos.x, newPos.y, origin.z );
-
-	snake.SetOrigin( newWorldPos );
-	snake.inner->SetOrigin( newWorldPos );
 }
 
 
-void FlowScene::SyncEntities()
+void FlowScene::ApplyKeyboardForce( Snake& snake )
+{
+	if ( ( m_keyboardMovementDelta.x != 0.0f ) || ( m_keyboardMovementDelta.y != 0.0f ) )
+	{
+		const vec2f inputDir = Normalize( m_keyboardMovementDelta );
+		ApplyForce( *snake.particle, inputDir * Acceleration );
+	}
+}
+
+
+void FlowScene::ApplyHuntingForces()
+{
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.prev != nullptr ) ) {
+			continue;
+		}
+
+		Snake* target = ResolveHuntTarget( snake );
+		if ( target == nullptr ) {
+			continue;
+		}
+
+		const vec2f toTarget = target->GetOrigin().xy - snake.GetOrigin().xy;
+		ApplyForce( *snake.particle, Normalize( toTarget ) * Acceleration );
+	}
+}
+
+
+void FlowScene::ApplyDrag()
+{
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+		if ( snake.prev == nullptr ) {
+			ApplyForce( *snake.particle, snake.particle->velocity * -LinearDrag );
+		}
+	}
+}
+
+
+void FlowScene::IntegrateSnakes( const float dt )
+{
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+		if ( snake.prev != nullptr ) {
+			continue;
+		}
+
+		const vec3f origin = snake.GetOrigin();
+		snake.particle->position = origin.xy;
+
+		Integrate( *snake.particle, dt );
+
+		snake.SetOrigin( vec3f( snake.particle->position.x, snake.particle->position.y, origin.z ) );
+	}
+}
+
+
+void FlowScene::SyncFollowChain()
 {
 	const float segRadius = TileSize * 0.4f;
-	const float hoverHeight = segRadius;
 	const float touchDistance = 2.0f * segRadius; // Two touching spheres of equal radius
 
-	// Chase pass: walk each chain from its root (prev == nullptr) forward through
-	// `next`, so a follower is always processed right after the leader it reads —
-	// regardless of pool-array order. That matters now that field snakes can attach
-	// to each other at runtime in any order, unlike the player's chain, which happens
-	// to already be laid out in chain order.
-	auto chaseChain = [ & ]( SnakeSegment* root )
+	auto chaseChain = [ & ]( Snake* root )
 	{
-		for ( SnakeSegment* snake = root->next; snake != nullptr; snake = snake->next )
+		for ( Snake* snake = root->next; snake != nullptr; snake = snake->next )
 		{
 			const vec2f leaderPos = snake->prev->GetOrigin().xy;
 
-			const vec3f oldOrigin = snake->GetOrigin();
-			vec2f toOld = vec2f( oldOrigin.x, oldOrigin.y ) - leaderPos;
+			vec2f toOld = snake->GetOrigin().xy - leaderPos;
 			float dist = toOld.Length();
 			if ( dist < 0.0001f )
 			{
-				toOld = vec2f( 1.0f, 0.0f ); // Degenerate (freshly activated segment) — pick an arbitrary trailing direction
+				toOld = vec2f( 1.0f, 0.0f ); // Degenerate (freshly attached segment) — pick an arbitrary trailing direction
 				dist = 1.0f;
 			}
 
 			const vec2f segPos = leaderPos + ( toOld * ( touchDistance / dist ) );
-			const vec3f segWorldPos = vec3f( segPos.x, segPos.y, hoverHeight );
-
-			snake->ClearFlag( ENT_FLAG_NO_DRAW );
-			snake->SetOrigin( segWorldPos );
-			snake->inner->ClearFlag( ENT_FLAG_NO_DRAW );
-			snake->inner->SetOrigin( segWorldPos );
+			const vec3f origin = snake->GetOrigin();
+			snake->SetOrigin( vec3f( segPos.x, segPos.y, origin.z ) );
 		}
 	};
 
@@ -350,6 +415,24 @@ void FlowScene::SyncEntities()
 		if ( m_snakePool[ i ].prev == nullptr ) {
 			chaseChain( &m_snakePool[ i ] );
 		}
+	}
+}
+
+
+void FlowScene::SyncVisuals()
+{
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+		snake.ClearFlag( ENT_FLAG_NO_DRAW );
+		snake.inner->ClearFlag( ENT_FLAG_NO_DRAW );
+		snake.inner->SetOrigin( snake.GetOrigin() );
+	}
+
+	if ( lights.size() > 1 )
+	{
+		const vec3f headPos = playerHead->GetOrigin();
+		lights[ 1 ].pos = vec4f( headPos.x, headPos.y, headPos.z, 0.0f );
 	}
 }
 
@@ -378,47 +461,6 @@ void FlowScene::SetKeyboardMovementDelta()
 }
 
 
-void FlowScene::UpdateKeyboardSnake( SnakeSegment& snake, const float dt )
-{
-	vec2f velocity = snake.velocity;
-
-	if ( ( m_keyboardMovementDelta.x != 0.0f ) || ( m_keyboardMovementDelta.y != 0.0f ) )
-	{
-		const vec2f inputDir = Normalize( m_keyboardMovementDelta );
-		velocity = velocity + ( inputDir * ( Acceleration * dt ) );
-	}
-	else
-	{
-		const float speed = velocity.Length();
-		if ( speed > 0.0001f ) {
-			velocity = velocity * ( Max( 0.0f, speed - ( Damping * dt ) ) / speed );
-		}
-		else {
-			velocity = vec2f( 0.0f, 0.0f );
-		}
-	}
-
-	const float speed = velocity.Length();
-	if ( speed > MoveSpeed ) {
-		velocity = velocity * ( MoveSpeed / speed );
-	}
-
-	snake.velocity = velocity;
-
-	const vec3f origin = snake.GetOrigin();
-	const vec2f newPos = vec2f( origin.x, origin.y ) + ( velocity * dt );
-	const vec3f newWorldPos = vec3f( newPos.x, newPos.y, origin.z );
-
-	snake.SetOrigin( newWorldPos );
-	snake.inner->SetOrigin( newWorldPos );
-
-	if ( lights.size() > 1 )
-	{
-		lights[ 1 ].pos = vec4f( newWorldPos.x, newWorldPos.y, newWorldPos.z, 0.0f );
-	}
-}
-
-
 void FlowScene::Update()
 {
 	const float dt = DeltaTime();
@@ -431,12 +473,18 @@ void FlowScene::Update()
 	{
 		SetKeyboardMovementDelta();
 
-		UpdateKeyboardSnake( *playerHead, dt );
-		UpdateHuntingSnakes( dt );
+		UpdateHuntingAttachments();
+
+		ApplyKeyboardForce( *playerHead );
+		ApplyHuntingForces();
+		ApplyDrag();
+
+		IntegrateSnakes( dt );
+		SyncFollowChain();
 
 		particleEntity->Tick( dt );
 
-		SyncEntities();
+		SyncVisuals();
 
 		FindClosestSnakes();
 	}
