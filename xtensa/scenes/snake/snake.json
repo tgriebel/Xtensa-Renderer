@@ -76,6 +76,18 @@
       }
     },
     {
+      "name": "MinimapSnakeTailRect",
+      "shaders": {
+        "DRAWPASS_OPAQUE": {
+          "shader": "Basic",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_red"
+      }
+    },
+    {
       "name": "MinimapFloor",
       "shaders": {
         "DRAWPASS_OPAQUE": {
@@ -96,7 +108,7 @@
         }
       },
       "textures": {
-        "GGX_ALBEDO_MAP_SLOT": "_white"
+        "GGX_ALBEDO_MAP_SLOT": "_yellow"
       }
     },
     {

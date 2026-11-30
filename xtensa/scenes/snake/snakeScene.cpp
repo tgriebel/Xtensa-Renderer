@@ -228,8 +228,10 @@ void FlowScene::Init()
 
 	ResetGame();
 
+	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
 	}
 
 	UpdateMinimap();
@@ -535,17 +537,6 @@ void FlowScene::ApplyDrag()
 }
 
 
-void FlowScene::IntegrateParticles( const float dt )
-{
-	// Integrates every particle this scene has allocated (snakes and
-	// particleEntity alike) and syncs each one's owning entity origin to
-	// match -- see ParticleSystem::Integrate.
-	m_particleSystem.Integrate( dt );
-
-	ApplyGridBounds();
-}
-
-
 void FlowScene::ApplyGridBounds()
 {
 	const float segRadius = TileSize * Snake::Radius;
@@ -718,13 +709,17 @@ void FlowScene::UpdatePlaying( const float dt )
 		ApplyCollisionForces();
 		ApplyDrag();
 
-		IntegrateParticles( subDt );
+		m_particleSystem.Integrate( subDt );
+
+		ApplyGridBounds();
 	}
 
 	particleEntity->Tick( dt );
 
+	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
 	}
 
 	if ( m_chainCount == 1 )
@@ -746,13 +741,18 @@ void FlowScene::UpdateExploding( const float dt )
 	for ( int32_t step = 0; step < PhysicsSteps; ++step )
 	{
 		ApplyDrag();
-		IntegrateParticles( subDt );
+
+		m_particleSystem.Integrate( subDt );
+
+		ApplyGridBounds();
 	}
 
 	particleEntity->Tick( dt );
 
+	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
 	}
 
 	m_explodingTimer -= dt;

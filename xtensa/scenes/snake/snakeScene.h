@@ -69,6 +69,9 @@ public:
 	// Half its size, so its bottom face rests on the floor like the sphere does.
 	static constexpr float MinimapRectZ = Radius; // == 0.5 * (2 * Radius), the cube's scale in SpawnSnakes
 
+	static constexpr float MinimapRectSize = 2.0f * Radius;	// Non-tail (white) cube size
+	static constexpr float MinimapTailRectScale = 3.0f;		// Tail (red) cubes are this much bigger
+
 	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
 	Snake*				lead		= nullptr;	// Snake pulling this segment (if attached)
 	Entity*				inner		= nullptr;	// Snake core graphic
@@ -81,7 +84,11 @@ public:
 
 	int32_t				chainId = -1;
 
-	void SyncSubcomponents()
+	// minimapRectMaterial/minimapTailMaterial: resolved once by the caller (not
+	// per segment) and handed in here, since this runs for every segment every
+	// frame. `tail == nullptr` means this segment is the exposed end of its
+	// chain -- the one other snakes hunt toward -- so it's shown in the tail color.
+	void SyncSubcomponents( const hdl_t minimapRectMaterial, const hdl_t minimapTailMaterial )
 	{
 		const vec3f origin = GetOrigin();
 		const vec2f pos = particle->GetPosition();
@@ -91,8 +98,12 @@ public:
 		inner->ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->SetOrigin( GetOrigin() );
 
+		const bool isTail = ( tail == nullptr );
+
 		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
 		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
+		minimapRect->materialHdl = isTail ? minimapTailMaterial : minimapRectMaterial;
+		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
 	}
 };
 
@@ -179,7 +190,6 @@ private:
 	void	ApplySpringForces();
 	void	ApplyCollisionForces();
 	void	ApplyDrag();
-	void	IntegrateParticles( const float dt );
 	void	ApplyGridBounds();
 	void	ExplodeSnake();
 
