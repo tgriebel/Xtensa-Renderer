@@ -113,8 +113,7 @@ private:
 	static constexpr float			SpringDamping		= 40.0f;
 	static constexpr float			CollisionStiffness	= 300.0f;
 	static constexpr float			CollisionDamping	= 35.0f;
-	static constexpr int32_t		PhysicsSubsteps		= 8;
-	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
+	static constexpr int32_t		PhysicsSteps		= 8;
 	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
 	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
 
@@ -143,12 +142,23 @@ private:
 	Camera							minimapCamera;
 	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
+	// Implicit-euler isn't stable at large steps so this corrects it
+	inline float GetPhysicsStepDeltaTime( const float dt ) const
+	{
+		constexpr float MaxPhysicsDt = ( 1.0f / 20.0f );
+
+		const float clampedDt = Min( dt, MaxPhysicsDt );
+		const float subDt = ( clampedDt / static_cast<float>( PhysicsSteps ) );
+
+		return subDt;
+	}
+
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
-	void	UpdateViewportIndicator();
+	void	UpdateMinimap();
 	void	FindClosestSnakes();
 	void	ConnectNeighboringSnakes();
 	void	ApplyKeyboardForce( Snake& snake );
@@ -157,6 +167,7 @@ private:
 	void	ApplyCollisionForces();
 	void	ApplyDrag();
 	void	IntegrateParticles( const float dt );
+	void	ApplyGridBounds();
 	void	ExplodeSnake();
 
 	void	UpdatePending();

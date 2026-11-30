@@ -215,7 +215,7 @@ void FlowScene::Init()
 		m_snakePool[ i ].SyncSubcomponents();
 	}
 
-	UpdateViewportIndicator();
+	UpdateMinimap();
 }
 
 
@@ -525,24 +525,29 @@ static void IntegrateParticleEntity( Entity& entity, Particle& particle, const f
 
 void FlowScene::IntegrateParticles( const float dt )
 {
-	// Segments are TileSize*0.4 radius spheres -- inset the clamp by that so the
-	// sphere's edge stops at the grid line instead of its center.
-	const float segRadius = TileSize * 0.4f;
-	const float clampHalfW = ( 0.5f * GridWidth * TileSize ) - segRadius;
-	const float clampHalfH = ( 0.5f * GridHeight * TileSize ) - segRadius;
-
-	// Every snake integrates now -- a spring (ApplySpringForces) is what holds a
-	// FOLLOW snake to its leader, so it has to actually move under its own particle
-	// rather than being positioned afterward. Skipping FOLLOW snakes here would also
-	// leave their accumulated spring force never cleared, growing unboundedly frame
-	// after frame instead of being consumed.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
 		IntegrateParticleEntity( snake, *snake.particle, dt );
+	}
 
-		// Hard stop at the grid bounds: clamp position, and kill any velocity still
-		// pushing outward so the clamp doesn't end up fighting it every frame.
+	// ...and anything else in the scene that owns a particle, not just snakes.
+	IntegrateParticleEntity( *particleEntity, *particleEntity->particle, dt );
+
+	ApplyGridBounds();
+}
+
+
+void FlowScene::ApplyGridBounds()
+{
+	const float segRadius = TileSize * Snake::Radius;
+	const float clampHalfW = ( 0.5f * GridWidth * TileSize ) - segRadius;
+	const float clampHalfH = ( 0.5f * GridHeight * TileSize ) - segRadius;
+
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		Snake& snake = m_snakePool[ i ];
+
 		const vec3f origin = snake.GetOrigin();
 		const float clampedX = Clamp( origin.x, -clampHalfW, clampHalfW );
 		const float clampedY = Clamp( origin.y, -clampHalfH, clampHalfH );
@@ -552,9 +557,6 @@ void FlowScene::IntegrateParticles( const float dt )
 			snake.SetOrigin( vec3f( clampedX, clampedY, origin.z ) );
 			snake.particle->SetPosition( vec2f( clampedX, clampedY ) );
 
-			// Already zero at this point (Integrate() just cleared it), so Kick's
-			// acceleration-clear is a no-op here -- this is just an instantaneous
-			// velocity edit, clamped per-axis to whichever axis actually hit a bound.
 			vec2f vel = snake.particle->GetVelocity();
 			if ( clampedX != origin.x ) {
 				vel.x = 0.0f;
@@ -565,9 +567,6 @@ void FlowScene::IntegrateParticles( const float dt )
 			snake.particle->Kick( vel );
 		}
 	}
-
-	// ...and anything else in the scene that owns a particle, not just snakes.
-	IntegrateParticleEntity( *particleEntity, *particleEntity->particle, dt );
 }
 
 
@@ -667,7 +666,7 @@ void FlowScene::UpdateCamera( const float dt )
 }
 
 
-void FlowScene::UpdateViewportIndicator()
+void FlowScene::UpdateMinimap()
 {
 	const vec4f camOrigin = mainCamera->GetOrigin();
 
@@ -695,11 +694,9 @@ void FlowScene::UpdateViewportIndicator()
 
 void FlowScene::UpdatePlaying( const float dt )
 {
-	// Implicit-euler isn't stable at large steps so this corrects it
-	const float clampedDt = Min( dt, MaxPhysicsDt );
-	const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
+	const float subDt = GetPhysicsStepDeltaTime( dt );
 
-	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
+	for ( int32_t step = 0; step < PhysicsSteps; ++step )
 	{
 		// Physics can cause snakes to attach
 		ConnectNeighboringSnakes();
@@ -732,16 +729,11 @@ void FlowScene::UpdatePlaying( const float dt )
 
 void FlowScene::UpdateExploding( const float dt )
 {
-	// Let the explosion's momentum carry everyone out to their new spots. No
-	// hunting/attachment/spring logic here -- every segment is unlinked and
-	// nothing should be picking a target or re-attaching mid-scatter.
-	const float clampedDt = Min( dt, MaxPhysicsDt );
-	const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
+	const float subDt = GetPhysicsStepDeltaTime( dt );
 
-	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
+	for ( int32_t step = 0; step < PhysicsSteps; ++step )
 	{
 		ApplyDrag();
-
 		IntegrateParticles( subDt );
 	}
 
@@ -765,7 +757,7 @@ void FlowScene::Update()
 	ReadKeyboard();
 
 	UpdateCamera( dt );
-	UpdateViewportIndicator();
+	UpdateMinimap();
 
 	switch ( m_gameState )
 	{
