@@ -167,6 +167,9 @@
     <ClCompile Include="src\scene\particle.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\scene\particleSystem.cpp">
+      <Filter>Scene</Filter>
+    </ClCompile>
     <ClCompile Include="src\asset_types\gpuProgram.cpp">
       <Filter>Asset Classes</Filter>
     </ClCompile>
@@ -424,6 +427,9 @@
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\scene\particle.h">
+      <Filter>Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\particleSystem.h">
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\asset_types\gpuProgram.h">

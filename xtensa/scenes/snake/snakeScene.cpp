@@ -177,7 +177,7 @@ void FlowScene::Init()
 		const hdl_t unitQuadHdl = ModelLib().Add( "snakeUnitParticleQuad", unitQuad );
 
 		particleEntity = new Sprite();
-		particleEntity->particle = AllocParticle();
+		particleEntity->particle = m_particleSystem.Alloc();
 		particleEntity->name = "snake_particle_test";
 		CreateEntityBounds( unitQuadHdl, *particleEntity );
 		particleEntity->frameMaterials =
@@ -232,7 +232,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& seg = m_snakePool[ i ];
-		seg.particle = AllocParticle();
+		seg.particle = m_particleSystem.Alloc();
 		seg.chainId = i;
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
@@ -507,32 +507,16 @@ void FlowScene::ApplyDrag()
 }
 
 
-// Seeds particle.position from the entity's current origin (picking up anything
-// that moved it since last frame), integrates, then writes the result back. The
-// entity origin stays the single source of truth for "current position" between
-// frames; see particle.h.
-static void IntegrateParticleEntity( Entity& entity, Particle& particle, const float dt )
-{
-	const vec3f origin = entity.GetOrigin();
-	particle.SetPosition( origin.xy );
-
-	particle.Integrate( dt );
-
-	const vec2f pos = particle.GetPosition();
-	entity.SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
-}
-
-
 void FlowScene::IntegrateParticles( const float dt )
 {
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		IntegrateParticleEntity( snake, *snake.particle, dt );
+		m_particleSystem.Integrate( snake, *snake.particle, dt );
 	}
 
 	// ...and anything else in the scene that owns a particle, not just snakes.
-	IntegrateParticleEntity( *particleEntity, *particleEntity->particle, dt );
+	m_particleSystem.Integrate( *particleEntity, *particleEntity->particle, dt );
 
 	ApplyGridBounds();
 }

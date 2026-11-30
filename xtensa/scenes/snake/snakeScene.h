@@ -6,6 +6,7 @@
 #include "../../src/app/input.h"
 #include "../../src/scene/entity.h"
 #include "../../src/scene/particle.h"
+#include "../../src/scene/particleSystem.h"
 #include "../../src/scene/sceneBase.h"
 #include "../../src/asset_types/model.h"
 #include <GfxCore/math/samplerGen.h>
@@ -118,6 +119,7 @@ private:
 	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
 
 	// Game State
+	ParticleSystem					m_particleSystem;
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	gameState_t						m_gameState = GAME_STATE_PENDING;
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );

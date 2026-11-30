@@ -24,8 +24,3 @@ public:
 	const vec2f&	GetPosition() const;
 	const vec2f&	GetVelocity() const;
 };
-
-static const int32_t MaxParticleCount = 10000;
-
-Particle*	AllocParticle();
-void		FreeParticle( Particle* particle );

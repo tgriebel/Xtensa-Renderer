@@ -365,6 +365,7 @@
     <ClInclude Include="src\scene\codeAssets.h" />
     <ClInclude Include="src\scene\entity.h" />
     <ClInclude Include="src\scene\particle.h" />
+    <ClInclude Include="src\scene\particleSystem.h" />
     <ClInclude Include="src\scene\mtInterface.h" />
     <ClInclude Include="src\scene\sceneBase.h" />
     <ClInclude Include="src\app\cvar.h" />
@@ -448,6 +449,7 @@
     <ClCompile Include="src\scene\codeAssets.cpp" />
     <ClCompile Include="src\scene\entity.cpp" />
     <ClCompile Include="src\scene\particle.cpp" />
+    <ClCompile Include="src\scene\particleSystem.cpp" />
     <ClCompile Include="src\scene\sceneBase.cpp" />
     <ClCompile Include="src\app\cvar.cpp" />
     <ClCompile Include="src\app\window.cpp" />
