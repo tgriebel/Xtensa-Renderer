@@ -64,6 +64,7 @@ public:
 	ImageView				stencilResolvedImageView;
 	Image*					shadowMapImage[ MaxShadowViews ];
 	Image*					mainColorResolvedImage;
+	Image*					postOpaqueColorImage;
 	Image*					gBufferLayerResolvedImage0;
 	Image*					gBufferLayerResolvedImage1;
 	Image*					bloom;
@@ -105,6 +106,7 @@ public:
 			shadowMapImage[ i ] = NextImage();
 		}
 		mainColorResolvedImage = NextImage();
+		postOpaqueColorImage = NextImage();
 		gBufferLayerResolvedImage0 = NextImage();
 		gBufferLayerResolvedImage1 = NextImage();
 		blurredImage = NextImage();

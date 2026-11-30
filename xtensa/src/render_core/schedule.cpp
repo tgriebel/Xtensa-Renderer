@@ -547,6 +547,39 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		tasks.resolve = new ResolveImageTask( info );
 	}
 
+	if( config.downsampleScene )
+	{
+		if( ForceDisableMSAA == false )
+		{
+			resolveTaskCreateInfo_t info{};
+			info.count = 1;
+			info.context = renderContext;
+			info.resources = resources;
+			info.resolves[ 0 ].info.src = resources->mainColorImage;
+			info.resolves[ 0 ].info.dst = resources->postOpaqueColorImage;
+			info.resolves[ 0 ].info.mode = resolveMode_t::AVERAGE;
+			info.resolves[ 0 ].info.baseArray = 0;
+			info.resolves[ 0 ].info.arrayCount = 1;
+			info.resolves[ 0 ].info.baseMip = 0;
+			info.resolves[ 0 ].info.transitionSourceFromWrite = false;
+			info.resolves[ 0 ].info.writeSourceAfterResolve = false;
+			info.resolves[ 0 ].useApi = true;
+
+			tasks.resolvePostOpaque = new ResolveImageTask( info );
+		}
+
+		imageMipTaskCreateInfo_t info {};
+		info.name = "PostOpaqueColorDownsample";
+		info.context = renderContext;
+		info.resources = resources;
+		info.outputImage = resources->postOpaqueColorImage;
+		info.progressiveSampling = true;
+		info.progName = "DownSample";
+		info.baseMip = 1;
+
+		tasks.mipTaskPostOpaque = new ImageMipTask( info );
+	}
+
 	if( config.gaussianBlur )
 	{
 		imageMipTaskCreateInfo_t info {};
@@ -881,21 +914,6 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 
 			tasks.luminanceSceneAvg = new ImageMipTask( info );
 		}
-	}
-
-
-	if( config.downsampleScene )
-	{
-		imageMipTaskCreateInfo_t info {};
-		info.name = "MainColorDownsample";
-		info.context = renderContext;
-		info.resources = resources;
-		info.outputImage = resources->mainColorResolvedImage;
-		info.progressiveSampling = true;
-		info.progName = "DownSample";
-		info.baseMip = 1;
-
-		tasks.mipTask = new ImageMipTask( info );
 	}
 
 
@@ -1266,7 +1284,17 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		mainFbInfo.depthStencil = resources->depthStencilImage;
 		mainFbInfo.stencil = &resources->stencilImageView;
 
-		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_MAIN_END, mainFbInfo ) );
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_OPAQUE_COLOR_END, mainFbInfo ) );
+
+		if( config.downsampleScene )
+		{
+			if( tasks.resolvePostOpaque ) {
+				schedule->Link( tasks.resolvePostOpaque );
+			}
+			schedule->Link( tasks.mipTaskPostOpaque );
+		}
+
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_TRANS, DRAWPASS_MAIN_END, mainFbInfo ) );
 	}
 
 	if( config.useCubeViews )
@@ -1333,9 +1361,6 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 	if( config.bloom ) {
 		schedule->Link( tasks.bloomDownsampleTask );
 		schedule->Link( tasks.bloomUpsampleTask );
-	}
-	if( config.downsampleScene ) {
-		schedule->Link( tasks.mipTask );
 	}
 	if( config.gaussianBlur ) {
 		schedule->Link( tasks.gaussianTask );

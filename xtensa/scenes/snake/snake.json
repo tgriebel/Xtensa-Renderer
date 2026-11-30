@@ -154,6 +154,23 @@
       }
     },
     {
+      "name": "CubeFieldGlass",
+      "opacity": 0.4,
+      "ior": 1.3,
+      "illum": 7.0,
+      "roughness": 0.08,
+      "transmissionFactor": 0.1,
+      "TfR": 0.85,
+      "TfG": 0.95,
+      "TfB": 1.0,
+      "shaders": {
+        "DRAWPASS_TRANS": {
+          "shader": "Glass",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
       "name": "GlassCore",
       "KdR": 0.6,
       "KdG": 0.9,

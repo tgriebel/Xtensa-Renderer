@@ -29,7 +29,7 @@ void TransPass::FrameBegin( const ResourceContext* resources )
 	codeImages.BindIndex( 0, resources->shadowMapImage[ 0 ] );
 	codeImages.BindIndex( 1, resources->shadowMapImage[ 1 ] );
 	codeImages.BindIndex( 2, resources->shadowMapImage[ 2 ] );
-	codeImages.BindIndex( 3, resources->mainColorResolvedImage );	// Can be previous the frame depending on scheduling order and that's ok
+	codeImages.BindIndex( 3, resources->postOpaqueColorImage );
 	codeImages.BindIndex( 4, ( resources->rtReflectionsOutputImage->gpuImage != nullptr ) ? resources->rtReflectionsOutputImage : nullptr );
 
 	parms->Bind( BINDING_NAME( lightBuffer ),			&resources->lightParms );

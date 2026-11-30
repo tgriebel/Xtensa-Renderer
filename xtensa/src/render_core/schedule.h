@@ -40,6 +40,8 @@ struct availableTasks_t
 	// Core frame
 	ResolveImageTask*	resolve							= nullptr;
 	ResolveImageTask*	resolvePostDepth				= nullptr;
+	ResolveImageTask*	resolvePostOpaque				= nullptr;
+	ImageMipTask*		mipTaskPostOpaque				= nullptr;
 	ImageReadbackTask*	screenshotReadback				= nullptr;
 
 	// Image-Space
@@ -49,7 +51,6 @@ struct availableTasks_t
 	SubScheduleTask*	dof								= nullptr;
 	CopyImageTask*		copyPreviousLuminance			= nullptr;
 	ImageMipTask*		luminanceSceneAvg				= nullptr;
-	ImageMipTask*		mipTask							= nullptr;
 	ImageMipTask*		bloomDownsampleTask				= nullptr;
 	ImageMipTask*		bloomUpsampleTask				= nullptr;
 

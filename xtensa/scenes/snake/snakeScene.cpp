@@ -69,7 +69,6 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
 
 			OscillatingCube& cube = m_cubeField[ index ];
-			cube.basePos = vec2f( x, y );
 			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave look across the grid
 
 			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
@@ -86,6 +85,9 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			entities.push_back( ent );
 			cube.entity = ent;
 
+			cube.particle = m_cubeParticleSystem.Alloc( ent );
+			cube.particle->Reset( vec2f( x, y ) ); // Static in XY -- never kicked/forced
+
 			++index;
 		}
 	}
@@ -101,7 +103,8 @@ void FlowScene::UpdateCubeField()
 		OscillatingCube& cube = m_cubeField[ i ];
 		const float topZ = CubeFieldTopZ( t, cube.phase );
 		const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
-		cube.entity->SetOrigin( vec3f( cube.basePos.x, cube.basePos.y, centerZ ) );
+		const vec2f pos = cube.particle->GetPosition();
+		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
 	}
 }
 
@@ -172,6 +175,22 @@ void FlowScene::Init()
 		minimapFloor->SetFlag( ENT_FLAG_NO_SHADOWS );
 
 		entities.push_back( minimapFloor );
+
+		// Refraction glass pane over the cube field, right at the same surface
+		// height (z == 0) the floor used to sit at -- snakes keep resting at the
+		// same height as before, now on top of the glass instead of the old
+		// textured plane. Own material so it can be tuned independently of the
+		// snake "Glass".
+		Entity* cubeFieldGlass = new Entity();
+		cubeFieldGlass->name = "snake_cube_field_glass";
+		CreateEntityBounds( unitFloorHdl, *cubeFieldGlass );
+		cubeFieldGlass->materialHdl = MaterialLib().RetrieveHdl( "CubeFieldGlass" );
+		cubeFieldGlass->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
+		cubeFieldGlass->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
+		cubeFieldGlass->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor covers the ground on the minimap
+		cubeFieldGlass->SetFlag( ENT_FLAG_NO_SHADOWS );
+
+		entities.push_back( cubeFieldGlass );
 	}
 
 	SpawnCubeField( unitBoxHdl );
@@ -243,7 +262,7 @@ void FlowScene::Init()
 	// circle_ VFX frames from the Kenney particle pack.
 	{
 		particleEntity = new Sprite();
-		particleEntity->particle = m_particleSystem.Alloc( particleEntity );
+		particleEntity->particle = m_snakeParticleSystem.Alloc( particleEntity );
 		particleEntity->name = "snake_particle_test";
 		CreateEntityBounds( unitQuadHdl, *particleEntity );
 		particleEntity->frameMaterials =
@@ -300,7 +319,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& seg = m_snakePool[ i ];
-		seg.particle = m_particleSystem.Alloc( &seg );
+		seg.particle = m_snakeParticleSystem.Alloc( &seg );
 		seg.chainId = i;
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
@@ -333,6 +352,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		// Ping effect -- only shown (see SyncSubcomponents) while this segment is
 		// an exposed tail, main view only.
 		Sprite* segPing = new Sprite();
+		segPing->particle = m_pingParticleSystem.Alloc( segPing );
 		segPing->name = "snake_ping_" + std::to_string( i );
 		CreateEntityBounds( pingModelHdl, *segPing );
 		segPing->frameMaterials =
@@ -769,7 +789,7 @@ void FlowScene::UpdatePlaying( const float dt )
 		ApplyCollisionForces();
 		ApplyDrag();
 
-		m_particleSystem.Integrate( subDt );
+		m_snakeParticleSystem.Integrate( subDt );
 
 		ApplyGridBounds();
 	}
@@ -800,7 +820,7 @@ void FlowScene::UpdateExploding( const float dt )
 	{
 		ApplyDrag();
 
-		m_particleSystem.Integrate( subDt );
+		m_snakeParticleSystem.Integrate( subDt );
 
 		ApplyGridBounds();
 	}
@@ -826,6 +846,12 @@ void FlowScene::Update()
 
 	UpdateCamera( dt );
 	UpdateMinimap();
+
+	// Neither ever has a force applied -- integrating is a no-op pass-through,
+	// kept for consistency with how every entity-with-a-particle is driven.
+	m_pingParticleSystem.Integrate( dt );
+	m_cubeParticleSystem.Integrate( dt );
+
 	UpdateCubeField();
 
 	switch ( m_gameState )

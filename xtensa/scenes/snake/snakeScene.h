@@ -150,8 +150,11 @@ private:
 	static constexpr float			ExplosionSpeed		= 30.0f;
 	static constexpr float			ExplodingDuration	= 3.0f;
 
-	// Game State
-	ParticleSystem					m_particleSystem;
+	// Game State -- one ParticleSystem per category of thing that owns a
+	// Particle, so each has its own pool rather than sharing one.
+	ParticleSystem					m_snakeParticleSystem;
+	ParticleSystem					m_pingParticleSystem;
+	ParticleSystem					m_cubeParticleSystem;
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	SpatialGrid<Snake*>				m_snakeGrid;
 	gameState_t						m_gameState			= GAME_STATE_PENDING;
@@ -184,9 +187,9 @@ private:
 
 	struct OscillatingCube
 	{
-		Entity*	entity	= nullptr;
-		vec2f	basePos	= vec2f( 0.0f, 0.0f );
-		float	phase	= 0.0f;
+		Entity*		entity		= nullptr;
+		Particle*	particle	= nullptr; // XY only (always static) -- see m_cubeParticleSystem
+		float		phase		= 0.0f;
 	};
 	OscillatingCube					m_cubeField[ CubeFieldCount ];
 

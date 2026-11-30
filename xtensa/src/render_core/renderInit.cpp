@@ -879,6 +879,11 @@ void Renderer::CreateFramebuffers()
 			"FB_mainColorResolvedImage", GPU_IMAGE_RW | GPU_IMAGE_TRANSFER, lifeTime
 		);
 
+		resources.postOpaqueColorImage->Create(
+			info,
+			"FB_postOpaqueColorImage", GPU_IMAGE_RW | GPU_IMAGE_TRANSFER, lifeTime
+		);
+
 		info.fmt = resources.gBufferLayerImage0->info.fmt;
 		resources.gBufferLayerResolvedImage0->Create(
 			info,
