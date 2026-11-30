@@ -306,20 +306,10 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 
 void FlowScene::FindClosestSnakes()
 {
-	// Build directly over the pool via callback -- no separate points/items vectors
-	// to gather into first. Every snake gets a bucket entry regardless of whether
-	// it's a valid attach target right now; that's checked by `isValid` below
-	// instead, at query time.
-	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
-
-	SpatialGrid<Snake*> grid;
-	grid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
-		[ this ]( const int32_t i, vec2f& outPoint, Snake*& outItem )
-		{
-			outPoint = m_snakePool[ i ].GetOrigin().xy;
-			outItem = &m_snakePool[ i ];
-		} );
-
+	// No grid build here -- this runs right after the last substep's
+	// ApplyCollisionForces, so m_snakeGrid is already built from (nearly)
+	// current positions. Rebuilding a second grid just for this query would be
+	// redundant: same points, same cell layout, built moments apart.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& searcher = m_snakePool[ i ];
@@ -346,7 +336,7 @@ void FlowScene::FindClosestSnakes()
 
 		Snake* closest = nullptr;
 		float closestDistSq = 0.0f;
-		searcher.closestSnake = grid.FindNearest( searcher.GetOrigin().xy, isValid, closest, closestDistSq ) ? closest : nullptr;
+		searcher.closestSnake = m_snakeGrid.FindNearest( searcher.GetOrigin().xy, isValid, closest, closestDistSq ) ? closest : nullptr;
 	}
 }
 
@@ -461,20 +451,27 @@ void FlowScene::ApplySpringForces()
 }
 
 
-void FlowScene::ApplyCollisionForces()
+void FlowScene::BuildSnakeGrid()
 {
-	const float segRadius = TileSize * 0.4f;
-	const float collisionDistance = 2.0f * segRadius; // Two full-size spheres touching
-
 	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
 
-	SpatialGrid<Snake*> grid;
-	grid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
+	m_snakeGrid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
 		[ this ]( const int32_t i, vec2f& outPoint, Snake*& outItem )
 		{
 			outPoint = m_snakePool[ i ].GetOrigin().xy;
 			outItem = &m_snakePool[ i ];
 		} );
+}
+
+
+void FlowScene::ApplyCollisionForces()
+{
+	// Uses whatever m_snakeGrid currently holds -- built once per frame in
+	// UpdatePlaying (see BuildSnakeGrid), not rebuilt here. Positions drift a
+	// little across substeps between builds, but cells are sized bigger than
+	// collisionDistance, so that drift rarely crosses a cell boundary.
+	const float segRadius = TileSize * 0.4f;
+	const float collisionDistance = 2.0f * segRadius; // Two full-size spheres touching
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -482,7 +479,7 @@ void FlowScene::ApplyCollisionForces()
 		const vec2f posA = a.GetOrigin().xy;
 
 		int32_t cx, cy;
-		grid.CellCoords( posA, cx, cy );
+		m_snakeGrid.CellCoords( posA, cx, cy );
 
 		auto visit = [ & ]( Snake* candidate, const vec2f& posB )
 		{
@@ -521,7 +518,7 @@ void FlowScene::ApplyCollisionForces()
 
 		for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny ) {
 			for ( int32_t nx = cx - 1; nx <= cx + 1; ++nx ) {
-				grid.ForEachInCell( nx, ny, visit );
+				m_snakeGrid.ForEachInCell( nx, ny, visit );
 			}
 		}
 	}
@@ -706,6 +703,10 @@ void FlowScene::UpdateMinimap()
 void FlowScene::UpdatePlaying( const float dt )
 {
 	const float subDt = GetPhysicsStepDeltaTime( dt );
+
+	// Built once even though physics updates the motion
+	// It serves as more as a heuristic for collision since movement should be slight per update
+	BuildSnakeGrid();
 
 	for ( int32_t step = 0; step < PhysicsSteps; ++step )
 	{

@@ -130,6 +130,7 @@ private:
 	// Game State
 	ParticleSystem					m_particleSystem;
 	Snake							m_snakePool[ SnakeSegmentCount ];
+	SpatialGrid<Snake*>				m_snakeGrid;
 	gameState_t						m_gameState = GAME_STATE_PENDING;
 	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 	float							m_explodingTimer = 0.0f;
@@ -170,6 +171,7 @@ private:
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
 	void	UpdateMinimap();
+	void	BuildSnakeGrid();
 	void	FindClosestSnakes();
 	void	ConnectNeighboringSnakes();
 	void	ApplyKeyboardForce( Snake& snake );
