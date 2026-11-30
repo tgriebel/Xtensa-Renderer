@@ -2,7 +2,7 @@
 #include <cassert>
 #include <vector>
 
-static Particle					s_particlePool[ MaxParticleCount ];
+static class Particle			s_particlePool[ MaxParticleCount ];
 static std::vector<int32_t>		s_freeIndices;
 static bool						s_poolInitialized = false;
 
@@ -53,23 +53,62 @@ void FreeParticle( Particle* particle )
 }
 
 
-void ApplyForce( Particle& particle, const vec2f& force )
+void Particle::ApplyForce( const vec2f& force )
 {
-	particle.acceleration += force;
+	acceleration += force;
 }
 
 
-void Integrate( Particle& particle, const float dt )
+void Particle::Integrate( const float dt )
 {
-	particle.velocity += dt * particle.acceleration;
-	particle.position += dt * particle.velocity;
+	velocity += dt * acceleration;
+	position += dt * velocity;
 
-	particle.acceleration = vec2f( 0.0f, 0.0f );
-	particle.age += dt;
+	acceleration = vec2f( 0.0f, 0.0f );
+	age += dt;
 }
 
 
-bool IsExpired( const Particle& particle )
+bool Particle::IsExpired() const
 {
-	return ( particle.lifetime > 0.0f ) && ( particle.age >= particle.lifetime );
+	return ( lifetime > 0.0f ) && ( age >= lifetime );
+}
+
+
+void Particle::Reset( const vec2f& pos )
+{
+	position = pos;
+	velocity = vec2f( 0.0f, 0.0f );
+	acceleration = vec2f( 0.0f, 0.0f );
+}
+
+
+void Particle::Stop()
+{
+	velocity = vec2f( 0.0f, 0.0f );
+}
+
+
+void Particle::Kick( const vec2f& vel )
+{
+	velocity = vel;
+	acceleration = vec2f( 0.0f, 0.0f );
+}
+
+
+void Particle::SetPosition( const vec2f& pos )
+{
+	position = pos;
+}
+
+
+const vec2f& Particle::GetPosition() const
+{
+	return position;
+}
+
+
+const vec2f& Particle::GetVelocity() const
+{
+	return velocity;
 }

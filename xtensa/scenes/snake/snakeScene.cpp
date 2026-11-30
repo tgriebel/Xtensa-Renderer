@@ -30,9 +30,7 @@ void FlowScene::ResetGame()
 	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
 	const float segRadius = TileSize * 0.4f;
 
-	playerHead->particle->position = startPos;
-	playerHead->particle->velocity = vec2f( 0.0f, 0.0f );
-	playerHead->particle->acceleration = vec2f( 0.0f, 0.0f );
+	playerHead->particle->Reset( startPos );
 	const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
 	playerHead->SetOrigin( headWorldPos );
 	playerHead->inner->SetOrigin( headWorldPos );
@@ -214,7 +212,7 @@ void FlowScene::Init()
 	ResetGame();
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncVisual();
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	UpdateViewportIndicator();
@@ -267,7 +265,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 
 			const vec2f spawnPos = placementSampler.Sample2D();
 			const vec3f spawnWorldPos = vec3f( spawnPos.x, spawnPos.y, segRadius );
-			seg.particle->position = spawnPos;
+			seg.particle->Reset( spawnPos );
 			seg.SetOrigin( spawnWorldPos );
 			seg.inner->SetOrigin( spawnWorldPos );
 		}
@@ -343,7 +341,7 @@ void FlowScene::ConnectNeighboringSnakes()
 			snake.lead = target;
 			target->tail = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
-			snake.particle->velocity = vec2f( 0.0f, 0.0f );
+			snake.particle->Stop();
 
 			for ( Snake* node = &snake; node != nullptr; node = node->tail ) {
 				node->chainId = target->chainId;
@@ -358,7 +356,7 @@ void FlowScene::ApplyKeyboardForce( Snake& snake )
 	if ( ( m_keyboardMovementDelta.x != 0.0f ) || ( m_keyboardMovementDelta.y != 0.0f ) )
 	{
 		const vec2f inputDir = Normalize( m_keyboardMovementDelta );
-		ApplyForce( *snake.particle, inputDir * Acceleration );
+		snake.particle->ApplyForce( inputDir * Acceleration );
 	}
 }
 
@@ -392,7 +390,7 @@ void FlowScene::ApplyHuntingForces()
 		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) );
 		const vec2f desiredVelocity = dir * desiredSpeed;
 
-		ApplyForce( *snake.particle, ( desiredVelocity - snake.particle->velocity ) * LinearDrag );
+		snake.particle->ApplyForce( ( desiredVelocity - snake.particle->GetVelocity() ) * LinearDrag );
 	}
 }
 
@@ -400,7 +398,7 @@ void FlowScene::ApplyHuntingForces()
 void FlowScene::ApplySpringForces()
 {
 	const float segRadius = TileSize * Snake::Radius;
-	const float restLength = 2.0f * segRadius; // Two touching spheres of equal radius
+	const float restLength = 2.0f * segRadius;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -416,15 +414,15 @@ void FlowScene::ApplySpringForces()
 		const vec2f dir = ( dist > 0.0001f ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		const float stretch = dist - restLength;
-		const float stretchRate = Dot( leader.particle->velocity - snake.particle->velocity, dir );
+		const float stretchRate = Dot( leader.particle->GetVelocity() - snake.particle->GetVelocity(), dir );
 		const float forceMag = ( SpringStiffness * stretch ) + ( SpringDamping * stretchRate );
 
 		const vec2f force = dir * forceMag;
 
-		ApplyForce( *snake.particle, force );
+		snake.particle->ApplyForce( force );
 
 		if ( leader.lead != nullptr ) {
-			ApplyForce( *leader.particle, force * -1.0f );
+			leader.particle->ApplyForce( force * -1.0f );
 		}
 	}
 }
@@ -479,13 +477,13 @@ void FlowScene::ApplyCollisionForces()
 			// spring but one-sided: only ever pushes apart, never pulls together.
 			// closingRate is positive while the overlap is still increasing.
 			const float overlap = collisionDistance - dist;
-			const float closingRate = -Dot( candidate->particle->velocity - a.particle->velocity, dir );
+			const float closingRate = -Dot( candidate->particle->GetVelocity() - a.particle->GetVelocity(), dir );
 			const float forceMag = Max( 0.0f, ( CollisionStiffness * overlap ) + ( CollisionDamping * closingRate ) );
 
 			const vec2f force = dir * forceMag; // Pushes candidate away from a along +dir
 
-			ApplyForce( *a.particle, force * -1.0f );
-			ApplyForce( *candidate->particle, force );
+			a.particle->ApplyForce( force * -1.0f );
+			candidate->particle->ApplyForce( force );
 		};
 
 		for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny ) {
@@ -502,7 +500,7 @@ void FlowScene::ApplyDrag()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		ApplyForce( *snake.particle, snake.particle->velocity * -LinearDrag );
+		snake.particle->ApplyForce( snake.particle->GetVelocity() * -LinearDrag );
 	}
 }
 
@@ -514,11 +512,12 @@ void FlowScene::ApplyDrag()
 static void IntegrateParticleEntity( Entity& entity, Particle& particle, const float dt )
 {
 	const vec3f origin = entity.GetOrigin();
-	particle.position = origin.xy;
+	particle.SetPosition( origin.xy );
 
-	Integrate( particle, dt );
+	particle.Integrate( dt );
 
-	entity.SetOrigin( vec3f( particle.position.x, particle.position.y, origin.z ) );
+	const vec2f pos = particle.GetPosition();
+	entity.SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
 }
 
 
@@ -549,14 +548,19 @@ void FlowScene::IntegrateParticles( const float dt )
 		if ( ( clampedX != origin.x ) || ( clampedY != origin.y ) )
 		{
 			snake.SetOrigin( vec3f( clampedX, clampedY, origin.z ) );
-			snake.particle->position = vec2f( clampedX, clampedY );
+			snake.particle->SetPosition( vec2f( clampedX, clampedY ) );
 
+			// Already zero at this point (Integrate() just cleared it), so Kick's
+			// acceleration-clear is a no-op here -- this is just an instantaneous
+			// velocity edit, clamped per-axis to whichever axis actually hit a bound.
+			vec2f vel = snake.particle->GetVelocity();
 			if ( clampedX != origin.x ) {
-				snake.particle->velocity.x = 0.0f;
+				vel.x = 0.0f;
 			}
 			if ( clampedY != origin.y ) {
-				snake.particle->velocity.y = 0.0f;
+				vel.y = 0.0f;
 			}
+			snake.particle->Kick( vel );
 		}
 	}
 
@@ -613,8 +617,7 @@ void FlowScene::ExplodeSnake()
 		const float dist = toSpawnPoint.Length();
 		const vec2f dir = ( dist > 0.0001f ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
-		snake.particle->velocity = dir * ExplosionSpeed;
-		snake.particle->acceleration = vec2f( 0.0f, 0.0f );
+		snake.particle->Kick( dir * ExplosionSpeed );
 	}
 }
 
@@ -725,7 +728,7 @@ void FlowScene::UpdatePlaying( const float dt )
 	particleEntity->Tick( dt );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncVisual();
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	if ( IsChainComplete() )
@@ -758,12 +761,12 @@ void FlowScene::UpdateExploding( const float dt )
 	particleEntity->Tick( dt );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncVisual();
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	m_explodingTimer -= dt;
 	if ( m_explodingTimer <= 0.0f ) {
-		ResetGame(); // Also returns to GAME_STATE_PENDING
+		ResetGame();
 	}
 }
 

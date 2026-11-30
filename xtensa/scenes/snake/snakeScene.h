@@ -74,10 +74,11 @@ public:
 
 	int32_t				chainId = -1;
 
-	void SyncVisual()
+	void SyncSubcomponents()
 	{
 		const vec3f origin = GetOrigin();
-		SetOrigin( vec3f( particle->position.x, particle->position.y, origin.z ) );
+		const vec2f pos = particle->GetPosition();
+		SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
 
 		ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->ClearFlag( ENT_FLAG_NO_DRAW );
@@ -103,7 +104,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 400;
+	static const int32_t			SnakeSegmentCount	= 4000;
 
 	// Particle physics
 	static constexpr float			Acceleration		= 300.0f;
@@ -111,7 +112,7 @@ private:
 	static constexpr float			SpringStiffness		= 3000.0f;
 	static constexpr float			SpringDamping		= 40.0f;
 	static constexpr float			CollisionStiffness	= 300.0f;
-	static constexpr float			CollisionDamping	= 35.0f; // ~critical damping for CollisionStiffness
+	static constexpr float			CollisionDamping	= 35.0f;
 	static constexpr int32_t		PhysicsSubsteps		= 8;
 	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
 	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
