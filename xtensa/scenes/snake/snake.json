@@ -64,6 +64,31 @@
       }
     },
     {
+      "name": "CubeField",
+      "KdR": 1.0,
+      "KdG": 1.0,
+      "KdB": 1.0,
+      "roughness": 0.6,
+      "metalness": 0.1,
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "LitOpaque",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_darkGrey"
+      }
+    },
+    {
       "name": "MinimapSnakeRect",
       "shaders": {
         "DRAWPASS_OPAQUE": {

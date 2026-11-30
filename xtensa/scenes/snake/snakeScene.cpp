@@ -53,6 +53,59 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 }
 
 
+void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
+{
+	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
+
+	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
+
+	int32_t index = 0;
+	for ( int32_t gy = 0; gy < CubeFieldCountY; ++gy )
+	{
+		for ( int32_t gx = 0; gx < CubeFieldCountX; ++gx )
+		{
+			const float x = ( static_cast<float>( gx ) * CubeFieldSpacing ) - halfW;
+			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
+
+			OscillatingCube& cube = m_cubeField[ index ];
+			cube.basePos = vec2f( x, y );
+			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave look across the grid
+
+			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
+			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
+
+			Entity* ent = new Entity();
+			ent->name = "cube_field_" + std::to_string( index );
+			CreateEntityBounds( boxModelHdl, *ent );
+			ent->materialHdl = cubeMaterial;
+			ent->SetScale( vec3f( CubeFieldCubeSize ) );
+			ent->SetOrigin( vec3f( x, y, centerZ ) );
+			ent->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor already covers the ground there
+			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
+			entities.push_back( ent );
+			cube.entity = ent;
+
+			++index;
+		}
+	}
+}
+
+
+void FlowScene::UpdateCubeField()
+{
+	const float t = TotalTimeSeconds();
+
+	for ( int32_t i = 0; i < CubeFieldCount; ++i )
+	{
+		OscillatingCube& cube = m_cubeField[ i ];
+		const float topZ = CubeFieldTopZ( t, cube.phase );
+		const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
+		cube.entity->SetOrigin( vec3f( cube.basePos.x, cube.basePos.y, centerZ ) );
+	}
+}
+
+
 void FlowScene::Init()
 {
 	const float cameraYaw = 0.5f * PI;
@@ -105,16 +158,8 @@ void FlowScene::Init()
 
 	// Floor
 	{
-		Entity* floor = new Entity();
-		floor->name = "snake_floor";
-		CreateEntityBounds( unitFloorHdl, *floor );
-		floor->materialHdl = MaterialLib().RetrieveHdl( "SnakeFloor" );
-		floor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
-		floor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
-		floor->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor stands in for this on the minimap
-		floor->SetFlag( ENT_FLAG_NO_SHADOWS );
-
-		entities.push_back( floor );
+		// Main view ground is now the oscillating cube field (see SpawnCubeField,
+		// called below once unitBoxHdl exists) instead of a flat textured plane.
 
 		// Cheap unlit stand-in for the floor on the minimap -- same box, no grid texture/lighting.
 		Entity* minimapFloor = new Entity();
@@ -128,6 +173,8 @@ void FlowScene::Init()
 
 		entities.push_back( minimapFloor );
 	}
+
+	SpawnCubeField( unitBoxHdl );
 
 	// Border
 	{
@@ -779,6 +826,7 @@ void FlowScene::Update()
 
 	UpdateCamera( dt );
 	UpdateMinimap();
+	UpdateCubeField();
 
 	switch ( m_gameState )
 	{

@@ -13,6 +13,7 @@
 #include <GfxCore/math/samplerGen.h>
 #include <GfxCore/acceleration/spatialGrid.h>
 #include <vector>
+#include <cmath>
 
 
 enum snakeControlMode_t
@@ -63,18 +64,12 @@ public:
 class Snake : public Entity
 {
 public:
-	static constexpr float Radius = 0.4f;		// For collision, assumes spherical bounds
+	static constexpr float Radius				= 0.4f;		// For collision, assumes spherical bounds
+	static constexpr float MinimapRectZ			= Radius;
 
-	// Small cube, cheap unlit, shown on the minimap instead of inner/this --
-	// see ENT_FLAG_NO_MINIMAP/ENT_FLAG_MINIMAP_ONLY and FlowScene::SpawnSnakes.
-	// Half its size, so its bottom face rests on the floor like the sphere does.
-	static constexpr float MinimapRectZ = Radius; // == 0.5 * (2 * Radius), the cube's scale in SpawnSnakes
+	static constexpr float MinimapRectSize		= 2.0f * Radius;
+	static constexpr float MinimapTailRectScale	= 3.0f;
 
-	static constexpr float MinimapRectSize = 2.0f * Radius;	// Non-tail (white) cube size
-	static constexpr float MinimapTailRectScale = 3.0f;		// Tail (red) cubes are this much bigger
-
-	// Circle VFX that floats above an exposed tail segment, main view only --
-	// see ENT_FLAG_NO_MINIMAP and FlowScene::SpawnSnakes.
 	static constexpr float PingHeightOffset = 1.0f;
 
 	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
@@ -90,12 +85,6 @@ public:
 
 	int32_t				chainId = -1;
 
-	// `tail == nullptr` means this segment is the exposed end of its chain --
-	// the one other snakes hunt toward -- so it's shown in the tail color/size,
-	// and only it gets the ping effect. The material handles are resolved once
-	// (static locals, first call only) rather than looked up by every segment
-	// every frame. `camera` is used to keep the ping billboarded -- facing it
-	// every frame, same as a classic screen-aligned sprite.
 	void SyncSubcomponents( const float dt, const Camera& camera )
 	{
 		static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
@@ -121,11 +110,6 @@ public:
 			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
 			pingEffect->Tick( dt );
-
-			// TEMP DIAGNOSTIC: billboard orientation disabled -- left flat/unrotated
-			// (same as particleEntity) to isolate whether SetOrientation itself is
-			// why the ping isn't showing up, or something else is.
-			(void)camera;
 		}
 		else
 		{
@@ -152,7 +136,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 400;
+	static const int32_t			SnakeSegmentCount	= 2000;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
@@ -187,6 +171,34 @@ private:
 	Camera							minimapCamera;
 	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
+	// Cube field
+	static constexpr float			CubeFieldCubeSize		= 5.0f;
+	static constexpr float			CubeFieldSpacing		= CubeFieldCubeSize;
+	static constexpr float			CubeFieldOscAmplitude	= 1.0f;
+	static constexpr float			CubeFieldOscFrequency	= 1.5f;	// radians/sec
+	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;	// phase shift per unit distance
+
+	static const int32_t			CubeFieldCountX	= static_cast<int32_t>( GridWidth / CubeFieldSpacing );
+	static const int32_t			CubeFieldCountY	= static_cast<int32_t>( GridHeight / CubeFieldSpacing );
+	static const int32_t			CubeFieldCount		= CubeFieldCountX * CubeFieldCountY;
+
+	struct OscillatingCube
+	{
+		Entity*	entity	= nullptr;
+		vec2f	basePos	= vec2f( 0.0f, 0.0f );
+		float	phase	= 0.0f;
+	};
+	OscillatingCube					m_cubeField[ CubeFieldCount ];
+
+	// Top face of the cube at `phase` for time `t`, oscillating in
+	// [-2*CubeFieldOscAmplitude, 0] -- never above z == 0, the same level the
+	// snakes rest on, so the field always stays behind/under them instead of
+	// poking up through them.
+	static float CubeFieldTopZ( const float t, const float phase )
+	{
+		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
+	}
+
 	// Implicit-euler isn't stable at large steps so this corrects it
 	inline float GetPhysicsStepDeltaTime( const float dt ) const
 	{
@@ -201,6 +213,8 @@ private:
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
+	void	SpawnCubeField( const hdl_t boxModelHdl );
+	void	UpdateCubeField();
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
 	void	UpdateMinimap();
