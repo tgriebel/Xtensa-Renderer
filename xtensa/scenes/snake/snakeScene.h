@@ -72,21 +72,40 @@ public:
 
 	Snake*				closestSnake = nullptr;
 
-	float				speedJitter = 1.0f;
+	void SyncVisual()
+	{
+		const vec3f origin = GetOrigin();
+		SetOrigin( vec3f( particle->position.x, particle->position.y, origin.z ) );
+
+		ClearFlag( ENT_FLAG_NO_DRAW );
+		inner->ClearFlag( ENT_FLAG_NO_DRAW );
+		inner->SetOrigin( GetOrigin() );
+	}
 };
 
 
 class FlowScene : public Scene
 {
 private:
+
+	enum CameraZoomLevel_t
+	{
+		CAMERA_ZOOM_NEAR		= 0,
+		CAMERA_ZOOM_MEDIUM		= 1,
+		CAMERA_ZOOM_FAR			= 2,
+		CAMERA_ZOOM_FARTHEST	= 3,
+		CAMERA_ZOOM_LEVEL_COUNT = 4
+	};
+
+	// Game world
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 40;
+	static const int32_t			SnakeSegmentCount	= 400;
 
 	// Particle physics
 	static constexpr float			Acceleration		= 300.0f;
-	static constexpr float			LinearDrag			= 2.0f;
+	static constexpr float			LinearDrag			= 4.0f;
 	static constexpr int32_t		SelfCollisionSkip	= 2; // Segments within this many chain-links of each other never collide -- lets a snake curl without its own neighbors fighting it
 	static constexpr float			SpringStiffness		= 3000.0f;
 	static constexpr float			SpringDamping		= 40.0f;
@@ -96,39 +115,24 @@ private:
 	static constexpr float			MaxPhysicsDt		= 1.0f / 20.0f; // Clamp before substepping, so one bad frame (eg. a hitch) can't still blow things up
 	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
 	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
-	static constexpr float			MovementJitterMin	= 0.8f; // Random per-substep scale on a hunting snake's desired speed, so movement doesn't look perfectly mechanical
-	static constexpr float			MovementJitterMax	= 1.2f;
 
-	// Keyboard now pans the camera rather than the player snake (see UpdateCameraPan) --
-	// translation only, restricted to the X/Y field plane. No rotate/tilt/zoom/fly.
-	static constexpr float			CameraPanSpeed		= 60.0f;
-
-	// Fixed-step mouse wheel zoom: 3 discrete camera heights, nearest to farthest.
-	// The farthest (140, the camera's own previous default height) comfortably frames
-	// the whole field at this fixed pan/tilt angle.
-	static const int32_t			CameraZoomLevelCount = 4;
-	static constexpr float			CameraZoomHeights[ CameraZoomLevelCount ] = { 10.0f, 20.0f, 80.0f, 140.0f };
-
-	// Rectangle on the minimap (4 separate bar entities: N/S/E/W) showing the main
-	// camera's current footprint on the field. Sized as a fraction of the camera's
-	// zoom height, scaled so the farthest zoom level's rectangle matches the whole
-	// field (consistent with CameraZoomHeights' farthest level framing the field).
-	static constexpr float			ViewportIndicatorThickness = 1.5f;
-
-	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
-
-	gameState_t						m_gameState = GAME_STATE_PENDING;
-	float							m_explodingTimer = 0.0f;
-
-	int32_t							m_cameraZoomLevel = 1; // Index into CameraZoomHeights; 0 == nearest. Starts at 1 (height 20) to match Init()'s initial camera height.
-
+	// Game State
 	Snake							m_snakePool[ SnakeSegmentCount ];
+	gameState_t						m_gameState = GAME_STATE_PENDING;
+	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
+	float							m_explodingTimer = 0.0f;
 	Snake*							playerHead = nullptr;
-
 	Sprite*							particleEntity = nullptr;
 
+	// Camera
+	static constexpr float			CameraPanSpeed = 60.0f;
+	static constexpr float			CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT ] = { 10.0f, 20.0f, 80.0f, 140.0f };
+	CameraZoomLevel_t				m_cameraZoomLevel = CAMERA_ZOOM_MEDIUM;
+
+	// Minimap
+	static constexpr float			ViewportIndicatorThickness = 1.5f;
 	Camera							minimapCamera;
-	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr }; // N, S, E, W
+	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl );
@@ -144,7 +148,6 @@ private:
 	void	ApplyCollisionForces();
 	void	ApplyDrag();
 	void	IntegrateParticles( const float dt );
-	void	SyncVisuals();
 	bool	IsChainComplete() const;
 	void	ExplodeSnake();
 

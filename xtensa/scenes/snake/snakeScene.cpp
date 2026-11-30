@@ -230,7 +230,11 @@ void FlowScene::Init()
 	}
 
 	ResetGame();
-	SyncVisuals();
+
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
+		m_snakePool[ i ].SyncVisual();
+	}
+
 	UpdateViewportIndicator();
 }
 
@@ -245,14 +249,10 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 	UniformSamplerGen placementSampler;
 	placementSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
-	UniformSamplerGen jitterSampler;
-	jitterSampler.AddRange( MovementJitterMin, MovementJitterMax );
-
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& seg = m_snakePool[ i ];
 		seg.particle = AllocParticle();
-		seg.speedJitter = jitterSampler.Sample();
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
@@ -381,7 +381,7 @@ void FlowScene::ApplyKeyboardForce( Snake& snake )
 
 void FlowScene::ApplyHuntingForces()
 {
-	const float segRadius = TileSize * 0.4f;
+	const float segRadius = TileSize * Snake::Radius;
 	const float touchDistance = 2.0f * segRadius;
 	const float slowingRadius = 4.0f * touchDistance; // Start braking well before contact
 	const float maxSpeed = Acceleration / LinearDrag;  // Natural top speed under pure seek + drag
@@ -404,14 +404,8 @@ void FlowScene::ApplyHuntingForces()
 			continue;
 		}
 
-		// Arrival steering: aim for a velocity that ramps down to zero approaching
-		// the target, instead of a constant-magnitude "always accelerate toward
-		// target" pursuit force. Without this, two mutual pursuers (each one's
-		// nearest target is the other) can settle into a stable orbit around each
-		// other instead of ever closing to touchDistance -- pure pursuit with
-		// momentum and no braking is exactly the classic setup for that.
 		const vec2f dir = toTarget * ( 1.0f / dist );
-		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) ) * snake.speedJitter;
+		const float desiredSpeed = Min( maxSpeed, maxSpeed * ( dist / slowingRadius ) );
 		const vec2f desiredVelocity = dir * desiredSpeed;
 
 		ApplyForce( *snake.particle, ( desiredVelocity - snake.particle->velocity ) * LinearDrag );
@@ -421,18 +415,9 @@ void FlowScene::ApplyHuntingForces()
 
 void FlowScene::ApplySpringForces()
 {
-	const float segRadius = TileSize * 0.4f;
+	const float segRadius = TileSize * Snake::Radius;
 	const float restLength = 2.0f * segRadius; // Two touching spheres of equal radius
 
-	// One spring per FOLLOW link (snake <-> snake.prev). The reaction (Newton's
-	// third law) only passes upstream onto another FOLLOW segment, never onto a
-	// chain root -- the head drives the chain and shouldn't be dragged backward by
-	// its own tail. An interior segment still feels pull from both its leader and
-	// its follower, same as a real chain. Order doesn't matter: every spring's
-	// contribution just accumulates into each particle's acceleration, and
-	// IntegrateParticles consumes (and clears) it once for every snake at the end
-	// of the frame -- including FOLLOW snakes, which is what makes this safe to
-	// use as the only thing holding the chain together.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
@@ -446,9 +431,6 @@ void FlowScene::ApplySpringForces()
 		const float dist = toLeader.Length();
 		const vec2f dir = ( dist > 0.0001f ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
-		// Hookean spring-damper: F = k*stretch + c*(rate of change of stretch). Both
-		// terms pull the pair back toward restLength; the damping term is what keeps
-		// semi-implicit Euler from making the chain oscillate forever.
 		const float stretch = dist - restLength;
 		const float stretchRate = Dot( leader.particle->velocity - snake.particle->velocity, dir );
 		const float forceMag = ( SpringStiffness * stretch ) + ( SpringDamping * stretchRate );
@@ -469,10 +451,6 @@ void FlowScene::ApplyCollisionForces()
 	const float segRadius = TileSize * 0.4f;
 	const float collisionDistance = 2.0f * segRadius; // Two full-size spheres touching
 
-	// Cells are one TileSize across, which is bigger than collisionDistance -- so
-	// anything a segment could possibly be overlapping is guaranteed to be in its
-	// own cell or one of the 8 immediately around it. No need to check the whole
-	// pool, just that neighborhood.
 	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
 
 	SpatialGrid<Snake*> grid;
@@ -605,18 +583,6 @@ void FlowScene::IntegrateParticles( const float dt )
 }
 
 
-void FlowScene::SyncVisuals()
-{
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		Snake& snake = m_snakePool[ i ];
-		snake.ClearFlag( ENT_FLAG_NO_DRAW );
-		snake.inner->ClearFlag( ENT_FLAG_NO_DRAW );
-		snake.inner->SetOrigin( snake.GetOrigin() );
-	}
-}
-
-
 bool FlowScene::IsChainComplete() const
 {
 	int32_t rootCount = 0;
@@ -718,7 +684,8 @@ void FlowScene::UpdateCamera( const float dt )
 	if ( scroll != 0.0f )
 	{
 		const int32_t step = ( scroll > 0.0f ) ? -1 : 1;
-		m_cameraZoomLevel = Clamp( m_cameraZoomLevel + step, 0, CameraZoomLevelCount - 1 );
+		const int32_t newZoomLevel = Clamp( static_cast<int32_t>( m_cameraZoomLevel ) + step, 0, CAMERA_ZOOM_LEVEL_COUNT - 1 );
+		m_cameraZoomLevel = static_cast<CameraZoomLevel_t>( newZoomLevel );
 
 		const vec4f origin = mainCamera->GetOrigin();
 		mainCamera->SetPosition( vec3f( origin.x, origin.y, CameraZoomHeights[ m_cameraZoomLevel ] ) );
@@ -736,7 +703,7 @@ void FlowScene::UpdateViewportIndicator()
 	const vec4f camOrigin = mainCamera->GetOrigin();
 
 	const float halfFieldExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
-	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CameraZoomLevelCount - 1 ];
+	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ];
 	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
 
 	const float thickness = ViewportIndicatorThickness;
@@ -779,7 +746,9 @@ void FlowScene::UpdatePlaying( const float dt )
 
 	particleEntity->Tick( dt );
 
-	SyncVisuals();
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
+		m_snakePool[ i ].SyncVisual();
+	}
 
 	if ( IsChainComplete() )
 	{
@@ -810,7 +779,9 @@ void FlowScene::UpdateExploding( const float dt )
 
 	particleEntity->Tick( dt );
 
-	SyncVisuals();
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
+		m_snakePool[ i ].SyncVisual();
+	}
 
 	m_explodingTimer -= dt;
 	if ( m_explodingTimer <= 0.0f ) {
