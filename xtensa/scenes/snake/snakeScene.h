@@ -129,7 +129,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 4000;
+	static const int32_t			SnakeSegmentCount	= 400;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
@@ -140,8 +140,8 @@ private:
 	static constexpr float			CollisionStiffness	= 300.0f;
 	static constexpr float			CollisionDamping	= 35.0f;
 	static constexpr int32_t		PhysicsSteps		= 8;
-	static constexpr float			ExplosionSpeed		= 30.0f; // Outward speed given to every segment when the snake completes
-	static constexpr float			ExplodingDuration	= 1.5f; // How long GAME_STATE_EXPLODING runs before falling back to pending
+	static constexpr float			ExplosionSpeed		= 30.0f;
+	static constexpr float			ExplodingDuration	= 3.0f;
 
 	// Game State
 	ParticleSystem					m_particleSystem;

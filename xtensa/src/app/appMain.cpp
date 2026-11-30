@@ -89,7 +89,7 @@ MakeCVar( BOOL,		r_gaussianBlur, true );
 MakeCVar( BOOL,		r_ssao, true );
 MakeCVar( BOOL,		r_dof, true );
 MakeCVar( BOOL,		r_rtReflection, false );
-MakeCVar( BOOL,		c_imgui, true );
+MakeCVar( BOOL,		c_imgui, false );
 MakeCVar( BOOL,		c_editorMode, true );
 MakeCVar( INT,		r_fullscreenMode, 0 );
 MakeCVar( INT,		r_windowWidth, -1 );

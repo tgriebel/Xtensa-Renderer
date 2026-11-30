@@ -473,8 +473,11 @@ void Renderer::CommitViews( const Scene* scene )
 		view2Ds[ 0 ]->SetViewRect( 0, 0, width, height );
 		view2Ds[ 0 ]->SetCamera2D( scene->camera2D, vec4f( 0.0f, (float)width, 0.0f, (float)height ) );
 
-		extern void DrawDebugMenu( RenderView& view );
-		DrawDebugMenu( *view2Ds[ 0 ] );
+		if ( config.useImgui )
+		{
+			extern void DrawDebugMenu( RenderView& view );
+			DrawDebugMenu( *view2Ds[ 0 ] );
+		}
 
 		if ( config.useMinimap && ( scene->MinimapCamera() != nullptr ) )
 		{
