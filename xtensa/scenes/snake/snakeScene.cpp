@@ -48,6 +48,7 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 	box->SetScale( scale );
 	box->SetRotation( rotationDegrees );
 	box->SetOrigin( origin );
+	box->SetFlag( ENT_FLAG_NO_SHADOWS );
 	entities.push_back( box );
 }
 
@@ -100,8 +101,22 @@ void FlowScene::Init()
 		floor->materialHdl = MaterialLib().RetrieveHdl( "SnakeFloor" );
 		floor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
 		floor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
+		floor->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor stands in for this on the minimap
+		floor->SetFlag( ENT_FLAG_NO_SHADOWS );
 
 		entities.push_back( floor );
+
+		// Cheap unlit stand-in for the floor on the minimap -- same box, no grid texture/lighting.
+		Entity* minimapFloor = new Entity();
+		minimapFloor->name = "snake_minimap_floor";
+		CreateEntityBounds( unitFloorHdl, *minimapFloor );
+		minimapFloor->materialHdl = MaterialLib().RetrieveHdl( "MinimapFloor" );
+		minimapFloor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
+		minimapFloor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
+		minimapFloor->SetFlag( ENT_FLAG_MINIMAP_ONLY );
+		minimapFloor->SetFlag( ENT_FLAG_NO_SHADOWS );
+
+		entities.push_back( minimapFloor );
 	}
 
 	// Border
@@ -190,10 +205,11 @@ void FlowScene::Init()
 		};
 		particleEntity->materialHdl = particleEntity->frameMaterials[ 0 ];
 		particleEntity->SetOrigin( vec3f( 2.0f, 0.0f, 1.0f ) );
+		particleEntity->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( particleEntity );
 	}
 
-	SpawnSnakes( unitSphereHdl );
+	SpawnSnakes( unitSphereHdl, unitBoxHdl );
 
 	// Camera minimap indicator
 	{
@@ -204,6 +220,7 @@ void FlowScene::Init()
 			CreateEntityBounds( unitBoxHdl, *bar );
 			bar->materialHdl = MaterialLib().RetrieveHdl( "ViewportIndicator" );
 			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
+			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( bar );
 			viewportIndicatorBars[ i ] = bar;
 		}
@@ -219,7 +236,7 @@ void FlowScene::Init()
 }
 
 
-void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
+void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl )
 {
 	const float segRadius = TileSize * 0.4f;
 
@@ -238,6 +255,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
 		seg.SetScale( vec3f( TileSize * 0.4f ) );
+		seg.SetFlag( ENT_FLAG_NO_MINIMAP ); // The flat minimapRect stands in for this on the minimap
+		seg.SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( &seg );
 
 		Entity* segInner = new Entity();
@@ -245,8 +264,20 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 		CreateEntityBounds( sphereModelHdl, *segInner );
 		segInner->materialHdl = MaterialLib().RetrieveHdl( "GlassCore" );
 		segInner->SetScale( vec3f( TileSize * 0.4f * 0.55f ) );
+		segInner->SetFlag( ENT_FLAG_NO_MINIMAP );
+		segInner->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segInner );
 		seg.inner = segInner;
+
+		Entity* segMinimapRect = new Entity();
+		segMinimapRect->name = "snake_minimap_rect_" + std::to_string( i );
+		CreateEntityBounds( minimapRectModelHdl, *segMinimapRect );
+		segMinimapRect->materialHdl = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+		segMinimapRect->SetScale( vec3f( 2.0f * TileSize * Snake::Radius ) ); // Unit box -> small cube matching the sphere's footprint
+		segMinimapRect->SetFlag( ENT_FLAG_MINIMAP_ONLY );
+		segMinimapRect->SetFlag( ENT_FLAG_NO_SHADOWS );
+		entities.push_back( segMinimapRect );
+		seg.minimapRect = segMinimapRect;
 
 		seg.lead = nullptr;
 		seg.tail = nullptr;

@@ -15,8 +15,7 @@
     { "name": "textures/kenney_asset_particles/circle_03.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_04.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_05.png", "type": "2D" },
-    { "name": "textures/grid2.png", "type": "2D" },
-    { "name": "textures/black.jpg", "type": "2D" }
+    { "name": "textures/grid2.png", "type": "2D" }
   ],
   "materials": [
     {
@@ -46,11 +45,6 @@
     },
     {
       "name": "Border",
-      "KdR": 1.0,
-      "KdG": 1.0,
-      "KdB": 1.0,
-      "roughness": 0.4,
-      "metalness": 0.2,
       "shaders": {
         "DRAWPASS_SHADOW": {
           "shader": "Shadow",
@@ -61,31 +55,48 @@
           "perms": [ "" ]
         },
         "DRAWPASS_OPAQUE": {
-          "shader": "LitOpaque",
+          "shader": "Basic",
           "perms": [ "" ]
         }
       },
       "textures": {
-        "GGX_ALBEDO_MAP_SLOT": "textures/black.jpg"
+        "GGX_ALBEDO_MAP_SLOT": "_black"
+      }
+    },
+    {
+      "name": "MinimapSnakeRect",
+      "shaders": {
+        "DRAWPASS_OPAQUE": {
+          "shader": "Basic",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_white"
+      }
+    },
+    {
+      "name": "MinimapFloor",
+      "shaders": {
+        "DRAWPASS_OPAQUE": {
+          "shader": "Basic",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_darkGrey"
       }
     },
     {
       "name": "ViewportIndicator",
-      "KdR": 1.0,
-      "KdG": 1.0,
-      "KdB": 1.0,
-      "opacity": 0.9,
-      "roughness": 1.0,
-      "metalness": 0.0,
-      "KeR": 1.0,
-      "KeG": 0.9,
-      "KeB": 0.2,
-      "emissiveStrength": 6.0,
       "shaders": {
-        "DRAWPASS_TRANS": {
-          "shader": "LitTrans",
+        "DRAWPASS_OPAQUE": {
+          "shader": "Basic",
           "perms": [ "" ]
         }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_white"
       }
     },
     {

@@ -484,9 +484,12 @@ const renderViewMode_t RenderView::GetViewMode() const
 
 const bool RenderView::CanRenderSurface( const Entity& ent, const Material& material, const renderFlags_t renderFlags ) const
 {
-	// Minimap-only geometry (eg. the camera viewport indicator) is hidden from
-	// every view except the one view created with isMinimapView.
 	if( ent.HasFlag( ENT_FLAG_MINIMAP_ONLY ) && !m_isMinimapView )
+	{
+		return false;
+	}
+
+	if( ent.HasFlag( ENT_FLAG_NO_MINIMAP ) && m_isMinimapView )
 	{
 		return false;
 	}

@@ -64,9 +64,15 @@ class Snake : public Entity
 public:
 	static constexpr float Radius = 0.4f;		// For collision, assumes spherical bounds
 
+	// Small cube, cheap unlit, shown on the minimap instead of inner/this --
+	// see ENT_FLAG_NO_MINIMAP/ENT_FLAG_MINIMAP_ONLY and FlowScene::SpawnSnakes.
+	// Half its size, so its bottom face rests on the floor like the sphere does.
+	static constexpr float MinimapRectZ = Radius; // == 0.5 * (2 * Radius), the cube's scale in SpawnSnakes
+
 	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
 	Snake*				lead		= nullptr;	// Snake pulling this segment (if attached)
 	Entity*				inner		= nullptr;	// Snake core graphic
+	Entity*				minimapRect	= nullptr;	// Minimap-only stand-in for inner/this
 	Particle*			particle	= nullptr;	// Drives motion
 
 	snakeControlMode_t	controlMode = SNAKE_CONTROL_MODE_NONE;
@@ -84,6 +90,9 @@ public:
 		ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->SetOrigin( GetOrigin() );
+
+		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
+		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
 	}
 };
 
@@ -156,7 +165,7 @@ private:
 	}
 
 	void	ResetGame();
-	void	SpawnSnakes( const hdl_t sphereModelHdl );
+	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
