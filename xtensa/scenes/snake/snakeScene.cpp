@@ -228,10 +228,8 @@ void FlowScene::Init()
 
 	ResetGame();
 
-	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
-	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	UpdateMinimap();
@@ -707,10 +705,8 @@ void FlowScene::UpdatePlaying( const float dt )
 
 	particleEntity->Tick( dt );
 
-	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
-	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	if ( m_chainCount == 1 )
@@ -740,10 +736,8 @@ void FlowScene::UpdateExploding( const float dt )
 
 	particleEntity->Tick( dt );
 
-	const hdl_t minimapRectMat = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
-	const hdl_t minimapTailMat = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( minimapRectMat, minimapTailMat );
+		m_snakePool[ i ].SyncSubcomponents();
 	}
 
 	m_explodingTimer -= dt;

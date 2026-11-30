@@ -2,6 +2,7 @@
 
 #include "../../src/globals/common.h"
 #include "../../src/globals/render_util.h"
+#include "../../src/globals/assetDefs.h"
 #include "../../src/app/window.h"
 #include "../../src/app/input.h"
 #include "../../src/scene/entity.h"
@@ -84,12 +85,15 @@ public:
 
 	int32_t				chainId = -1;
 
-	// minimapRectMaterial/minimapTailMaterial: resolved once by the caller (not
-	// per segment) and handed in here, since this runs for every segment every
-	// frame. `tail == nullptr` means this segment is the exposed end of its
-	// chain -- the one other snakes hunt toward -- so it's shown in the tail color.
-	void SyncSubcomponents( const hdl_t minimapRectMaterial, const hdl_t minimapTailMaterial )
+	// `tail == nullptr` means this segment is the exposed end of its chain --
+	// the one other snakes hunt toward -- so it's shown in the tail color/size.
+	// The material handles are resolved once (static locals, first call only)
+	// rather than looked up by every segment every frame.
+	void SyncSubcomponents()
 	{
+		static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+		static const hdl_t minimapTailMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
+
 		const vec3f origin = GetOrigin();
 		const vec2f pos = particle->GetPosition();
 		SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
@@ -128,7 +132,7 @@ private:
 	static const int32_t			SnakeSegmentCount	= 4000;
 
 	// Particle physics
-	static constexpr float			Epsilon				= 0.0001f
+	static constexpr float			Epsilon				= 0.0001f;
 	static constexpr float			Acceleration		= 300.0f;
 	static constexpr float			LinearDrag			= 4.0f;
 	static constexpr float			SpringStiffness		= 3000.0f;
