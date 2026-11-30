@@ -133,9 +133,8 @@ private:
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
-	void	SetKeyboardMovementDelta();
-	void	UpdateCameraPan( const float dt );
-	void	UpdateCameraZoom();
+	void	ReadKeyboard();
+	void	UpdateCamera( const float dt );
 	void	UpdateViewportIndicator();
 	void	FindClosestSnakes();
 	void	UpdateHuntingAttachments();
@@ -149,7 +148,6 @@ private:
 	bool	IsChainComplete() const;
 	void	ExplodeSnake();
 
-	// One function per overarching game state -- see gameState_t.
 	void	UpdatePending();
 	void	UpdatePlaying( const float dt );
 	void	UpdateExploding( const float dt );

@@ -209,7 +209,7 @@ void FlowScene::Init()
 			MaterialLib().RetrieveHdl( "Particle_circle_05" ),
 		};
 		particleEntity->materialHdl = particleEntity->frameMaterials[ 0 ];
-		particleEntity->SetOrigin( vec3f( 2.0f, 0.0f, 1.0f ) ); // 2 units off center
+		particleEntity->SetOrigin( vec3f( 2.0f, 0.0f, 1.0f ) );
 		entities.push_back( particleEntity );
 	}
 
@@ -669,8 +669,13 @@ void FlowScene::ExplodeSnake()
 }
 
 
-void FlowScene::SetKeyboardMovementDelta()
+void FlowScene::ReadKeyboard()
 {
+	if( g_window.input.IsKeyPressed( KEY_SPACE ) && ( m_gameState == GAME_STATE_PENDING ) )
+	{
+		m_gameState = GAME_STATE_PLAYING;
+	}
+
 	m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
 
 	if( g_window.input.IsKeyPressed( KEY_UP_ARROW ) || g_window.input.IsKeyPressed( KEY_W ) )
@@ -693,45 +698,31 @@ void FlowScene::SetKeyboardMovementDelta()
 }
 
 
-// Keyboard now drives the camera instead of the player snake -- ApplyKeyboardForce
-// is left as-is (and still callable) for the player-control logic, it's just no
-// longer wired to playerHead anywhere below. Pan only: translates along the field's
-// X/Y plane, height and angles stay exactly as set in Init() -- no rotate/tilt/zoom.
-void FlowScene::UpdateCameraPan( const float dt )
+void FlowScene::UpdateCamera( const float dt )
 {
-	if ( ( m_keyboardMovementDelta.x == 0.0f ) && ( m_keyboardMovementDelta.y == 0.0f ) ) {
-		return;
+	if( ( m_keyboardMovementDelta.x != 0.0f ) || ( m_keyboardMovementDelta.y != 0.0f ) )
+	{
+		const vec2f dir = Normalize( m_keyboardMovementDelta );
+		const vec4f origin = mainCamera->GetOrigin();
+
+		const float halfW = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+		const float halfH = 0.5f * static_cast<float>( GridHeight ) * TileSize;
+
+		const float newX = Clamp( origin.x + ( dir.x * CameraPanSpeed * dt ), -halfW, halfW );
+		const float newY = Clamp( origin.y + ( dir.y * CameraPanSpeed * dt ), -halfH, halfH );
+
+		mainCamera->SetPosition( vec3f( newX, newY, origin.z ) );
 	}
 
-	const vec2f dir = Normalize( m_keyboardMovementDelta );
-	const vec4f origin = mainCamera->GetOrigin();
-
-	const float halfW = 0.5f * static_cast<float>( GridWidth ) * TileSize;
-	const float halfH = 0.5f * static_cast<float>( GridHeight ) * TileSize;
-
-	const float newX = Clamp( origin.x + ( dir.x * CameraPanSpeed * dt ), -halfW, halfW );
-	const float newY = Clamp( origin.y + ( dir.y * CameraPanSpeed * dt ), -halfH, halfH );
-
-	mainCamera->SetPosition( vec3f( newX, newY, origin.z ) );
-}
-
-
-// Fixed-step zoom: each wheel notch moves exactly one level, not a continuous
-// distance -- scroll direction only decides which way to step, never how far.
-// Scrolling up (away from the user) steps toward the nearest level; scrolling
-// down steps toward the farthest (which frames the whole field).
-void FlowScene::UpdateCameraZoom()
-{
 	const float scroll = g_window.input.GetMouse().ScrollDelta();
-	if ( scroll == 0.0f ) {
-		return;
+	if ( scroll != 0.0f )
+	{
+		const int32_t step = ( scroll > 0.0f ) ? -1 : 1;
+		m_cameraZoomLevel = Clamp( m_cameraZoomLevel + step, 0, CameraZoomLevelCount - 1 );
+
+		const vec4f origin = mainCamera->GetOrigin();
+		mainCamera->SetPosition( vec3f( origin.x, origin.y, CameraZoomHeights[ m_cameraZoomLevel ] ) );
 	}
-
-	const int32_t step = ( scroll > 0.0f ) ? -1 : 1;
-	m_cameraZoomLevel = Clamp( m_cameraZoomLevel + step, 0, CameraZoomLevelCount - 1 );
-
-	const vec4f origin = mainCamera->GetOrigin();
-	mainCamera->SetPosition( vec3f( origin.x, origin.y, CameraZoomHeights[ m_cameraZoomLevel ] ) );
 }
 
 
@@ -765,16 +756,6 @@ void FlowScene::UpdateViewportIndicator()
 
 	viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
 	viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
-}
-
-
-void FlowScene::UpdatePending()
-{
-	// Frozen -- nothing moves, nothing is scheduled, until the player kicks off
-	// the next round.
-	if ( g_window.input.IsKeyPressed( KEY_SPACE ) ) {
-		m_gameState = GAME_STATE_PLAYING;
-	}
 }
 
 
@@ -842,18 +823,13 @@ void FlowScene::Update()
 {
 	const float dt = DeltaTime();
 
-	// Keyboard pans and the wheel zooms the camera now, independent of game state.
-	SetKeyboardMovementDelta();
-	UpdateCameraPan( dt );
-	UpdateCameraZoom();
+	ReadKeyboard();
+
+	UpdateCamera( dt );
 	UpdateViewportIndicator();
 
 	switch ( m_gameState )
 	{
-		case GAME_STATE_PENDING:
-			UpdatePending();
-			break;
-
 		case GAME_STATE_PLAYING:
 			UpdatePlaying( dt );
 			break;
