@@ -128,6 +128,7 @@ private:
 	static const int32_t			SnakeSegmentCount	= 4000;
 
 	// Particle physics
+	static constexpr float			Epsilon				= 0.0001f
 	static constexpr float			Acceleration		= 300.0f;
 	static constexpr float			LinearDrag			= 4.0f;
 	static constexpr float			SpringStiffness		= 3000.0f;
@@ -142,23 +143,17 @@ private:
 	ParticleSystem					m_particleSystem;
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	SpatialGrid<Snake*>				m_snakeGrid;
-	gameState_t						m_gameState = GAME_STATE_PENDING;
-	vec2f							m_keyboardMovementDelta = vec2f( 0.0f, 0.0f );
-	float							m_explodingTimer = 0.0f;
-	Snake*							playerHead = nullptr;
-	Sprite*							particleEntity = nullptr;
-
-	// Number of distinct snake chains currently in play -- starts at
-	// SnakeSegmentCount (every segment its own chain), decremented by one each
-	// time ConnectNeighboringSnakes merges two chains, and reset back to
-	// SnakeSegmentCount in ExplodeSnake (every segment unlinks). Reaching 1 means
-	// every segment is part of the same chain.
-	int32_t							m_chainCount = SnakeSegmentCount;
+	gameState_t						m_gameState			= GAME_STATE_PENDING;
+	vec2f							m_keyboardMovementDelta	= vec2f( 0.0f, 0.0f );
+	float							m_explodingTimer	= 0.0f;
+	Snake*							playerSnake			= nullptr;
+	Sprite*							particleEntity		= nullptr;
+	int32_t							m_chainCount		= SnakeSegmentCount;
 
 	// Camera
-	static constexpr float			CameraPanSpeed = 60.0f;
+	static constexpr float			CameraPanSpeed		= 60.0f;
 	static constexpr float			CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT ] = { 10.0f, 20.0f, 80.0f, 140.0f };
-	CameraZoomLevel_t				m_cameraZoomLevel = CAMERA_ZOOM_MEDIUM;
+	CameraZoomLevel_t				m_cameraZoomLevel	= CAMERA_ZOOM_MEDIUM;
 
 	// Minimap
 	static constexpr float			ViewportIndicatorThickness = 1.5f;

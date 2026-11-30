@@ -30,10 +30,10 @@ void FlowScene::ResetGame()
 	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
 	const float segRadius = TileSize * 0.4f;
 
-	playerHead->particle->Reset( startPos );
+	playerSnake->particle->Reset( startPos );
 	const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
-	playerHead->SetOrigin( headWorldPos );
-	playerHead->inner->SetOrigin( headWorldPos );
+	playerSnake->SetOrigin( headWorldPos );
+	playerSnake->inner->SetOrigin( headWorldPos );
 
 	m_gameState = GAME_STATE_PENDING;
 }
@@ -290,7 +290,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 			// positions it at the stage center.
 			seg.name = "snake_head";
 			seg.controlMode = SNAKE_CONTROL_MODE_KEYBOARD;
-			playerHead = &seg;
+			playerSnake = &seg;
 		}
 		else
 		{
@@ -407,7 +407,7 @@ void FlowScene::ApplyHuntingForces()
 
 		const vec2f toTarget = target->GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toTarget.Length();
-		if ( dist < 0.0001f ) {
+		if ( dist < Epsilon ) {
 			continue;
 		}
 
@@ -436,7 +436,7 @@ void FlowScene::ApplySpringForces()
 
 		const vec2f toLeader = leader.GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toLeader.Length();
-		const vec2f dir = ( dist > 0.0001f ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+		const vec2f dir = ( dist > Epsilon ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		const float stretch = dist - restLength;
 		const float stretchRate = Dot( leader.particle->GetVelocity() - snake.particle->GetVelocity(), dir );
@@ -468,53 +468,47 @@ void FlowScene::BuildSnakeGrid()
 
 void FlowScene::ApplyCollisionForces()
 {
-	// Uses whatever m_snakeGrid currently holds -- built once per frame in
-	// UpdatePlaying (see BuildSnakeGrid), not rebuilt here. Positions drift a
-	// little across substeps between builds, but cells are sized bigger than
-	// collisionDistance, so that drift rarely crosses a cell boundary.
+	// `m_snakeGrid` lags a little bit, but the collision forces don't need high-accuracy
 	const float segRadius = TileSize * 0.4f;
-	const float collisionDistance = 2.0f * segRadius; // Two full-size spheres touching
+	const float collisionDistance = 2.0f * segRadius;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
-		Snake& a = m_snakePool[ i ];
-		const vec2f posA = a.GetOrigin().xy;
+		Snake& currentSnake = m_snakePool[ i ];
+		const vec2f currentSnakePos = currentSnake.GetOrigin().xy;
 
 		int32_t cx, cy;
-		m_snakeGrid.CellCoords( posA, cx, cy );
+		m_snakeGrid.CellCoords( currentSnakePos, cx, cy );
 
-		auto visit = [ & ]( Snake* candidate, const vec2f& posB )
+		auto visit = [ & ]( Snake* candidate, const vec2f& candidatePos )
 		{
-			// Each unordered pair only needs handling once. The pool is one
-			// contiguous array, so comparing addresses is a stable, bookkeeping-free
-			// way to dedupe: whichever of the pair has the lower address processes it.
-			if ( candidate <= &a ) {
+			if ( candidate <= &currentSnake ) {
 				return;
 			}
 
 			// Snakes are already part of the same chain
-			if ( candidate->chainId == a.chainId ) {
+			if ( candidate->chainId == currentSnake.chainId ) {
 				return;
 			}
 
-			const vec2f delta = posB - posA;
+			const vec2f delta = ( candidatePos - currentSnakePos );
 			const float dist = delta.Length();
 			if ( dist >= collisionDistance ) {
 				return;
 			}
 
-			const vec2f dir = ( dist > 0.0001f ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+			const vec2f dir = ( dist > Epsilon ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 			// Penalty-based repulsion with damping, same shape as the Hookean
 			// spring but one-sided: only ever pushes apart, never pulls together.
 			// closingRate is positive while the overlap is still increasing.
 			const float overlap = collisionDistance - dist;
-			const float closingRate = -Dot( candidate->particle->GetVelocity() - a.particle->GetVelocity(), dir );
+			const float closingRate = -Dot( candidate->particle->GetVelocity() - currentSnake.particle->GetVelocity(), dir );
 			const float forceMag = Max( 0.0f, ( CollisionStiffness * overlap ) + ( CollisionDamping * closingRate ) );
 
 			const vec2f force = dir * forceMag; // Pushes candidate away from a along +dir
 
-			a.particle->ApplyForce( force * -1.0f );
+			currentSnake.particle->ApplyForce( force * -1.0f );
 			candidate->particle->ApplyForce( force );
 		};
 
@@ -571,16 +565,13 @@ void FlowScene::ApplyGridBounds()
 
 void FlowScene::ExplodeSnake()
 {
-	// Same sampling range as the initial scatter in SpawnSnakes -- each exploding
-	// segment gets a fresh point to launch toward, instead of just a direction away
-	// from wherever the completed chain happened to be.
 	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
 	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
 
 	UniformSamplerGen spawnPointSampler;
 	spawnPointSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
-	m_chainCount = SnakeSegmentCount; // Every segment unlinks below, so each is its own chain again
+	m_chainCount = SnakeSegmentCount;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -600,7 +591,7 @@ void FlowScene::ExplodeSnake()
 		const vec2f spawnPoint = spawnPointSampler.Sample2D();
 		const vec2f toSpawnPoint = spawnPoint - snake.GetOrigin().xy;
 		const float dist = toSpawnPoint.Length();
-		const vec2f dir = ( dist > 0.0001f ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+		const vec2f dir = ( dist > Epsilon ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		snake.particle->Kick( dir * ExplosionSpeed );
 	}
