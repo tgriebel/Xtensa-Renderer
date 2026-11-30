@@ -242,6 +242,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 				m_surfBuffer[ instanceId ].model = instances[ surfIx ].modelMatrix.Transpose();
 				m_surfBuffer[ instanceId ].diffuseIblCubeId = instances[ surfIx ].diffuseIblId;
 				m_surfBuffer[ instanceId ].envCubeId = instances[ surfIx ].envMapId;
+				m_surfBuffer[ instanceId ].alpha = instances[ surfIx ].alpha;
 
 				const surfaceUpload_t& upload = drawGroup[ passIx ].SurfUpload( instances[ surfIx ].surfId );
 				const drawSurf_t& surf = drawGroup[ passIx ].DrawSurf( instances[ surfIx ].surfId );

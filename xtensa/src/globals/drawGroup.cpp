@@ -38,7 +38,7 @@ void DrawGroup::Merge()
 	std::unordered_map< uint32_t, uint32_t > uniqueSurfs;
 	uniqueSurfs.reserve( committedModelCount );
 
-	uint32_t surfaceHashes[ MaxSurfaces ];
+	std::vector<uint32_t> surfaceHashes( MaxSurfaces );
 	for ( uint32_t i = 0; i < committedModelCount; ++i ) {
 		surfaceHashes[ i ] = Hash( reinterpret_cast<const uint8_t*>( &sortedSurfaces[ i ] ), sizeof( sortedSurfaces[ i ] ) );
 	}

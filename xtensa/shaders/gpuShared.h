@@ -229,7 +229,8 @@ struct gpuSurface_t
 	uint		vertexOffset;
 	uint		firstIndex;
 	uint		materialId;
-	uint		pad[ 11 ];
+	float		alpha; // Per-surface opacity multiplier -- independent of (possibly shared) materialId
+	uint		pad[ 10 ];
 };
 
 

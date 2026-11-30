@@ -130,12 +130,13 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 		instance.id = 0;
 		instance.envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
 		instance.diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+		instance.alpha = ent.alpha;
 
 		surf.uploadId = ( model.uploadId + i );
 
 		surf.stencilBit = ent.outline ? OutlineStencilBit : 0;
 		surf.objectOffset = 0;
-		surf.flags = renderFlags;	
+		surf.flags = renderFlags;
 		
 		surf.sortKey = {};
 		surf.sortKey.materialId = material.uploadId;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 #include "../scene/sceneBase.h"
 #include "common.h"
 #include "../render_core/renderUploader.h"
@@ -56,8 +57,9 @@ struct drawSurfInstance_t
 	uint16_t	envMapId;
 	uint16_t	diffuseIblId;
 	uint16_t	id;
+	float		alpha;
 };
-static_assert( sizeof( drawSurfInstance_t ) == 136, "Informative" );
+static_assert( sizeof( drawSurfInstance_t ) == 140, "Informative" );
 
 
 inline bool operator==( const drawSurf_t& lhs, const drawSurf_t& rhs )
@@ -94,34 +96,33 @@ template<> struct std::hash<drawSurf_t> {
 class DrawGroup
 {
 private:
-	const GeometryContext*	geo;
+	const GeometryContext*			geo;
 
-	uint32_t				committedModelCount;
-	uint32_t				mergedModelCount;
-	uint32_t				instanceCounts[ MaxSurfaces ];
-	drawSurf_t				surfaces[ MaxSurfaces ];
-	drawSurf_t				sortedSurfaces[ MaxSurfaces ];
-	drawSurf_t				merged[ MaxSurfaces ];
-	surfaceUpload_t			uploads[ MaxSurfaces ];
-	drawSurfInstance_t		instances[ MaxSurfaces ];
-	drawSurfInstance_t		sortedInstances[ MaxSurfaces ];
+	uint32_t						committedModelCount;
+	uint32_t						mergedModelCount;
+	std::vector<uint32_t>			instanceCounts;
+	std::vector<drawSurf_t>		surfaces;
+	std::vector<drawSurf_t>		sortedSurfaces;
+	std::vector<drawSurf_t>		merged;
+	std::vector<surfaceUpload_t>	uploads;
+	std::vector<drawSurfInstance_t>	instances;
+	std::vector<drawSurfInstance_t>	sortedInstances;
 
 public:
 
-	DrawGroup()
+	DrawGroup() :
+		instanceCounts( MaxSurfaces ),
+		surfaces( MaxSurfaces ),
+		sortedSurfaces( MaxSurfaces ),
+		merged( MaxSurfaces ),
+		uploads( MaxSurfaces ),
+		instances( MaxSurfaces ),
+		sortedInstances( MaxSurfaces )
 	{
 		committedModelCount = 0;
 		mergedModelCount = 0;
 
 		geo = nullptr;
-
-		memset( surfaces,			0, MaxSurfaces );
-		memset( sortedSurfaces,		0, MaxSurfaces );
-		memset( merged,				0, MaxSurfaces );
-		memset( uploads,			0, MaxSurfaces );
-		memset( sortedInstances,	0, MaxSurfaces );
-		memset( instances,			0, MaxSurfaces );
-		memset( instanceCounts,		0, MaxSurfaces );
 	}
 
 	void			Sort();
@@ -146,7 +147,7 @@ public:
 	inline const drawSurfInstance_t* Instances() const
 	{
 		assert( committedModelCount > 0 );
-		return &sortedInstances[ 0 ];
+		return sortedInstances.data();
 	}
 
 	inline const GeometryContext* Geometry() const
