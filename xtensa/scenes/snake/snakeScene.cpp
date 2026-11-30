@@ -81,7 +81,7 @@ void FlowScene::Init()
 	mainCamera->Pan( cameraYaw );
 	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) );
 
-	// Straight top-down view framing the whole grid, for the picture-in-picture minimap
+	// Sets the minimap orthogonal to grid
 	{
 		const float halfExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
 		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
@@ -339,7 +339,7 @@ void FlowScene::FindClosestSnakes()
 }
 
 
-void FlowScene::UpdateHuntingAttachments()
+void FlowScene::ConnectNeighboringSnakes()
 {
 	const float touchDistance = 2.0f * TileSize * Snake::Radius;
 
@@ -357,9 +357,6 @@ void FlowScene::UpdateHuntingAttachments()
 
 		if ( ( target->GetOrigin().xy - snake.GetOrigin().xy ).Length() <= touchDistance )
 		{
-			// Contact — attach to the target's tail. From here on this chain is held
-			// together by a spring (ApplySpringForces), since it's reachable by
-			// walking `next` from a root.
 			snake.lead = target;
 			target->tail = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
@@ -693,11 +690,6 @@ void FlowScene::UpdateCamera( const float dt )
 }
 
 
-// Updates the 4 viewport-indicator bars to frame the main camera's approximate
-// footprint on the field: a square centered on the camera's X/Y, sized from its
-// current zoom height. The scale factor is derived from CameraZoomHeights' own
-// farthest/nearest relationship so the farthest zoom level's rectangle matches
-// the whole field, same as that level is meant to frame it.
 void FlowScene::UpdateViewportIndicator()
 {
 	const vec4f camOrigin = mainCamera->GetOrigin();
@@ -707,17 +699,15 @@ void FlowScene::UpdateViewportIndicator()
 	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
 
 	const float thickness = ViewportIndicatorThickness;
-	const float barLength = ( 2.0f * half ) + thickness; // Slight overlap so corners don't gap
-	const float z = 0.05f; // Just above the floor
+	const float barLength = ( 2.0f * half ) + thickness;
+	const float z = 0.05f; // Lifted avobe floor
 
-	// North / South -- long axis along X
 	viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
 	viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
 
 	viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
 	viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
 
-	// East / West -- long axis along Y
 	viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
 	viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
 
@@ -734,7 +724,8 @@ void FlowScene::UpdatePlaying( const float dt )
 
 	for ( int32_t step = 0; step < PhysicsSubsteps; ++step )
 	{
-		UpdateHuntingAttachments();
+		// Physics can cause snakes to attach
+		ConnectNeighboringSnakes();
 
 		ApplyHuntingForces();
 		ApplySpringForces();

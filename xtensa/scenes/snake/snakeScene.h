@@ -141,7 +141,7 @@ private:
 	void	UpdateCamera( const float dt );
 	void	UpdateViewportIndicator();
 	void	FindClosestSnakes();
-	void	UpdateHuntingAttachments();
+	void	ConnectNeighboringSnakes();
 	void	ApplyKeyboardForce( Snake& snake );
 	void	ApplyHuntingForces();
 	void	ApplySpringForces();
