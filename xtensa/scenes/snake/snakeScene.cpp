@@ -53,6 +53,133 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 }
 
 
+void FlowScene::SpawnAttachBurst( const hdl_t quadModelHdl )
+{
+	m_attachBurstQuadModelHdl = quadModelHdl;
+	m_attachBursts.reserve( AttachBurstMaxConcurrent );
+	AcquireAttachBurst(); // Pre-warm one instance so the first trigger doesn't pay the spawn cost
+}
+
+
+// Returns a finished (available) burst instance to reuse, or spawns a new
+// one -- growing the vector -- if every existing instance is still animating.
+// Growth stops at AttachBurstMaxConcurrent; past that, the most-finished
+// still-live instance is cut short and reused rather than spawning another.
+FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
+{
+	AttachBurst* mostFinished = nullptr;
+	for ( AttachBurst& burst : m_attachBursts )
+	{
+		if ( burst.timer >= AttachBurstDuration ) {
+			return burst;
+		}
+		if ( ( mostFinished == nullptr ) || ( burst.timer > mostFinished->timer ) ) {
+			mostFinished = &burst;
+		}
+	}
+
+	if ( static_cast<int32_t>( m_attachBursts.size() ) >= AttachBurstMaxConcurrent )
+	{
+		return *mostFinished;
+	}
+
+	const hdl_t starMaterials[ 9 ] =
+	{
+		MaterialLib().RetrieveHdl( "Burst_star_01" ),
+		MaterialLib().RetrieveHdl( "Burst_star_02" ),
+		MaterialLib().RetrieveHdl( "Burst_star_03" ),
+		MaterialLib().RetrieveHdl( "Burst_star_04" ),
+		MaterialLib().RetrieveHdl( "Burst_star_05" ),
+		MaterialLib().RetrieveHdl( "Burst_star_06" ),
+		MaterialLib().RetrieveHdl( "Burst_star_07" ),
+		MaterialLib().RetrieveHdl( "Burst_star_08" ),
+		MaterialLib().RetrieveHdl( "Burst_star_09" ),
+	};
+
+	m_attachBursts.emplace_back();
+	AttachBurst& burst = m_attachBursts.back();
+	const size_t burstIx = m_attachBursts.size() - 1;
+
+	for ( int32_t i = 0; i < AttachBurstCount; ++i )
+	{
+		Entity* ent = new Entity();
+		ent->name = "attach_burst_" + std::to_string( burstIx ) + "_" + std::to_string( i );
+		CreateEntityBounds( m_attachBurstQuadModelHdl, *ent );
+		ent->materialHdl = starMaterials[ i % 9 ];
+		ent->SetScale( vec3f( 2.0f ) );
+		ent->SetFlag( ENT_FLAG_NO_MINIMAP );
+		ent->SetFlag( ENT_FLAG_NO_SHADOWS );
+		ent->SetFlag( ENT_FLAG_NO_DRAW ); // Hidden until the first trigger
+		entities.push_back( ent );
+
+		burst.particles[ i ].entity = ent;
+		burst.particles[ i ].particle = burst.particleSystem.Alloc( ent );
+	}
+
+	return burst;
+}
+
+
+// Resets one burst instance's particles to `origin` with a random outward
+// velocity. Each call acquires its own instance, so an attach mid-burst from
+// an earlier trigger keeps animating independently.
+void FlowScene::TriggerAttachBurst( const vec2f& origin )
+{
+	AttachBurst& burst = AcquireAttachBurst();
+
+	UniformSamplerGen dirSampler;
+	dirSampler.AddRange( vec2f( -1.0f, -1.0f ), vec2f( 1.0f, 1.0f ) );
+
+	UniformSamplerGen speedSampler;
+	speedSampler.AddRange( AttachBurstSpeedMin, AttachBurstSpeedMax );
+
+	for ( int32_t i = 0; i < AttachBurstCount; ++i )
+	{
+		AttachBurstParticle& particle = burst.particles[ i ];
+
+		vec2f dir = dirSampler.Sample2D();
+		const float len = dir.Length();
+		dir = ( len > Epsilon ) ? ( dir * ( 1.0f / len ) ) : vec2f( 1.0f, 0.0f );
+
+		const float speed = speedSampler.Sample();
+
+		particle.particle->Reset( origin );
+		particle.particle->Kick( dir * speed );
+		particle.entity->ClearFlag( ENT_FLAG_NO_DRAW );
+		particle.entity->SetOrigin( vec3f( origin.x, origin.y, AttachBurstHeight ) );
+	}
+
+	burst.timer = 0.0f;
+}
+
+
+void FlowScene::UpdateAttachBurst( const float dt )
+{
+	for ( AttachBurst& burst : m_attachBursts )
+	{
+		if ( burst.timer >= AttachBurstDuration ) {
+			continue; // Already finished and hidden -- nothing to animate
+		}
+
+		for ( int32_t i = 0; i < AttachBurstCount; ++i )
+		{
+			Particle* particle = burst.particles[ i ].particle;
+			particle->ApplyForce( particle->GetVelocity() * -AttachBurstDrag );
+		}
+
+		burst.particleSystem.Integrate( dt );
+
+		burst.timer += dt;
+		if ( burst.timer >= AttachBurstDuration )
+		{
+			for ( int32_t i = 0; i < AttachBurstCount; ++i ) {
+				burst.particles[ i ].entity->SetFlag( ENT_FLAG_NO_DRAW );
+			}
+		}
+	}
+}
+
+
 void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 {
 	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
@@ -280,6 +407,7 @@ void FlowScene::Init()
 	}
 
 	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
+	SpawnAttachBurst( unitQuadHdl );
 
 	// Camera minimap indicator
 	{
@@ -460,6 +588,8 @@ void FlowScene::ConnectNeighboringSnakes()
 			}
 
 			--m_chainCount; // snake's chain and target's chain just merged into one
+
+			TriggerAttachBurst( snake.GetOrigin().xy );
 		}
 	}
 }
@@ -853,6 +983,7 @@ void FlowScene::Update()
 	m_cubeParticleSystem.Integrate( dt );
 
 	UpdateCubeField();
+	UpdateAttachBurst( dt );
 
 	switch ( m_gameState )
 	{

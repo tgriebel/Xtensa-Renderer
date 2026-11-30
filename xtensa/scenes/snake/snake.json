@@ -15,6 +15,15 @@
     { "name": "textures/kenney_asset_particles/circle_03.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_04.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_05.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_01.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_02.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_03.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_04.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_05.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_06.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_07.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_08.png", "type": "2D" },
+    { "name": "textures/kenney_asset_particles/star_09.png", "type": "2D" },
     { "name": "textures/grid2.png", "type": "2D" }
   ],
   "materials": [
@@ -285,6 +294,78 @@
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png"
+      }
+    },
+    {
+      "name": "Burst_star_01",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_01.png"
+      }
+    },
+    {
+      "name": "Burst_star_02",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_02.png"
+      }
+    },
+    {
+      "name": "Burst_star_03",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_03.png"
+      }
+    },
+    {
+      "name": "Burst_star_04",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_04.png"
+      }
+    },
+    {
+      "name": "Burst_star_05",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_05.png"
+      }
+    },
+    {
+      "name": "Burst_star_06",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_06.png"
+      }
+    },
+    {
+      "name": "Burst_star_07",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_07.png"
+      }
+    },
+    {
+      "name": "Burst_star_08",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_08.png"
+      }
+    },
+    {
+      "name": "Burst_star_09",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_09.png"
       }
     },
     {

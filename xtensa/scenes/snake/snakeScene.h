@@ -136,7 +136,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 2000;
+	static const int32_t			SnakeSegmentCount	= 1000;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
@@ -150,8 +150,7 @@ private:
 	static constexpr float			ExplosionSpeed		= 30.0f;
 	static constexpr float			ExplodingDuration	= 3.0f;
 
-	// Game State -- one ParticleSystem per category of thing that owns a
-	// Particle, so each has its own pool rather than sharing one.
+	// Game State
 	ParticleSystem					m_snakeParticleSystem;
 	ParticleSystem					m_pingParticleSystem;
 	ParticleSystem					m_cubeParticleSystem;
@@ -201,6 +200,36 @@ private:
 	{
 		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
 	}
+
+
+	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst -- lowered from 100 to keep total surface count down
+	static const int32_t			AttachBurstMaxConcurrent	= 24;		// Caps total burst surfaces at AttachBurstCount * this
+	static constexpr float			AttachBurstSpeedMin			= 10.0f;	// Randomized per particle, between these two
+	static constexpr float			AttachBurstSpeedMax			= 40.0f;	// -- wider range than a single fixed speed
+	static constexpr float			AttachBurstDrag				= 1.5f;		// Lower than before so the burst actually reaches that speed range before settling
+	static constexpr float			AttachBurstHeight			= 1.0f;
+	static constexpr float			AttachBurstDuration			= 3.0f;		// Seconds visible after triggering
+
+	struct AttachBurstParticle
+	{
+		Entity*		entity		= nullptr;
+		Particle*	particle	= nullptr;
+	};
+
+	struct AttachBurst
+	{
+		ParticleSystem			particleSystem{ AttachBurstCount };
+		AttachBurstParticle	particles[ AttachBurstCount ];
+		float					timer = AttachBurstDuration; // >= duration means finished/available for reuse
+	};
+	std::vector<AttachBurst>		m_attachBursts;
+	hdl_t							m_attachBurstQuadModelHdl;
+
+	AttachBurst&	AcquireAttachBurst();
+
+	void	SpawnAttachBurst( const hdl_t quadModelHdl );
+	void	TriggerAttachBurst( const vec2f& origin );
+	void	UpdateAttachBurst( const float dt );
 
 	// Implicit-euler isn't stable at large steps so this corrects it
 	inline float GetPhysicsStepDeltaTime( const float dt ) const
