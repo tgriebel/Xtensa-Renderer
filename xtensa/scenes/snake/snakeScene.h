@@ -72,6 +72,8 @@ public:
 
 	Snake*				closestSnake = nullptr;
 
+	int32_t				chainId = -1;
+
 	void SyncVisual()
 	{
 		const vec3f origin = GetOrigin();
@@ -106,7 +108,6 @@ private:
 	// Particle physics
 	static constexpr float			Acceleration		= 300.0f;
 	static constexpr float			LinearDrag			= 4.0f;
-	static constexpr int32_t		SelfCollisionSkip	= 2; // Segments within this many chain-links of each other never collide -- lets a snake curl without its own neighbors fighting it
 	static constexpr float			SpringStiffness		= 3000.0f;
 	static constexpr float			SpringDamping		= 40.0f;
 	static constexpr float			CollisionStiffness	= 300.0f;

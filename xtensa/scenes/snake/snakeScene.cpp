@@ -25,24 +25,6 @@ static Snake* ResolveHuntTarget( Snake& snake )
 }
 
 
-// True if `b` is within `maxHops` chain-links of `a` (either direction). Direct
-// neighbors (prev/next) are 1 hop away.
-static bool WithinChainDistance( const Snake& a, const Snake& b, const int32_t maxHops )
-{
-	const Snake* fwd = a.tail;
-	const Snake* back = a.lead;
-	for ( int32_t hop = 1; hop <= maxHops; ++hop )
-	{
-		if ( ( fwd == &b ) || ( back == &b ) ) {
-			return true;
-		}
-		if ( fwd != nullptr ) { fwd = fwd->tail; }
-		if ( back != nullptr ) { back = back->lead; }
-	}
-	return false;
-}
-
-
 void FlowScene::ResetGame()
 {
 	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
@@ -253,6 +235,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 	{
 		Snake& seg = m_snakePool[ i ];
 		seg.particle = AllocParticle();
+		seg.chainId = i;
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
@@ -361,6 +344,10 @@ void FlowScene::ConnectNeighboringSnakes()
 			target->tail = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
 			snake.particle->velocity = vec2f( 0.0f, 0.0f );
+
+			for ( Snake* node = &snake; node != nullptr; node = node->tail ) {
+				node->chainId = target->chainId;
+			}
 		}
 	}
 }
@@ -475,10 +462,8 @@ void FlowScene::ApplyCollisionForces()
 				return;
 			}
 
-			// Segments close together along the same chain are already kept apart
-			// by a spring (direct neighbors) or are just naturally near each other
-			// on a tight curve -- skip those rather than have this fight the spring.
-			if ( WithinChainDistance( a, *candidate, SelfCollisionSkip ) ) {
+			// Snakes are already part of the same chain
+			if ( candidate->chainId == a.chainId ) {
 				return;
 			}
 
@@ -614,9 +599,11 @@ void FlowScene::ExplodeSnake()
 
 		snake.lead = nullptr;
 		snake.tail = nullptr;
-
+		snake.chainId = i;
+		
+		// Don't move the player
 		if ( snake.controlMode == SNAKE_CONTROL_MODE_KEYBOARD ) {
-			continue; // The player stays put, still under keyboard control
+			continue;
 		}
 
 		snake.controlMode = SNAKE_CONTROL_MODE_HUNT;
