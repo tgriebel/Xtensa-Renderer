@@ -17,7 +17,7 @@ void ParticleSystem::EnsureInitialized()
 }
 
 
-Particle* ParticleSystem::Alloc()
+Particle* ParticleSystem::Alloc( Entity* owner )
 {
 	EnsureInitialized();
 
@@ -31,6 +31,7 @@ Particle* ParticleSystem::Alloc()
 
 	Particle& particle = m_pool[ index ];
 	particle = Particle{};
+	m_owners[ index ] = owner;
 	return &particle;
 }
 
@@ -44,17 +45,30 @@ void ParticleSystem::Free( Particle* particle )
 	const int32_t index = static_cast<int32_t>( particle - m_pool );
 	assert( ( index >= 0 ) && ( index < MaxParticleCount ) && "Free called with a pointer not from this pool" );
 
+	m_owners[ index ] = nullptr; // Marks the slot free for Integrate
 	m_freeIndices.push_back( index );
 }
 
 
-void ParticleSystem::Integrate( Entity& entity, Particle& particle, const float dt )
+void ParticleSystem::Integrate( const float dt )
 {
-	const vec3f origin = entity.GetOrigin();
-	particle.SetPosition( origin.xy );
+	EnsureInitialized();
 
-	particle.Integrate( dt );
+	for ( int32_t i = 0; i < MaxParticleCount; ++i )
+	{
+		Entity* owner = m_owners[ i ];
+		if ( owner == nullptr ) {
+			continue;
+		}
 
-	const vec2f pos = particle.GetPosition();
-	entity.SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
+		Particle& particle = m_pool[ i ];
+
+		const vec3f origin = owner->GetOrigin();
+		particle.SetPosition( origin.xy );
+
+		particle.Integrate( dt );
+
+		const vec2f pos = particle.GetPosition();
+		owner->SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
+	}
 }

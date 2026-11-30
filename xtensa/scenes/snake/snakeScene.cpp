@@ -177,7 +177,7 @@ void FlowScene::Init()
 		const hdl_t unitQuadHdl = ModelLib().Add( "snakeUnitParticleQuad", unitQuad );
 
 		particleEntity = new Sprite();
-		particleEntity->particle = m_particleSystem.Alloc();
+		particleEntity->particle = m_particleSystem.Alloc( particleEntity );
 		particleEntity->name = "snake_particle_test";
 		CreateEntityBounds( unitQuadHdl, *particleEntity );
 		particleEntity->frameMaterials =
@@ -232,7 +232,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& seg = m_snakePool[ i ];
-		seg.particle = m_particleSystem.Alloc();
+		seg.particle = m_particleSystem.Alloc( &seg );
 		seg.chainId = i;
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
@@ -509,14 +509,10 @@ void FlowScene::ApplyDrag()
 
 void FlowScene::IntegrateParticles( const float dt )
 {
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		Snake& snake = m_snakePool[ i ];
-		m_particleSystem.Integrate( snake, *snake.particle, dt );
-	}
-
-	// ...and anything else in the scene that owns a particle, not just snakes.
-	m_particleSystem.Integrate( *particleEntity, *particleEntity->particle, dt );
+	// Integrates every particle this scene has allocated (snakes and
+	// particleEntity alike) and syncs each one's owning entity origin to
+	// match -- see ParticleSystem::Integrate.
+	m_particleSystem.Integrate( dt );
 
 	ApplyGridBounds();
 }
