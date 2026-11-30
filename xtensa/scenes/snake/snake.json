@@ -158,7 +158,7 @@
       "opacity": 0.4,
       "ior": 1.3,
       "illum": 7.0,
-      "roughness": 0.08,
+      "roughness": 0.4,
       "transmissionFactor": 0.1,
       "TfR": 0.85,
       "TfG": 0.95,

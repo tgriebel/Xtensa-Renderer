@@ -1292,6 +1292,8 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 				schedule->Link( tasks.resolvePostOpaque );
 			}
 			schedule->Link( tasks.mipTaskPostOpaque );
+
+			schedule->Link( new TransitionImageTask( resources->postOpaqueColorImage, gpuImageStateFlags_t::GPU_IMAGE_WRITE, gpuImageStateFlags_t::GPU_IMAGE_READ ) );
 		}
 
 		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_TRANS, DRAWPASS_MAIN_END, mainFbInfo ) );
