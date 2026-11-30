@@ -40,3 +40,9 @@ Particles use a simple implicit-euler for integration. Good enough for this game
 Xtensa decouples rendering and scene logic. Entities are manipulable objects within scenes.
 They have limitations regarding materials and models currently so I've decided to live with the 1:1 restrictions between entities and models
 Particles are in a giant bucket for cache-effiicency. Similar motivation as ECS, but very limited in scope
+
+
+Optimizations
+
++ Scene logic uses a spatial-grid. This is a similar to a lighgrid in some sense--prefixed summed binned that index into a linear array.
++ Draws are batched into instances. There's little unique art so this alone eliminates most drawcalls.

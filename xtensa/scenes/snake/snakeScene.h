@@ -61,20 +61,17 @@ public:
 class Snake : public Entity
 {
 public:
-	Particle*			particle = nullptr;
+	static constexpr float Radius = 0.4f;		// For collision, assumes spherical bounds
+
+	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
+	Snake*				lead		= nullptr;	// Snake pulling this segment (if attached)
+	Entity*				inner		= nullptr;	// Snake core graphic
+	Particle*			particle	= nullptr;	// Drives motion
 
 	snakeControlMode_t	controlMode = SNAKE_CONTROL_MODE_NONE;
 
-	Snake*				next = nullptr;
-	Snake*				prev = nullptr;
-	Entity*				inner = nullptr;
-	bool				active = false;
-
 	Snake*				closestSnake = nullptr;
 
-	// Fixed per-segment trait assigned once at spawn (see SpawnSnakes) -- scales
-	// hunting speed so each snake has its own consistent pace rather than
-	// flickering to a new random speed every frame.
 	float				speedJitter = 1.0f;
 };
 

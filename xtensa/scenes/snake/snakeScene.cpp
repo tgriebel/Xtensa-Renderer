@@ -10,11 +10,11 @@ extern Window g_window;
 static Snake* ResolveHuntTarget( Snake& snake )
 {
 	Snake* target = snake.closestSnake;
-	if ( ( target == nullptr ) || ( target->next != nullptr ) ) {
+	if ( ( target == nullptr ) || ( target->tail != nullptr ) ) {
 		return nullptr;
 	}
 
-	for ( const Snake* node = target; node != nullptr; node = node->prev )
+	for ( const Snake* node = target; node != nullptr; node = node->lead )
 	{
 		if ( node == &snake ) {
 			return nullptr;
@@ -29,15 +29,15 @@ static Snake* ResolveHuntTarget( Snake& snake )
 // neighbors (prev/next) are 1 hop away.
 static bool WithinChainDistance( const Snake& a, const Snake& b, const int32_t maxHops )
 {
-	const Snake* fwd = a.next;
-	const Snake* back = a.prev;
+	const Snake* fwd = a.tail;
+	const Snake* back = a.lead;
 	for ( int32_t hop = 1; hop <= maxHops; ++hop )
 	{
 		if ( ( fwd == &b ) || ( back == &b ) ) {
 			return true;
 		}
-		if ( fwd != nullptr ) { fwd = fwd->next; }
-		if ( back != nullptr ) { back = back->prev; }
+		if ( fwd != nullptr ) { fwd = fwd->tail; }
+		if ( back != nullptr ) { back = back->lead; }
 	}
 	return false;
 }
@@ -74,9 +74,11 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 
 void FlowScene::Init()
 {
+	const float cameraYaw = 0.5f * PI;
+
 	mainCamera->SetPosition( vec3f( 0.0f, 0.0f, 20.0f ) );
 	mainCamera->SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
-	mainCamera->Pan( 0.5f * PI );
+	mainCamera->Pan( cameraYaw );
 	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) );
 
 	// Straight top-down view framing the whole grid, for the picture-in-picture minimap
@@ -86,7 +88,7 @@ void FlowScene::Init()
 
 		minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
 		minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
-		minimapCamera.Pan( 0.5f * PI ); // Match mainCamera's yaw so the minimap's up/forward lines up with the main view
+		minimapCamera.Pan( cameraYaw );
 		minimapCamera.Tilt( 0.5f * PI );
 		minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
 	}
@@ -118,6 +120,7 @@ void FlowScene::Init()
 		floor->materialHdl = MaterialLib().RetrieveHdl( "SnakeFloor" );
 		floor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
 		floor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
+
 		entities.push_back( floor );
 	}
 
@@ -129,7 +132,8 @@ void FlowScene::Init()
 		constexpr float BorderThickness = 0.3f;
 		constexpr float BorderBaseZ = -0.1f;
 
-		const float innerHalfW = 0.5f * GridWidth * TileSize;	// Grid edge -- where the ramp starts
+		// Grid edge where border meets the floor
+		const float innerHalfW = 0.5f * GridWidth * TileSize;
 		const float innerHalfH = 0.5f * GridHeight * TileSize;
 		const float outerMargin = BorderRampWidth + BorderTrimWidth;
 
@@ -138,26 +142,30 @@ void FlowScene::Init()
 
 		const float alongLengthNS = ( GridWidth * TileSize ) + ( 2.0f * outerMargin );
 		const float alongLengthEW = ( GridHeight * TileSize ) + ( 2.0f * outerMargin );
-
+		
+		// North Border
 		AddBorderBox( unitBoxHdl,
 			vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
 			vec3f( alongLengthNS, slopeLength, BorderThickness ),
-			vec3f( theta, 0.0f, 0.0f ) ); // North
+			vec3f( theta, 0.0f, 0.0f ) );
 
+		// South Border
 		AddBorderBox( unitBoxHdl,
 			vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
 			vec3f( alongLengthNS, slopeLength, BorderThickness ),
-			vec3f( 180.0f - theta, 0.0f, 0.0f ) ); // South
+			vec3f( 180.0f - theta, 0.0f, 0.0f ) );
 
+		// East Border
 		AddBorderBox( unitBoxHdl,
 			vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
 			vec3f( slopeLength, alongLengthEW, BorderThickness ),
-			vec3f( 0.0f, -theta, 0.0f ) ); // East
+			vec3f( 0.0f, -theta, 0.0f ) );
 
+		// West Border
 		AddBorderBox( unitBoxHdl,
 			vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
 			vec3f( slopeLength, alongLengthEW, BorderThickness ),
-			vec3f( 0.0f, 180.0f + theta, 0.0f ) ); // West
+			vec3f( 0.0f, 180.0f + theta, 0.0f ) );
 
 		const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
 		const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
@@ -207,10 +215,7 @@ void FlowScene::Init()
 
 	SpawnSnakes( unitSphereHdl );
 
-	// Camera viewport indicator -- 4 thin rectangles (N/S/E/W) laid flat on the
-	// floor, tracking the main camera's footprint on the field every frame (see
-	// UpdateViewportIndicator). ENT_FLAG_MINIMAP_ONLY keeps these out of every
-	// view except the minimap's.
+	// Camera minimap indicator
 	{
 		for ( int32_t i = 0; i < 4; ++i )
 		{
@@ -262,8 +267,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 		entities.push_back( segInner );
 		seg.inner = segInner;
 
-		seg.prev = nullptr;
-		seg.next = nullptr;
+		seg.lead = nullptr;
+		seg.tail = nullptr;
 
 		if ( i == 0 )
 		{
@@ -275,7 +280,6 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl )
 		}
 		else
 		{
-			seg.active = true;
 			seg.controlMode = SNAKE_CONTROL_MODE_HUNT; // No hunting movement until the game starts (see Update())
 
 			const vec2f spawnPos = placementSampler.Sample2D();
@@ -308,7 +312,7 @@ void FlowScene::FindClosestSnakes()
 	{
 		Snake& searcher = m_snakePool[ i ];
 
-		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.prev != nullptr ) )
+		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.lead != nullptr ) )
 		{
 			searcher.closestSnake = nullptr; // Already attached to someone's tail — no longer hunting
 			continue;
@@ -319,13 +323,13 @@ void FlowScene::FindClosestSnakes()
 		// to a different chain, so there's nothing else to exclude beyond requiring
 		// an exposed tail end (next == nullptr).
 		Snake* ownTail = &searcher;
-		while ( ownTail->next != nullptr ) {
-			ownTail = ownTail->next;
+		while ( ownTail->tail != nullptr ) {
+			ownTail = ownTail->tail;
 		}
 
 		auto isValid = [ ownTail ]( Snake* candidate )
 		{
-			return ( candidate->next == nullptr ) && ( candidate != ownTail );
+			return ( candidate->tail == nullptr ) && ( candidate != ownTail );
 		};
 
 		Snake* closest = nullptr;
@@ -337,13 +341,12 @@ void FlowScene::FindClosestSnakes()
 
 void FlowScene::UpdateHuntingAttachments()
 {
-	const float segRadius = TileSize * 0.4f;
-	const float touchDistance = 2.0f * segRadius; // Two touching spheres of equal radius
+	const float touchDistance = 2.0f * TileSize * Snake::Radius;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.prev != nullptr ) ) {
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.lead != nullptr ) ) {
 			continue;
 		}
 
@@ -357,8 +360,8 @@ void FlowScene::UpdateHuntingAttachments()
 			// Contact — attach to the target's tail. From here on this chain is held
 			// together by a spring (ApplySpringForces), since it's reachable by
 			// walking `next` from a root.
-			snake.prev = target;
-			target->next = &snake;
+			snake.lead = target;
+			target->tail = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
 			snake.particle->velocity = vec2f( 0.0f, 0.0f );
 		}
@@ -386,7 +389,7 @@ void FlowScene::ApplyHuntingForces()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.prev != nullptr ) ) {
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.lead != nullptr ) ) {
 			continue;
 		}
 
@@ -433,11 +436,11 @@ void FlowScene::ApplySpringForces()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( snake.prev == nullptr ) {
+		if ( snake.lead == nullptr ) {
 			continue;
 		}
 
-		Snake& leader = *snake.prev;
+		Snake& leader = *snake.lead;
 
 		const vec2f toLeader = leader.GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toLeader.Length();
@@ -454,7 +457,7 @@ void FlowScene::ApplySpringForces()
 
 		ApplyForce( *snake.particle, force );
 
-		if ( leader.prev != nullptr ) {
+		if ( leader.lead != nullptr ) {
 			ApplyForce( *leader.particle, force * -1.0f );
 		}
 	}
@@ -619,7 +622,7 @@ bool FlowScene::IsChainComplete() const
 	int32_t rootCount = 0;
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
-		if ( m_snakePool[ i ].prev == nullptr )
+		if ( m_snakePool[ i ].lead == nullptr )
 		{
 			++rootCount;
 			if ( rootCount > 1 ) {
@@ -646,8 +649,8 @@ void FlowScene::ExplodeSnake()
 	{
 		Snake& snake = m_snakePool[ i ];
 
-		snake.prev = nullptr;
-		snake.next = nullptr;
+		snake.lead = nullptr;
+		snake.tail = nullptr;
 
 		if ( snake.controlMode == SNAKE_CONTROL_MODE_KEYBOARD ) {
 			continue; // The player stays put, still under keyboard control
@@ -777,11 +780,7 @@ void FlowScene::UpdatePending()
 
 void FlowScene::UpdatePlaying( const float dt )
 {
-	// The spring chain is only stable at a small enough step -- substep the
-	// whole force+integrate sequence instead of running it once with the full
-	// (and clamped, in case of a hitch) frame dt. closestSnake is only
-	// refreshed once per rendered frame (FindClosestSnakes, below), which is
-	// fine: a target doesn't need to be re-picked every substep.
+	// Implicit-euler isn't stable at large steps so this corrects it
 	const float clampedDt = Min( dt, MaxPhysicsDt );
 	const float subDt = clampedDt / static_cast<float>( PhysicsSubsteps );
 
