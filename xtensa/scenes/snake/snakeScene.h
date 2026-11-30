@@ -73,10 +73,15 @@ public:
 	static constexpr float MinimapRectSize = 2.0f * Radius;	// Non-tail (white) cube size
 	static constexpr float MinimapTailRectScale = 3.0f;		// Tail (red) cubes are this much bigger
 
+	// Circle VFX that floats above an exposed tail segment, main view only --
+	// see ENT_FLAG_NO_MINIMAP and FlowScene::SpawnSnakes.
+	static constexpr float PingHeightOffset = 1.0f;
+
 	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
 	Snake*				lead		= nullptr;	// Snake pulling this segment (if attached)
 	Entity*				inner		= nullptr;	// Snake core graphic
 	Entity*				minimapRect	= nullptr;	// Minimap-only stand-in for inner/this
+	Sprite*				pingEffect	= nullptr;	// Shown only while tail == nullptr
 	Particle*			particle	= nullptr;	// Drives motion
 
 	snakeControlMode_t	controlMode = SNAKE_CONTROL_MODE_NONE;
@@ -86,10 +91,12 @@ public:
 	int32_t				chainId = -1;
 
 	// `tail == nullptr` means this segment is the exposed end of its chain --
-	// the one other snakes hunt toward -- so it's shown in the tail color/size.
-	// The material handles are resolved once (static locals, first call only)
-	// rather than looked up by every segment every frame.
-	void SyncSubcomponents()
+	// the one other snakes hunt toward -- so it's shown in the tail color/size,
+	// and only it gets the ping effect. The material handles are resolved once
+	// (static locals, first call only) rather than looked up by every segment
+	// every frame. `camera` is used to keep the ping billboarded -- facing it
+	// every frame, same as a classic screen-aligned sprite.
+	void SyncSubcomponents( const float dt, const Camera& camera )
 	{
 		static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
 		static const hdl_t minimapTailMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
@@ -108,6 +115,22 @@ public:
 		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
 		minimapRect->materialHdl = isTail ? minimapTailMaterial : minimapRectMaterial;
 		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
+
+		if ( isTail )
+		{
+			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
+			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
+			pingEffect->Tick( dt );
+
+			// TEMP DIAGNOSTIC: billboard orientation disabled -- left flat/unrotated
+			// (same as particleEntity) to isolate whether SetOrientation itself is
+			// why the ping isn't showing up, or something else is.
+			(void)camera;
+		}
+		else
+		{
+			pingEffect->SetFlag( ENT_FLAG_NO_DRAW );
+		}
 	}
 };
 
@@ -176,7 +199,7 @@ private:
 	}
 
 	void	ResetGame();
-	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl );
+	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl );
 	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );

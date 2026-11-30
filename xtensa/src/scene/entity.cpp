@@ -62,6 +62,12 @@ void Entity::SetRotation( const vec3f& xyzDegrees )
 }
 
 
+void Entity::SetOrientation( const mat4x4f& m )
+{
+	orientation = m;
+}
+
+
 mat4x4f Entity::GetMatrix() const
 {
 	mat4x4f result;

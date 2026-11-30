@@ -93,6 +93,16 @@ void FlowScene::Init()
 	CreateBoxSurface( unitBox, "Border", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
 	const hdl_t unitBoxHdl = ModelLib().Add( "snakeUnitBorderBox", unitBox );
 
+	// Shared 1x1 quad (circle VFX) -- used by the particle test sprite below and
+	// by the ping effect that appears above each snake's exposed tail segment.
+	Model unitQuad;
+	{
+		vec2f quadOrigin( 0.0f, 0.0f );
+		vec2f quadSize( 1.0f, 1.0f );
+		CreateQuadSurface2D( unitQuad, "Particle_circle_01", quadOrigin, quadSize );
+	}
+	const hdl_t unitQuadHdl = ModelLib().Add( "snakeUnitParticleQuad", unitQuad );
+
 	// Floor
 	{
 		Entity* floor = new Entity();
@@ -185,12 +195,6 @@ void FlowScene::Init()
 	// Particle test entity — 1-unit quad at the stage center, cycling through the
 	// circle_ VFX frames from the Kenney particle pack.
 	{
-		Model unitQuad;
-		vec2f quadOrigin( 0.0f, 0.0f );
-		vec2f quadSize( 1.0f, 1.0f );
-		CreateQuadSurface2D( unitQuad, "Particle_circle_01", quadOrigin, quadSize );
-		const hdl_t unitQuadHdl = ModelLib().Add( "snakeUnitParticleQuad", unitQuad );
-
 		particleEntity = new Sprite();
 		particleEntity->particle = m_particleSystem.Alloc( particleEntity );
 		particleEntity->name = "snake_particle_test";
@@ -209,7 +213,7 @@ void FlowScene::Init()
 		entities.push_back( particleEntity );
 	}
 
-	SpawnSnakes( unitSphereHdl, unitBoxHdl );
+	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
 
 	// Camera minimap indicator
 	{
@@ -229,14 +233,14 @@ void FlowScene::Init()
 	ResetGame();
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( 0.0f, *mainCamera );
 	}
 
 	UpdateMinimap();
 }
 
 
-void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl )
+void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl )
 {
 	const float segRadius = TileSize * 0.4f;
 
@@ -278,6 +282,26 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segMinimapRect->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segMinimapRect );
 		seg.minimapRect = segMinimapRect;
+
+		// Ping effect -- only shown (see SyncSubcomponents) while this segment is
+		// an exposed tail, main view only.
+		Sprite* segPing = new Sprite();
+		segPing->name = "snake_ping_" + std::to_string( i );
+		CreateEntityBounds( pingModelHdl, *segPing );
+		segPing->frameMaterials =
+		{
+			MaterialLib().RetrieveHdl( "Ping_circle_01" ),
+			MaterialLib().RetrieveHdl( "Ping_circle_02" ),
+			MaterialLib().RetrieveHdl( "Ping_circle_03" ),
+			MaterialLib().RetrieveHdl( "Ping_circle_04" ),
+			MaterialLib().RetrieveHdl( "Ping_circle_05" ),
+		};
+		segPing->materialHdl = segPing->frameMaterials[ 0 ];
+		segPing->SetScale( vec3f( 3.0f ) ); // 3x the base 1x1 quad
+		segPing->SetFlag( ENT_FLAG_NO_MINIMAP ); // Main view only
+		segPing->SetFlag( ENT_FLAG_NO_SHADOWS );
+		entities.push_back( segPing );
+		seg.pingEffect = segPing;
 
 		seg.lead = nullptr;
 		seg.tail = nullptr;
@@ -706,7 +730,7 @@ void FlowScene::UpdatePlaying( const float dt )
 	particleEntity->Tick( dt );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
 	}
 
 	if ( m_chainCount == 1 )
@@ -737,7 +761,7 @@ void FlowScene::UpdateExploding( const float dt )
 	particleEntity->Tick( dt );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents();
+		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
 	}
 
 	m_explodingTimer -= dt;

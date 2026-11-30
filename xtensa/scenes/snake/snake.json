@@ -206,6 +206,46 @@
       }
     },
     {
+      "name": "Ping_circle_01",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_01.png"
+      }
+    },
+    {
+      "name": "Ping_circle_02",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_02.png"
+      }
+    },
+    {
+      "name": "Ping_circle_03",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_03.png"
+      }
+    },
+    {
+      "name": "Ping_circle_04",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_04.png"
+      }
+    },
+    {
+      "name": "Ping_circle_05",
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png"
+      }
+    },
+    {
       "name": "EquirectangularSky",
       "shaders": {
         "DRAWPASS_SKYBOX": {

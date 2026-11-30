@@ -65,6 +65,7 @@ public:
 	void			SetScale( const vec3f& scale );
 	mat4x4f			GetRotation() const;
 	void			SetRotation( const vec3f& xyzDegrees );
+	void			SetOrientation( const mat4x4f& orientation ); // Direct basis assignment -- for billboarding and other non-Euler orientations
 	mat4x4f			GetMatrix() const;
 	void			SetFlag( const entityFlags_t flag );
 	void			SetSortOrder( const int8_t order );
