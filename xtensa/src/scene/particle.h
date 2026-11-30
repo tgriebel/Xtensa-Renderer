@@ -27,6 +27,7 @@ public:
 	const vec2f&	GetPosition() const;
 	const vec2f&	GetVelocity() const;
 
+	void	SetLifetime( const float life ); // 0 means "not used" -- see `lifetime` above
 	void	SetAlphaFadeLife( const float fadeLife ); // Enables alpha fade starting at this age
 	float	GetAlpha() const; // 1 until the fade starts (if enabled), then lerps to 0 by `lifetime`
 };

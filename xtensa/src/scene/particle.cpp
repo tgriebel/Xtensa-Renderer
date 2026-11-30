@@ -64,6 +64,12 @@ const vec2f& Particle::GetVelocity() const
 }
 
 
+void Particle::SetLifetime( const float life )
+{
+	lifetime = life;
+}
+
+
 void Particle::SetAlphaFadeLife( const float fadeLife )
 {
 	alphaFadeEnabled = true;

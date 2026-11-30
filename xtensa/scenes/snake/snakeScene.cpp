@@ -112,8 +112,12 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 		ent->SetFlag( ENT_FLAG_NO_DRAW ); // Hidden until the first trigger
 		entities.push_back( ent );
 
+		Particle* particle = burst.particleSystem.Alloc( ent );
+		particle->SetLifetime( AttachBurstDuration );
+		particle->SetAlphaFadeLife( AttachBurstFadeStartLife );
+
 		burst.particles[ i ].entity = ent;
-		burst.particles[ i ].particle = burst.particleSystem.Alloc( ent );
+		burst.particles[ i ].particle = particle;
 	}
 
 	return burst;
@@ -147,6 +151,7 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 		particle.particle->Kick( dir * speed );
 		particle.entity->ClearFlag( ENT_FLAG_NO_DRAW );
 		particle.entity->SetOrigin( vec3f( origin.x, origin.y, AttachBurstHeight ) );
+		particle.entity->alpha = 1.0f; // Full opacity at spawn -- UpdateAttachBurst takes over fading from here
 	}
 
 	burst.timer = 0.0f;
@@ -168,6 +173,12 @@ void FlowScene::UpdateAttachBurst( const float dt )
 		}
 
 		burst.particleSystem.Integrate( dt );
+
+		for ( int32_t i = 0; i < AttachBurstCount; ++i )
+		{
+			AttachBurstParticle& particle = burst.particles[ i ];
+			particle.entity->alpha = particle.particle->GetAlpha();
+		}
 
 		burst.timer += dt;
 		if ( burst.timer >= AttachBurstDuration )

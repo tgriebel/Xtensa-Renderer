@@ -33,6 +33,7 @@ public:
 
 		envMap = INVALID_HDL;
 		diffuseIblMap = INVALID_HDL;
+		alpha = 1.0f;
 	}
 
 	Entity( const Entity& ent )
@@ -46,6 +47,7 @@ public:
 		outline = ent.flags;
 		envMap = ent.envMap;
 		diffuseIblMap = ent.diffuseIblMap;
+		alpha = ent.alpha;
 	}
 
 	std::string		name;
@@ -55,6 +57,7 @@ public:
 
 	hdl_t			envMap;
 	hdl_t			diffuseIblMap;
+	float			alpha; // Per-surface opacity multiplier -- independent of the (possibly shared) material
 
 	AABB			GetLocalBounds() const;
 	void			ClearBounds();

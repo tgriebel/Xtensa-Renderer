@@ -209,6 +209,7 @@ private:
 	static constexpr float			AttachBurstDrag				= 1.5f;		// Lower than before so the burst actually reaches that speed range before settling
 	static constexpr float			AttachBurstHeight			= 1.0f;
 	static constexpr float			AttachBurstDuration			= 3.0f;		// Seconds visible after triggering
+	static constexpr float			AttachBurstFadeStartLife	= 1.0f;		// Age at which alpha starts fading toward 0 at AttachBurstDuration
 
 	struct AttachBurstParticle
 	{

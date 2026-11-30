@@ -258,7 +258,8 @@
     },
     {
       "name": "Ping_circle_01",
-      "emissiveStrength": 1000.0,
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_01.png"
@@ -266,7 +267,8 @@
     },
     {
       "name": "Ping_circle_02",
-      "emissiveStrength": 1000.0,
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_02.png"
@@ -274,7 +276,8 @@
     },
     {
       "name": "Ping_circle_03",
-      "emissiveStrength": 1000.0,
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_03.png"
@@ -282,7 +285,8 @@
     },
     {
       "name": "Ping_circle_04",
-      "emissiveStrength": 1000.0,
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_04.png"
@@ -290,7 +294,8 @@
     },
     {
       "name": "Ping_circle_05",
-      "emissiveStrength": 1000.0,
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
         "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png"
@@ -298,6 +303,7 @@
     },
     {
       "name": "Burst_star_01",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -306,6 +312,7 @@
     },
     {
       "name": "Burst_star_02",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -314,6 +321,7 @@
     },
     {
       "name": "Burst_star_03",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -322,6 +330,7 @@
     },
     {
       "name": "Burst_star_04",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -330,6 +339,7 @@
     },
     {
       "name": "Burst_star_05",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -338,6 +348,7 @@
     },
     {
       "name": "Burst_star_06",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -346,6 +357,7 @@
     },
     {
       "name": "Burst_star_07",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -354,6 +366,7 @@
     },
     {
       "name": "Burst_star_08",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
@@ -362,6 +375,7 @@
     },
     {
       "name": "Burst_star_09",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
       "emissiveStrength": 1000.0,
       "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
       "textures": {
