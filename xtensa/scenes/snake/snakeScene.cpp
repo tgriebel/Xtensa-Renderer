@@ -346,6 +346,8 @@ void FlowScene::ConnectNeighboringSnakes()
 			for ( Snake* node = &snake; node != nullptr; node = node->tail ) {
 				node->chainId = target->chainId;
 			}
+
+			--m_chainCount; // snake's chain and target's chain just merged into one
 		}
 	}
 }
@@ -569,23 +571,6 @@ void FlowScene::IntegrateParticles( const float dt )
 }
 
 
-bool FlowScene::IsChainComplete() const
-{
-	int32_t rootCount = 0;
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
-	{
-		if ( m_snakePool[ i ].lead == nullptr )
-		{
-			++rootCount;
-			if ( rootCount > 1 ) {
-				return false;
-			}
-		}
-	}
-	return ( rootCount == 1 );
-}
-
-
 void FlowScene::ExplodeSnake()
 {
 	// Same sampling range as the initial scatter in SpawnSnakes -- each exploding
@@ -597,6 +582,8 @@ void FlowScene::ExplodeSnake()
 	UniformSamplerGen spawnPointSampler;
 	spawnPointSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
 
+	m_chainCount = SnakeSegmentCount; // Every segment unlinks below, so each is its own chain again
+
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
@@ -604,7 +591,7 @@ void FlowScene::ExplodeSnake()
 		snake.lead = nullptr;
 		snake.tail = nullptr;
 		snake.chainId = i;
-		
+
 		// Don't move the player
 		if ( snake.controlMode == SNAKE_CONTROL_MODE_KEYBOARD ) {
 			continue;
@@ -731,7 +718,7 @@ void FlowScene::UpdatePlaying( const float dt )
 		m_snakePool[ i ].SyncSubcomponents();
 	}
 
-	if ( IsChainComplete() )
+	if ( m_chainCount == 1 )
 	{
 		ExplodeSnake();
 		m_explodingTimer = ExplodingDuration;

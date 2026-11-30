@@ -126,6 +126,13 @@ private:
 	Snake*							playerHead = nullptr;
 	Sprite*							particleEntity = nullptr;
 
+	// Number of distinct snake chains currently in play -- starts at
+	// SnakeSegmentCount (every segment its own chain), decremented by one each
+	// time ConnectNeighboringSnakes merges two chains, and reset back to
+	// SnakeSegmentCount in ExplodeSnake (every segment unlinks). Reaching 1 means
+	// every segment is part of the same chain.
+	int32_t							m_chainCount = SnakeSegmentCount;
+
 	// Camera
 	static constexpr float			CameraPanSpeed = 60.0f;
 	static constexpr float			CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT ] = { 10.0f, 20.0f, 80.0f, 140.0f };
@@ -150,7 +157,6 @@ private:
 	void	ApplyCollisionForces();
 	void	ApplyDrag();
 	void	IntegrateParticles( const float dt );
-	bool	IsChainComplete() const;
 	void	ExplodeSnake();
 
 	void	UpdatePending();
