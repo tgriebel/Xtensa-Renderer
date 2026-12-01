@@ -269,13 +269,18 @@ private:
 	}
 
 	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst
-	static const int32_t			AttachBurstMaxConcurrent	= 32;		// Caps unique bursts
+	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts
 	static constexpr float			AttachBurstSpeedMin			= 3.0f;		// Randomized per particle
 	static constexpr float			AttachBurstSpeedMax			= 10.0f;	// Randomized per particle
 	static constexpr float			AttachBurstDrag				= 1.5f;
 	static constexpr float			AttachBurstHeight			= 1.0f;
 	static constexpr float			AttachBurstDuration			= 1.0f;		// Seconds visible after triggering
 	static constexpr float			AttachBurstFadeStartLife	= 0.1f;		// Age at which alpha starts fading toward 0
+
+	static const int32_t			AttachBurstPressGridRadius	= 4;
+	static constexpr float			AttachBurstPressKick		= 8000.0f;	// Instant downward velocity kick at the burst's center, falling off toward the edge
+
+	void	ApplyAttachBurstPress( const vec2f& origin );
 
 	struct AttachBurstParticle
 	{

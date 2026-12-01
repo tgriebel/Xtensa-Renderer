@@ -153,6 +153,35 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 	}
 
 	burst.timer = 0.0f;
+
+	ApplyAttachBurstPress( origin );
+}
+
+
+void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
+{
+	const float worldRadius = static_cast<float>( AttachBurstPressGridRadius ) * CubeFieldSpacing;
+
+	int32_t centerCx, centerCy;
+	m_cubeFieldGrid.CellCoords( origin, centerCx, centerCy );
+
+	auto visit = [ & ]( OscillatingCube* cube, const vec2f& cubePos )
+	{
+		const float dist = ( cubePos - origin ).Length();
+		if ( dist >= worldRadius ) {
+			return;
+		}
+		const float t = dist / worldRadius;
+		const float falloff = 0.5f * ( 1.0f + std::cos( t * PI ) );
+
+		cube->pressVelocity += AttachBurstPressKick * falloff;
+	};
+
+	for ( int32_t cy = centerCy - AttachBurstPressGridRadius; cy <= centerCy + AttachBurstPressGridRadius; ++cy ) {
+		for ( int32_t cx = centerCx - AttachBurstPressGridRadius; cx <= centerCx + AttachBurstPressGridRadius; ++cx ) {
+			m_cubeFieldGrid.ForEachInCell( cx, cy, visit );
+		}
+	}
 }
 
 
