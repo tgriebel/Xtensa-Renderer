@@ -174,7 +174,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 			}
 			assert( surf.pipelineObject != INVALID_HDL );
 
-			view.drawGroup[ passIx ].Add( surf, instance );
+			view.drawGroup[ passIx ].Add( surf, instance, ent.GetHash() );
 		}
 	}
 }

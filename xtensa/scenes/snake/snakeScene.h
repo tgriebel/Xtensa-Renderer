@@ -103,6 +103,7 @@ public:
 		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
 		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
 		minimapRect->materialHdl = isTail ? minimapTailMaterial : minimapRectMaterial;
+		minimapRect->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque regardless of any alpha fade elsewhere
 		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
 
 		if ( isTail )
@@ -137,7 +138,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 300;
+	static const int32_t			SnakeSegmentCount	= 3000;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;

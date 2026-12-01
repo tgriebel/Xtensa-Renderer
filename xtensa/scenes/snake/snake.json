@@ -109,6 +109,7 @@
     },
     {
       "name": "MinimapSnakeRect",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 1.0,
       "shaders": {
         "DRAWPASS_OPAQUE": {
           "shader": "Basic",
@@ -121,9 +122,10 @@
     },
     {
       "name": "MinimapSnakeTailRect",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 1.0,
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "LitOpaque",
+          "shader": "Basic",
           "perms": [ "" ]
         }
       },
@@ -133,9 +135,10 @@
     },
     {
       "name": "MinimapFloor",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 1.0,
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "LitOpaque",
+          "shader": "Basic",
           "perms": [ "" ]
         }
       },
@@ -145,9 +148,10 @@
     },
     {
       "name": "ViewportIndicator",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 1.0,
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "LitOpaque",
+          "shader": "Basic",
           "perms": [ "" ]
         }
       },
@@ -157,7 +161,7 @@
     },
     {
       "name": "Glass",
-      "opacity": 1.0,
+      "opacity": 0.4,
       "ior": 1.52,
       "illum": 7.0,
       "roughness": 0.2,

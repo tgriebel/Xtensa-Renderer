@@ -1290,6 +1290,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		{
 			if( tasks.resolvePostOpaque ) {
 				schedule->Link( tasks.resolvePostOpaque );
+				schedule->Link( new TransitionImageTask( resources->postOpaqueColorImage, gpuImageStateFlags_t::GPU_IMAGE_TRANSFER_DST, gpuImageStateFlags_t::GPU_IMAGE_READ ) );
 			}
 			schedule->Link( tasks.mipTaskPostOpaque );
 

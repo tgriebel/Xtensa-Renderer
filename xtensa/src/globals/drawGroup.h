@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <unordered_map>
 #include "../scene/sceneBase.h"
 #include "common.h"
 #include "../render_core/renderUploader.h"
@@ -108,6 +109,8 @@ private:
 	std::vector<drawSurfInstance_t>	instances;
 	std::vector<drawSurfInstance_t>	sortedInstances;
 
+	std::unordered_map<uint64_t, uint32_t>	entityHashToInstanceIx;
+
 public:
 
 	DrawGroup() :
@@ -132,6 +135,7 @@ public:
 	{
 		committedModelCount = 0;
 		mergedModelCount = 0;
+		entityHashToInstanceIx.clear();
 	}
 
 	inline uint32_t	InstanceCount() const
@@ -178,14 +182,22 @@ public:
 		return instanceCounts[ surfIx ];
 	}
 
-	inline void Add( const drawSurf_t& surf, const drawSurfInstance_t& instance )
+	inline void Add( const drawSurf_t& surf, const drawSurfInstance_t& instance, const hdl_t entityHash )
 	{
 		assert( committedModelCount < MaxSurfaces );
 
 		surfaces[ committedModelCount ] = surf;
 		instances[ committedModelCount ] = instance;
 
+		entityHashToInstanceIx[ entityHash.Get() ] = committedModelCount;
+
 		++committedModelCount;
+	}
+
+	inline uint32_t InstanceIxForEntity( const hdl_t entityHash ) const
+	{
+		auto it = entityHashToInstanceIx.find( entityHash.Get() );
+		return ( it != entityHashToInstanceIx.end() ) ? it->second : ~0u;
 	}
 
 	void AssignGeometryResources( const GeometryContext* context );

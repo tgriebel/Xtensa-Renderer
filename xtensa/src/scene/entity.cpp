@@ -1,6 +1,14 @@
+#include <atomic>
 #include "entity.h"
 #include <gfxcore/core/util.h>
 #include <gfxcore/primitives/geom.h>
+
+hdl_t Entity::GenerateHash()
+{
+	static std::atomic<uint64_t> nextHash{ 1 };
+	return hdl_t( nextHash.fetch_add( 1, std::memory_order_relaxed ) );
+}
+
 
 AABB Entity::GetLocalBounds() const
 {

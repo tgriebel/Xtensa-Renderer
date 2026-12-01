@@ -34,6 +34,8 @@ public:
 		envMap = INVALID_HDL;
 		diffuseIblMap = INVALID_HDL;
 		alpha = 1.0f;
+
+		hash = GenerateHash();
 	}
 
 	Entity( const Entity& ent )
@@ -48,6 +50,8 @@ public:
 		envMap = ent.envMap;
 		diffuseIblMap = ent.diffuseIblMap;
 		alpha = ent.alpha;
+
+		hash = GenerateHash();
 	}
 
 	std::string		name;
@@ -58,6 +62,8 @@ public:
 	hdl_t			envMap;
 	hdl_t			diffuseIblMap;
 	float			alpha; // Per-surface opacity multiplier -- independent of the (possibly shared) material
+
+	hdl_t			GetHash() const { return hash; }
 
 	AABB			GetLocalBounds() const;
 	void			ClearBounds();
@@ -77,6 +83,9 @@ public:
 	bool			HasFlag( const entityFlags_t flag ) const;
 
 private:
+	static hdl_t	GenerateHash();
+
+	hdl_t			hash;
 	entityFlags_t	flags;
 	mat4x4f			orientation;
 	mat4x4f			scale;

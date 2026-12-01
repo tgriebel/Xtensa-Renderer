@@ -294,14 +294,11 @@ void FlowScene::Init()
 
 	// Floor
 	{
-		// Main view ground is now the oscillating cube field (see SpawnCubeField,
-		// called below once unitBoxHdl exists) instead of a flat textured plane.
-
-		// Cheap unlit stand-in for the floor on the minimap -- same box, no grid texture/lighting.
 		Entity* minimapFloor = new Entity();
 		minimapFloor->name = "snake_minimap_floor";
 		CreateEntityBounds( unitFloorHdl, *minimapFloor );
 		minimapFloor->materialHdl = MaterialLib().RetrieveHdl( "MinimapFloor" );
+		minimapFloor->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
 		minimapFloor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
 		minimapFloor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
 		minimapFloor->SetFlag( ENT_FLAG_MINIMAP_ONLY );
@@ -309,21 +306,16 @@ void FlowScene::Init()
 
 		entities.push_back( minimapFloor );
 
-		// Refraction glass pane over the cube field, right at the same surface
-		// height (z == 0) the floor used to sit at -- snakes keep resting at the
-		// same height as before, now on top of the glass instead of the old
-		// textured plane. Own material so it can be tuned independently of the
-		// snake "Glass".
-		Entity* cubeFieldGlass = new Entity();
-		cubeFieldGlass->name = "snake_cube_field_glass";
-		CreateEntityBounds( unitFloorHdl, *cubeFieldGlass );
-		cubeFieldGlass->materialHdl = MaterialLib().RetrieveHdl( "CubeFieldGlass" );
-		cubeFieldGlass->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
-		cubeFieldGlass->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
-		cubeFieldGlass->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor covers the ground on the minimap
-		cubeFieldGlass->SetFlag( ENT_FLAG_NO_SHADOWS );
+		//Entity* cubeFieldGlass = new Entity();
+		//cubeFieldGlass->name = "snake_cube_field_glass";
+		//CreateEntityBounds( unitFloorHdl, *cubeFieldGlass );
+		//cubeFieldGlass->materialHdl = MaterialLib().RetrieveHdl( "CubeFieldGlass" );
+		//cubeFieldGlass->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
+		//cubeFieldGlass->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
+		//cubeFieldGlass->SetFlag( ENT_FLAG_NO_MINIMAP );
+		//cubeFieldGlass->SetFlag( ENT_FLAG_NO_SHADOWS );
 
-		entities.push_back( cubeFieldGlass );
+		//entities.push_back( cubeFieldGlass );
 	}
 
 	SpawnCubeField( unitBoxHdl );
@@ -402,6 +394,7 @@ void FlowScene::Init()
 			bar->name = "camera_viewport_indicator";
 			CreateEntityBounds( unitBoxHdl, *bar );
 			bar->materialHdl = MaterialLib().RetrieveHdl( "ViewportIndicator" );
+			bar->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
 			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( bar );
@@ -440,7 +433,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		seg.SetScale( vec3f( TileSize * Snake::Radius ) );
 		seg.SetFlag( ENT_FLAG_NO_MINIMAP );
 		seg.SetFlag( ENT_FLAG_NO_SHADOWS );
-		seg.SetSortOrder( 2 );
+		seg.SetSortOrder( 1 );
 		entities.push_back( &seg );
 
 		Entity* segInner = new Entity();
@@ -450,7 +443,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segInner->SetScale( vec3f( TileSize * Snake::Radius * 0.55f ) );
 		segInner->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segInner->SetFlag( ENT_FLAG_NO_SHADOWS );
-		segInner->SetSortOrder( 1 );
+		segInner->SetSortOrder( 2 ); // Higher than the outer Glass shell's sort order -- draws last/on top so it doesn't get occluded by it
 		entities.push_back( segInner );
 		seg.inner = segInner;
 
@@ -458,6 +451,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segMinimapRect->name = "snake_minimap_rect_" + std::to_string( i );
 		CreateEntityBounds( minimapRectModelHdl, *segMinimapRect );
 		segMinimapRect->materialHdl = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+		segMinimapRect->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
 		segMinimapRect->SetScale( vec3f( 2.0f * TileSize * Snake::Radius ) );
 		segMinimapRect->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 		segMinimapRect->SetFlag( ENT_FLAG_NO_SHADOWS );
