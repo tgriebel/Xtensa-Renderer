@@ -156,19 +156,22 @@ public:
 
 class Minimap
 {
-public:
+private:
 	static constexpr float			ViewportIndicatorThickness = 1.5f;
 	Camera							m_minimapCamera;
 
 	Entity* m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
-	void	UpdateMinimap( const vec4f& cameraOrigin, const float cameraZoomHeight, const float maxCameraZoomHeight, const float tileSize );
+public:
+	void			Spawn( const hdl_t boxModelHdl, const float tileSize, Scene& scene );
+	void			UpdateMinimap( const vec4f& cameraOrigin, const float cameraZoomHeight, const float maxCameraZoomHeight, const float tileSize );
+	const Camera*	GetCamera() const { return &m_minimapCamera; }
 };
 
 // For gameplay effects
 class EffectsManager
 {
-public:
+private:
 	ParticleSystem					m_pingParticleSystem;
 
 	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
@@ -198,11 +201,17 @@ public:
 	std::vector<AttachBurst>		m_attachBursts;
 	hdl_t							m_attachBurstQuadModelHdl;
 
+public:
 	AttachBurst& AcquireAttachBurst( Scene& scene );
 
 	void	SpawnAttachBurst( const hdl_t quadModelHdl );
 	void	TriggerAttachBurst( const vec2f& origin, Scene& scene, FlowBoard& board );
-	void	UpdateAttachBurst( const float dt, Scene& scene );
+	void	Update( const float dt, Scene& scene );
+
+	inline  ParticleSystem& GetPingParticleSystem()
+	{
+		return m_pingParticleSystem;
+	}
 };
 
 
@@ -251,9 +260,9 @@ private:
 	static constexpr float			CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT ] = { 10.0f, 20.0f, 80.0f, 140.0f };
 	CameraZoomLevel_t				m_cameraZoomLevel	= CAMERA_ZOOM_MEDIUM;
 
-	FlowBoard						board;
-	EffectsManager					effectsManager;
-	Minimap							miniMap;
+	FlowBoard						m_board;
+	EffectsManager					m_effectsManager;
+	Minimap							m_miniMap;
 
 	// Implicit-euler isn't stable at large steps, this is used to take sub-frame delta steps
 	inline float GetPhysicsStepDeltaTime( const float dt ) const
@@ -294,5 +303,5 @@ public:
 
 	SpatialGrid<Snake*>* GetSnakeGrid() { return &m_snakeGrid; }
 
-	const Camera* MinimapCamera() const override { return &miniMap.m_minimapCamera; }
+	const Camera* MinimapCamera() const override { return m_miniMap.GetCamera(); }
 };

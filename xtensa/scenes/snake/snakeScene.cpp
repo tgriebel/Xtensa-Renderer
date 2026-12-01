@@ -425,8 +425,11 @@ void EffectsManager::TriggerAttachBurst( const vec2f& origin, Scene& scene, Flow
 }
 
 
-void EffectsManager::UpdateAttachBurst( const float dt, Scene& scene )
+void EffectsManager::Update( const float dt, Scene& scene )
 {
+	// Non-spring systems can take larger time-steps
+	m_pingParticleSystem.Integrate( dt );
+
 	const vec3f cameraPos = vec3f( scene.mainCamera->GetOrigin().xyz );
 
 	for ( AttachBurst& burst : m_attachBursts )
@@ -493,18 +496,6 @@ void FlowScene::Init()
 	mainCamera->Pan( cameraYaw );
 	mainCamera->Tilt( 0.5f * PI - Radians( 15.0f ) );
 
-	// Sets the minimap orthogonal to grid
-	{
-		const float halfExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
-		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
-
-		miniMap.m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
-		miniMap.m_minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
-		miniMap.m_minimapCamera.Pan( cameraYaw );
-		miniMap.m_minimapCamera.Tilt( 0.5f * PI );
-		miniMap.m_minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
-	}
-
 	Model unitFloor;
 	CreateBoxSurface( unitFloor, "SnakeFloor", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
 
@@ -561,28 +552,13 @@ void FlowScene::Init()
 		//entities.push_back( cubeFieldGlass );
 	}
 
-	board.SpawnCubeField( unitBoxHdl, *this );
-	board.SpawnBorder( unitBoxHdl, TileSize, *this );
+	m_board.SpawnCubeField( unitBoxHdl, *this );
+	m_board.SpawnBorder( unitBoxHdl, TileSize, *this );
 
-	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl, effectsManager.m_pingParticleSystem );
-	effectsManager.SpawnAttachBurst( unitQuadHdl );
+	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl, m_effectsManager.GetPingParticleSystem() );
+	m_effectsManager.SpawnAttachBurst( unitQuadHdl );
 
-	// Camera minimap indicator
-	{
-		for ( int32_t i = 0; i < 4; ++i )
-		{
-			Entity* bar = new Entity();
-			bar->name = "camera_viewport_indicator";
-			CreateEntityBounds( unitBoxHdl, *bar );
-			bar->materialHdl = MaterialLib().RetrieveHdl( "ViewportIndicator" );
-			bar->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
-			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
-			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
-			entities.push_back( bar );
-			commitList.push_back( bar );
-			miniMap.m_viewportIndicatorBars[ i ] = bar;
-		}
-	}
+	m_miniMap.Spawn( unitBoxHdl, TileSize, *this );
 
 	ResetGame();
 
@@ -590,7 +566,7 @@ void FlowScene::Init()
 		SyncSubcomponents( m_snakePool[ i ], 0.0f, *mainCamera );
 	}
 
-	miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
+	m_miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
 }
 
 
@@ -787,7 +763,7 @@ void FlowScene::ConnectNeighboringSnakes()
 
 			--m_chainCount; // Snakes are now merged
 
-			effectsManager.TriggerAttachBurst( snake.GetOrigin().xy, *this, board );
+			m_effectsManager.TriggerAttachBurst( snake.GetOrigin().xy, *this, m_board );
 		}
 	}
 }
@@ -1072,6 +1048,39 @@ void FlowScene::UpdateCamera( const float dt )
 }
 
 
+void Minimap::Spawn( const hdl_t boxModelHdl, const float tileSize, Scene& scene )
+{
+	const float cameraYaw = 0.5f * PI;
+
+	// Sets the minimap orthogonal to grid
+	{
+		const float halfExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * tileSize;
+		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
+
+		m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
+		m_minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
+		m_minimapCamera.Pan( cameraYaw );
+		m_minimapCamera.Tilt( 0.5f * PI );
+		m_minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
+	}
+
+	// Camera minimap indicator
+	for ( int32_t i = 0; i < 4; ++i )
+	{
+		Entity* bar = new Entity();
+		bar->name = "camera_viewport_indicator";
+		scene.CreateEntityBounds( boxModelHdl, *bar );
+		bar->materialHdl = MaterialLib().RetrieveHdl( "ViewportIndicator" );
+		bar->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
+		bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
+		bar->SetFlag( ENT_FLAG_NO_SHADOWS );
+		scene.entities.push_back( bar );
+		scene.commitList.push_back( bar );
+		m_viewportIndicatorBars[ i ] = bar;
+	}
+}
+
+
 void Minimap::UpdateMinimap( const vec4f& cameraOrigin, const float cameraZoomHeight, const float maxCameraZoomHeight, const float tileSize )
 {
 	const float halfFieldExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * tileSize;
@@ -1166,14 +1175,11 @@ void FlowScene::Update()
 	ReadKeyboard();
 
 	UpdateCamera( dt );
-	miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
+	m_miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
 
-	// Non-spring systems can take larger time-steps
-	effectsManager.m_pingParticleSystem.Integrate( dt );
-
-	board.Update( this, dt );
+	m_board.Update( this, dt );
 	
-	effectsManager.UpdateAttachBurst( dt, *this );
+	m_effectsManager.Update( dt, *this );
 
 	switch ( m_gameState )
 	{
