@@ -7,41 +7,6 @@
 extern Window g_window;
 
 
-static Snake* ResolveHuntTarget( Snake& snake )
-{
-	Snake* target = snake.closestSnake;
-	if ( ( target == nullptr ) || ( target->tail != nullptr ) ) {
-		return nullptr;
-	}
-
-	for ( const Snake* node = target; node != nullptr; node = node->lead )
-	{
-		if ( node == &snake ) {
-			return nullptr;
-		}
-	}
-
-	return target;
-}
-
-
-void FlowScene::ResetGame()
-{
-	if( EnablePlayerControl )
-	{
-		const vec2f startPos = vec2f( 0.0f, 0.0f );
-		const float segRadius = TileSize * Snake::Radius;
-
-		m_playerSnake->particle->Reset( startPos );
-		const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
-		m_playerSnake->SetOrigin( headWorldPos );
-		m_playerSnake->inner->SetOrigin( headWorldPos );
-	}
-
-	m_gameState = GAME_STATE_PENDING;
-}
-
-
 /////////////////////////////
 //           Board         //
 /////////////////////////////
@@ -431,6 +396,26 @@ void EffectsManager::UpdateAttachBurst( const float dt, Scene& scene )
 }
 
 
+/////////////////////////////
+//       FlowScene         //
+/////////////////////////////
+void FlowScene::ResetGame()
+{
+	if( EnablePlayerControl )
+	{
+		const vec2f startPos = vec2f( 0.0f, 0.0f );
+		const float segRadius = TileSize * Snake::Radius;
+
+		m_playerSnake->particle->Reset( startPos );
+		const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
+		m_playerSnake->SetOrigin( headWorldPos );
+		m_playerSnake->inner->SetOrigin( headWorldPos );
+	}
+
+	m_gameState = GAME_STATE_PENDING;
+}
+
+
 void FlowScene::Init()
 {
 	const float cameraYaw = 0.5f * PI;
@@ -537,7 +522,7 @@ void FlowScene::Init()
 		SyncSubcomponents( m_snakePool[ i ], 0.0f, *mainCamera );
 	}
 
-	UpdateMinimap();
+	miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
 }
 
 
@@ -615,8 +600,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		commitList.push_back( segPing );
 		seg.pingEffect = segPing;
 
-		seg.lead = nullptr;
-		seg.tail = nullptr;
+		seg.leader = nullptr;
+		seg.follower = nullptr;
 
 		if ( EnablePlayerControl && ( i == 0 ) )
 		{
@@ -651,9 +636,7 @@ void FlowScene::SyncSubcomponents( Snake& snake, const float dt, const Camera& c
 	snake.inner->ClearFlag( ENT_FLAG_NO_DRAW );
 	snake.inner->SetOrigin( snake.GetOrigin() );
 
-	// Position-only -- FlowScene::Update()'s catch-all pass already puts every entity on
-	// updateList each frame, so nothing needs pushing here unless it needs a full recommit.
-	const bool isTail = ( snake.tail == nullptr );
+	const bool isTail = ( snake.follower == nullptr );
 
 	Entity* minimapRect = snake.minimapRect;
 	minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
@@ -664,8 +647,6 @@ void FlowScene::SyncSubcomponents( Snake& snake, const float dt, const Camera& c
 	minimapRect->alpha = 1.0f;
 	minimapRect->SetScale( vec3f( isTail ? ( Snake::MinimapRectSize * Snake::MinimapTailRectScale ) : Snake::MinimapRectSize ) );
 
-	// Only the rare tail-handoff actually changes the material (drawSurf_t) -- everything else
-	// here is just position/scale/alpha, which the catch-all update pass already covers.
 	if ( minimapMaterialChanged ) {
 		commitList.push_back( minimapRect );
 	}
@@ -679,10 +660,10 @@ void FlowScene::SyncSubcomponents( Snake& snake, const float dt, const Camera& c
 		pingEffect->SetOrigin( pingOrigin );
 		pingEffect->SetOrientation( ComputeBillboardOrientation( vec3f( camera.GetOrigin().xyz ), pingOrigin ) );
 		const bool frameChanged = pingEffect->TickAnimations( dt );
-		pingEffect->TickScale( dt );
+		pingEffect->TickTransforms( dt );
 
 		if ( wasHidden || frameChanged ) {
-			commitList.push_back( pingEffect ); // Became visible and/or its material just changed
+			commitList.push_back( pingEffect );
 		}
 	}
 	else
@@ -691,7 +672,7 @@ void FlowScene::SyncSubcomponents( Snake& snake, const float dt, const Camera& c
 		pingEffect->SetFlag( ENT_FLAG_NO_DRAW );
 
 		if ( wasVisible ) {
-			commitList.push_back( pingEffect ); // Just stopped being the tail -- needs to disappear
+			commitList.push_back( pingEffect );
 		}
 	}
 }
@@ -703,20 +684,20 @@ void FlowScene::FindClosestSnakes()
 	{
 		Snake& searcher = m_snakePool[ i ];
 
-		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.lead != nullptr ) )
+		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.leader != nullptr ) )
 		{
 			searcher.closestSnake = nullptr; // Already attached
 			continue;
 		}
 
 		Snake* ownTail = &searcher;
-		while ( ownTail->tail != nullptr ) {
-			ownTail = ownTail->tail;
+		while ( ownTail->follower != nullptr ) {
+			ownTail = ownTail->follower;
 		}
 
 		auto isValid = [ ownTail ]( Snake* candidate )
 		{
-			return ( candidate->tail == nullptr ) && ( candidate != ownTail );
+			return ( candidate->follower == nullptr ) && ( candidate != ownTail );
 		};
 
 		Snake* closest = nullptr;
@@ -733,23 +714,23 @@ void FlowScene::ConnectNeighboringSnakes()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.lead != nullptr ) ) {
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.leader != nullptr ) ) {
 			continue;
 		}
 
-		Snake* target = ResolveHuntTarget( snake );
+		Snake* target = snake.ResolveHuntTarget();
 		if ( target == nullptr ) {
 			continue;
 		}
 
 		if ( ( target->GetOrigin().xy - snake.GetOrigin().xy ).Length() <= touchDistance )
 		{
-			snake.lead = target;
-			target->tail = &snake;
+			snake.leader = target;
+			target->follower = &snake;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
 			snake.particle->Stop();
 
-			for ( Snake* node = &snake; node != nullptr; node = node->tail ) {
+			for ( Snake* node = &snake; node != nullptr; node = node->follower ) {
 				node->chainId = target->chainId;
 			}
 
@@ -781,11 +762,11 @@ void FlowScene::ApplyHuntingForces()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.lead != nullptr ) ) {
+		if ( ( snake.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( snake.leader != nullptr ) ) {
 			continue;
 		}
 
-		Snake* target = ResolveHuntTarget( snake );
+		Snake* target = snake.ResolveHuntTarget();
 		if ( target == nullptr ) {
 			continue;
 		}
@@ -813,11 +794,11 @@ void FlowScene::ApplySpringForces()
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& snake = m_snakePool[ i ];
-		if ( snake.lead == nullptr ) {
+		if ( snake.leader == nullptr ) {
 			continue;
 		}
 
-		Snake& leader = *snake.lead;
+		Snake& leader = *snake.leader;
 
 		const vec2f toLeader = leader.GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toLeader.Length();
@@ -831,7 +812,7 @@ void FlowScene::ApplySpringForces()
 
 		snake.particle->ApplyForce( force );
 
-		if ( leader.lead != nullptr ) {
+		if ( leader.leader != nullptr ) {
 			leader.particle->ApplyForce( force * -1.0f );
 		}
 	}
@@ -959,8 +940,8 @@ void FlowScene::ExplodeSnake()
 	{
 		Snake& snake = m_snakePool[ i ];
 
-		snake.lead = nullptr;
-		snake.tail = nullptr;
+		snake.leader = nullptr;
+		snake.follower = nullptr;
 		snake.chainId = i;
 
 		// Don't move the player
@@ -1038,29 +1019,27 @@ void FlowScene::UpdateCamera( const float dt )
 }
 
 
-void FlowScene::UpdateMinimap()
+void Minimap::UpdateMinimap( const vec4f& cameraOrigin, const float cameraZoomHeight, const float maxCameraZoomHeight, const float tileSize )
 {
-	const vec4f camOrigin = mainCamera->GetOrigin();
+	const float halfFieldExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * tileSize;
+	const float footprintScale = halfFieldExtent / maxCameraZoomHeight;
+	const float halfExtent = cameraZoomHeight * footprintScale;
 
-	const float halfFieldExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
-	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ];
-	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
-
-	const float thickness = Minimap::ViewportIndicatorThickness;
-	const float barLength = ( 2.0f * half ) + thickness;
+	const float thickness = ViewportIndicatorThickness;
+	const float barLength = ( 2.0f * halfExtent ) + thickness;
 	const float z = 0.05f; // Lifted avobe floor
 
-	miniMap.m_viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	miniMap.m_viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
+	m_viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	m_viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( cameraOrigin.x, cameraOrigin.y + halfExtent, z ) );
 
-	miniMap.m_viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	miniMap.m_viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
+	m_viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	m_viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( cameraOrigin.x, cameraOrigin.y - halfExtent, z ) );
 
-	miniMap.m_viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	miniMap.m_viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
+	m_viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	m_viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( cameraOrigin.x + halfExtent, cameraOrigin.y, z ) );
 
-	miniMap.m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	miniMap.m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
+	m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( cameraOrigin.x - halfExtent, cameraOrigin.y, z ) );
 }
 
 
@@ -1134,7 +1113,7 @@ void FlowScene::Update()
 	ReadKeyboard();
 
 	UpdateCamera( dt );
-	UpdateMinimap();
+	miniMap.UpdateMinimap( mainCamera->GetOrigin(), CameraZoomHeights[ m_cameraZoomLevel ], CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ], TileSize );
 
 	// Non-spring systems can take larger time-steps
 	effectsManager.m_pingParticleSystem.Integrate( dt );

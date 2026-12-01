@@ -20,28 +20,6 @@ static constexpr float		SnakeSceneEpsilon		= 0.0001f;
 static constexpr int32_t	SnakeSceneGridWidth		= 200;
 static constexpr int32_t	SnakeSceneGridHeight	= 200;
 
-inline mat4x4f ComputeBillboardOrientation( const vec3f& cameraPos, const vec3f& entityPos )
-{
-	const vec3f worldUp = vec3f( 0.0f, 0.0f, 1.0f );
-
-	vec3f toCamera = cameraPos - entityPos;
-	const float toCameraLen = toCamera.Length();
-	toCamera = ( toCameraLen > 0.0001f ) ? ( toCamera * ( 1.0f / toCameraLen ) ) : vec3f( 0.0f, 0.0f, 1.0f );
-
-	vec3f right = Cross( worldUp, toCamera );
-	const float rightLen = right.Length();
-	right = ( rightLen > 0.0001f ) ? ( right * ( 1.0f / rightLen ) ) : vec3f( 1.0f, 0.0f, 0.0f );
-
-	const vec3f up = Cross( toCamera, right );
-
-	return CreateMatrix4x4(
-		vec4f( right, 0.0f ),
-		vec4f( up, 0.0f ),
-		vec4f( toCamera, 0.0f ),
-		vec4f( 0.0f, 0.0f, 0.0f, 1.0f ) );
-}
-
-
 enum snakeControlMode_t
 {
 	SNAKE_CONTROL_MODE_NONE		= 0,
@@ -69,16 +47,12 @@ public:
 	float					frameTimer		= 0.0f;
 	size_t					frameIndex		= 0;
 
-	// Feature flag -- when set, size interpolates from scaleMinSize up to scaleMaxSize over
-	// scaleDuration seconds, then hard-resets back to scaleMinSize (sawtooth, not ping-pong).
 	bool					scaleOverTime	= false;
 	float					scaleMinSize	= 1.0f;
 	float					scaleMaxSize	= 1.0f;
-	float					scaleDuration	= 1.0f; // Seconds to go from scaleMinSize to scaleMaxSize
+	float					scaleDuration	= 1.0f;
 	float					scaleTimer		= 0.0f;
 
-	// Returns true if the frame (and so materialHdl) actually advanced -- callers use this to tell
-	// whether a full recommit is needed or a cheap matrix-only update still suffices.
 	bool TickAnimations( const float dt )
 	{
 		if( frameMaterials.empty() )
@@ -99,9 +73,8 @@ public:
 		return ( frameIndex != startIndex );
 	}
 
-	// Size-only -- just the entity's scale (part of the model matrix), so the cheap per-frame instance
-	// update already covers it. No commit-list push needed, unlike TickAnimations().
-	void TickScale( const float dt )
+
+	void TickTransforms( const float dt )
 	{
 		if( !scaleOverTime )
 		{
@@ -132,8 +105,9 @@ public:
 
 	static constexpr float PingHeightOffset = 1.0f;
 
-	Snake*				tail		= nullptr;	// Snake following this segment (if attached)
-	Snake*				lead		= nullptr;	// Snake pulling this segment (if attached)
+	Snake*				tail		= nullptr;	// Snake end tail (can be self)
+	Snake*				follower	= nullptr;	// Snake following this segment (if attached)
+	Snake*				leader		= nullptr;	// Snake pulling this segment (if attached)
 	Entity*				inner		= nullptr;	// Snake core graphic
 	Entity*				minimapRect	= nullptr;	// Minimap-only stand-in for inner/this
 	Sprite*				pingEffect	= nullptr;	// Shown only while tail == nullptr
@@ -144,6 +118,16 @@ public:
 	Snake*				closestSnake = nullptr;
 
 	int32_t				chainId = -1;
+
+	inline Snake* ResolveHuntTarget() const
+	{
+		Snake* target = closestSnake;
+		if( ( target == nullptr ) || ( target->follower != nullptr ) || ( target->chainId == chainId ) )
+		{
+			return nullptr;
+		}
+		return target;
+	}
 };
 
 
@@ -208,14 +192,14 @@ public:
 	Camera							m_minimapCamera;
 
 	Entity* m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
+
+	void	UpdateMinimap( const vec4f& cameraOrigin, const float cameraZoomHeight, const float maxCameraZoomHeight, const float tileSize );
 };
 
 // For gameplay effects
 class EffectsManager
 {
 public:
-	// Shared by every Snake's ping effect -- Snake only keeps the Particle* it gets back from
-	// Alloc(), not a reference to the pool itself.
 	ParticleSystem					m_pingParticleSystem;
 
 	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
@@ -320,7 +304,6 @@ private:
 	void	SyncSubcomponents( Snake& snake, const float dt, const Camera& camera );
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
-	void	UpdateMinimap();
 	void	BuildSnakeGrid();
 	void	FindClosestSnakes();
 	void	ConnectNeighboringSnakes();
