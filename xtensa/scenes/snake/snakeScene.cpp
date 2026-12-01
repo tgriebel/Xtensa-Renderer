@@ -8,6 +8,78 @@ extern Window g_window;
 
 
 /////////////////////////////
+//          Sprite          //
+/////////////////////////////
+Sprite* Sprite::SpawnPingSprite( const hdl_t pingModelHdl, ParticleSystem& pingParticleSystem, const int32_t index, Scene& scene )
+{
+	Sprite* sprite = new Sprite();
+	sprite->particle = pingParticleSystem.Alloc( sprite );
+	sprite->name = "snake_ping_" + std::to_string( index );
+	scene.CreateEntityBounds( pingModelHdl, *sprite );
+	sprite->frameMaterials =
+	{
+		MaterialLib().RetrieveHdl( "Ping_circle_01" ),
+		MaterialLib().RetrieveHdl( "Ping_circle_02" ),
+		MaterialLib().RetrieveHdl( "Ping_circle_03" ),
+		MaterialLib().RetrieveHdl( "Ping_circle_04" ),
+		MaterialLib().RetrieveHdl( "Ping_circle_05" ),
+	};
+	sprite->materialHdl = sprite->frameMaterials[ 0 ];
+	sprite->scaleOverTime = true;
+	sprite->scaleMinSize = 2.0f;
+	sprite->scaleMaxSize = 4.0f;
+	sprite->scaleDuration = 1.0f;
+	sprite->SetScale( vec3f( sprite->scaleMinSize ) );
+	sprite->SetFlag( ENT_FLAG_NO_MINIMAP );
+	sprite->SetFlag( ENT_FLAG_NO_SHADOWS );
+	scene.entities.push_back( sprite );
+	scene.commitList.push_back( sprite );
+
+	return sprite;
+}
+
+
+bool Sprite::TickAnimations( const float dt )
+{
+	if( frameMaterials.empty() )
+	{
+		return false;
+	}
+
+	const size_t startIndex = frameIndex;
+
+	frameTimer += dt;
+	while( frameTimer >= frameInterval )
+	{
+		frameTimer -= frameInterval;
+		frameIndex = ( frameIndex + 1 ) % frameMaterials.size();
+		materialHdl = frameMaterials[ frameIndex ];
+	}
+
+	return ( frameIndex != startIndex );
+}
+
+
+void Sprite::TickTransforms( const float dt )
+{
+	if( !scaleOverTime )
+	{
+		return;
+	}
+
+	scaleTimer += dt;
+	if( scaleTimer >= scaleDuration )
+	{
+		scaleTimer = 0.0f; // Hard reset back to scaleMinSize once scaleMaxSize is hit
+	}
+
+	const float t = ( scaleDuration > 0.0f ) ? ( scaleTimer / scaleDuration ) : 0.0f;
+	const float size = Lerp( scaleMinSize, scaleMaxSize, t );
+	SetScale( vec3f( size ) );
+}
+
+
+/////////////////////////////
 //           Board         //
 /////////////////////////////
 void FlowBoard::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees, Scene& scene )
@@ -150,10 +222,6 @@ void FlowBoard::BuildCubeFieldGrid()
 
 void FlowBoard::ApplyCubePressForces( const float dt, SpatialGrid<Snake*>* snakeGrid )
 {
-	// SpatialGrid doesn't expose raw array access (bucket/cellStart are private, queried only through
-	// CellCoords/ForEachInCell), so this queries the snake grid once per cube rather than the other way
-	// around -- functionally the same as "for each snake, find nearby cubes", just driven from the side
-	// that actually has a plain array to iterate.
 	for( int32_t i = 0; i < CubeFieldCount; ++i )
 	{
 		OscillatingCube& cube = m_cubeField[ i ];
@@ -575,30 +643,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		commitList.push_back( segMinimapRect );
 		seg.minimapRect = segMinimapRect;
 
-		// Ping effect
-		Sprite* segPing = new Sprite();
-		segPing->particle = pingParticleSystem.Alloc( segPing );
-		segPing->name = "snake_ping_" + std::to_string( i );
-		CreateEntityBounds( pingModelHdl, *segPing );
-		segPing->frameMaterials =
-		{
-			MaterialLib().RetrieveHdl( "Ping_circle_01" ),
-			MaterialLib().RetrieveHdl( "Ping_circle_02" ),
-			MaterialLib().RetrieveHdl( "Ping_circle_03" ),
-			MaterialLib().RetrieveHdl( "Ping_circle_04" ),
-			MaterialLib().RetrieveHdl( "Ping_circle_05" ),
-		};
-		segPing->materialHdl = segPing->frameMaterials[ 0 ];
-		segPing->scaleOverTime = true;
-		segPing->scaleMinSize = 2.0f;
-		segPing->scaleMaxSize = 4.0f;
-		segPing->scaleDuration = 1.0f;
-		segPing->SetScale( vec3f( segPing->scaleMinSize ) );
-		segPing->SetFlag( ENT_FLAG_NO_MINIMAP );
-		segPing->SetFlag( ENT_FLAG_NO_SHADOWS );
-		entities.push_back( segPing );
-		commitList.push_back( segPing );
-		seg.pingEffect = segPing;
+		seg.pingEffect = Sprite::SpawnPingSprite( pingModelHdl, pingParticleSystem, i, *this );
 
 		seg.leader = nullptr;
 		seg.follower = nullptr;

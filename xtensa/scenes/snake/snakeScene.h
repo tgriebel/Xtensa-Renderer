@@ -39,7 +39,7 @@ enum gameState_t
 
 class Sprite : public Entity
 {
-public:
+private:
 	Particle*				particle = nullptr;
 
 	std::vector< hdl_t >	frameMaterials;
@@ -53,44 +53,10 @@ public:
 	float					scaleDuration	= 1.0f;
 	float					scaleTimer		= 0.0f;
 
-	bool TickAnimations( const float dt )
-	{
-		if( frameMaterials.empty() )
-		{
-			return false;
-		}
-
-		const size_t startIndex = frameIndex;
-
-		frameTimer += dt;
-		while( frameTimer >= frameInterval )
-		{
-			frameTimer -= frameInterval;
-			frameIndex = ( frameIndex + 1 ) % frameMaterials.size();
-			materialHdl = frameMaterials[ frameIndex ];
-		}
-
-		return ( frameIndex != startIndex );
-	}
-
-
-	void TickTransforms( const float dt )
-	{
-		if( !scaleOverTime )
-		{
-			return;
-		}
-
-		scaleTimer += dt;
-		if( scaleTimer >= scaleDuration )
-		{
-			scaleTimer = 0.0f; // Hard reset back to scaleMinSize once scaleMaxSize is hit
-		}
-
-		const float t = ( scaleDuration > 0.0f ) ? ( scaleTimer / scaleDuration ) : 0.0f;
-		const float size = Lerp( scaleMinSize, scaleMaxSize, t );
-		SetScale( vec3f( size ) );
-	}
+public:
+	static Sprite*	SpawnPingSprite( const hdl_t pingModelHdl, ParticleSystem& pingParticleSystem, const int32_t index, Scene& scene );
+	bool			TickAnimations( const float dt );
+	void			TickTransforms( const float dt );
 };
 
 
