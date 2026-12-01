@@ -105,12 +105,13 @@ public:
 
 	static constexpr float PingHeightOffset = 1.0f;
 
-	Snake*				tail		= nullptr;	// Snake end tail (can be self)
+	Snake*				tail		= nullptr;	// Null if not a snake head (can be self)
+	Snake*				head		= nullptr;	// Null if not a snake tail (can be self)
 	Snake*				follower	= nullptr;	// Snake following this segment (if attached)
 	Snake*				leader		= nullptr;	// Snake pulling this segment (if attached)
 	Entity*				inner		= nullptr;	// Snake core graphic
 	Entity*				minimapRect	= nullptr;	// Minimap-only stand-in for inner/this
-	Sprite*				pingEffect	= nullptr;	// Shown only while tail == nullptr
+	Sprite*				pingEffect	= nullptr;	// Shown only while follower == nullptr
 	Particle*			particle	= nullptr;	// Drives motion
 
 	snakeControlMode_t	controlMode = SNAKE_CONTROL_MODE_NONE;

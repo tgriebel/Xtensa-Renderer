@@ -602,6 +602,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 
 		seg.leader = nullptr;
 		seg.follower = nullptr;
+		seg.tail = &seg;
+		seg.head = &seg;
 
 		if ( EnablePlayerControl && ( i == 0 ) )
 		{
@@ -690,10 +692,7 @@ void FlowScene::FindClosestSnakes()
 			continue;
 		}
 
-		Snake* ownTail = &searcher;
-		while ( ownTail->follower != nullptr ) {
-			ownTail = ownTail->follower;
-		}
+		Snake* ownTail = searcher.tail;
 
 		auto isValid = [ ownTail ]( Snake* candidate )
 		{
@@ -725,8 +724,15 @@ void FlowScene::ConnectNeighboringSnakes()
 
 		if ( ( target->GetOrigin().xy - snake.GetOrigin().xy ).Length() <= touchDistance )
 		{
+			Snake* targetHead = target->head;
+			targetHead->tail = snake.tail;
+
+			snake.tail->head = targetHead;
+
 			snake.leader = target;
+			snake.tail = nullptr;
 			target->follower = &snake;
+			target->head = nullptr;
 			snake.controlMode = SNAKE_CONTROL_MODE_FOLLOW;
 			snake.particle->Stop();
 
@@ -942,6 +948,8 @@ void FlowScene::ExplodeSnake()
 
 		snake.leader = nullptr;
 		snake.follower = nullptr;
+		snake.tail = &snake;
+		snake.head = &snake;
 		snake.chainId = i;
 
 		// Don't move the player
