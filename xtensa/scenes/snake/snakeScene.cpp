@@ -134,6 +134,9 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 	UniformSamplerGen speedSampler;
 	speedSampler.AddRange( AttachBurstSpeedMin, AttachBurstSpeedMax );
 
+	const vec3f spawnOrigin = vec3f( origin.x, origin.y, AttachBurstHeight );
+	const mat4x4f billboardOrientation = ComputeBillboardOrientation( vec3f( mainCamera->GetOrigin().xyz ), spawnOrigin );
+
 	for ( int32_t i = 0; i < AttachBurstCount; ++i )
 	{
 		AttachBurstParticle& particle = burst.particles[ i ];
@@ -147,7 +150,8 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 		particle.particle->Reset( origin );
 		particle.particle->Kick( dir * speed );
 		particle.entity->ClearFlag( ENT_FLAG_NO_DRAW );
-		particle.entity->SetOrigin( vec3f( origin.x, origin.y, AttachBurstHeight ) );
+		particle.entity->SetOrigin( spawnOrigin );
+		particle.entity->SetOrientation( billboardOrientation );
 		particle.entity->alpha = 1.0f;
 		commitList.push_back( particle.entity ); // Flag + alpha change -- needs a full recommit, not just a matrix update
 	}
@@ -187,6 +191,8 @@ void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
 
 void FlowScene::UpdateAttachBurst( const float dt )
 {
+	const vec3f cameraPos = vec3f( mainCamera->GetOrigin().xyz );
+
 	for ( AttachBurst& burst : m_attachBursts )
 	{
 		if ( burst.timer >= AttachBurstDuration ) {
@@ -201,19 +207,16 @@ void FlowScene::UpdateAttachBurst( const float dt )
 
 		burst.particleSystem.Integrate( dt );
 
-		// Alpha-only -- FlowScene::Update()'s catch-all pass already refreshes every entity's
-		// instance data (including alpha) each frame, so no explicit push needed here.
 		for ( int32_t i = 0; i < AttachBurstCount; ++i )
 		{
 			AttachBurstParticle& particle = burst.particles[ i ];
 			particle.entity->alpha = particle.particle->GetAlpha();
+			particle.entity->SetOrientation( ComputeBillboardOrientation( cameraPos, particle.entity->GetOrigin() ) );
 		}
 
 		burst.timer += dt;
 		if ( burst.timer >= AttachBurstDuration )
 		{
-			// Flag change -- needs a full recommit so HIDDEN actually reaches its drawSurf_t,
-			// not just the cheap instance-data refresh the catch-all pass does.
 			for ( int32_t i = 0; i < AttachBurstCount; ++i )
 			{
 				Entity* ent = burst.particles[ i ].entity;

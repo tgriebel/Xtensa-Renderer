@@ -10,10 +10,33 @@
 #include "../../src/scene/particleSystem.h"
 #include "../../src/scene/sceneBase.h"
 #include "../../src/asset_types/model.h"
+#include <GfxCore/core/util.h>
 #include <GfxCore/math/samplerGen.h>
 #include <GfxCore/acceleration/spatialGrid.h>
 #include <vector>
 #include <cmath>
+
+
+inline mat4x4f ComputeBillboardOrientation( const vec3f& cameraPos, const vec3f& entityPos )
+{
+	const vec3f worldUp = vec3f( 0.0f, 0.0f, 1.0f );
+
+	vec3f toCamera = cameraPos - entityPos;
+	const float toCameraLen = toCamera.Length();
+	toCamera = ( toCameraLen > 0.0001f ) ? ( toCamera * ( 1.0f / toCameraLen ) ) : vec3f( 0.0f, 0.0f, 1.0f );
+
+	vec3f right = Cross( worldUp, toCamera );
+	const float rightLen = right.Length();
+	right = ( rightLen > 0.0001f ) ? ( right * ( 1.0f / rightLen ) ) : vec3f( 1.0f, 0.0f, 0.0f );
+
+	const vec3f up = Cross( toCamera, right );
+
+	return CreateMatrix4x4(
+		vec4f( right, 0.0f ),
+		vec4f( up, 0.0f ),
+		vec4f( toCamera, 0.0f ),
+		vec4f( 0.0f, 0.0f, 0.0f, 1.0f ) );
+}
 
 
 enum snakeControlMode_t
@@ -154,7 +177,9 @@ public:
 		{
 			const bool wasHidden = pingEffect->HasFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
-			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
+			const vec3f pingOrigin = vec3f( pos.x, pos.y, origin.z + PingHeightOffset );
+			pingEffect->SetOrigin( pingOrigin );
+			pingEffect->SetOrientation( ComputeBillboardOrientation( vec3f( camera.GetOrigin().xyz ), pingOrigin ) );
 			const bool frameChanged = pingEffect->TickAnimations( dt );
 			pingEffect->TickScale( dt );
 
@@ -193,7 +218,7 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 3000;
+	static const int32_t			SnakeSegmentCount	= 2000;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
@@ -268,13 +293,13 @@ private:
 		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
 	}
 
-	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst
+	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
 	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts
-	static constexpr float			AttachBurstSpeedMin			= 3.0f;		// Randomized per particle
-	static constexpr float			AttachBurstSpeedMax			= 10.0f;	// Randomized per particle
-	static constexpr float			AttachBurstDrag				= 1.5f;
+	static constexpr float			AttachBurstSpeedMin			= 25.0f;	// Randomized per particle
+	static constexpr float			AttachBurstSpeedMax			= 50.0f;	// Randomized per particle
+	static constexpr float			AttachBurstDrag				= 5.0f;
 	static constexpr float			AttachBurstHeight			= 1.0f;
-	static constexpr float			AttachBurstDuration			= 1.0f;		// Seconds visible after triggering
+	static constexpr float			AttachBurstDuration			= 0.7f;		// Seconds visible after triggering
 	static constexpr float			AttachBurstFadeStartLife	= 0.1f;		// Age at which alpha starts fading toward 0
 
 	static const int32_t			AttachBurstPressGridRadius	= 4;
