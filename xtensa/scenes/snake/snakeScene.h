@@ -17,6 +17,9 @@
 #include <cmath>
 
 
+static constexpr int32_t SnakeSceneGridWidth = 200;
+static constexpr int32_t SnakeSceneGridHeight = 200;
+
 inline mat4x4f ComputeBillboardOrientation( const vec3f& cameraPos, const vec3f& entityPos )
 {
 	const vec3f worldUp = vec3f( 0.0f, 0.0f, 1.0f );
@@ -200,6 +203,50 @@ public:
 };
 
 
+class FlowBoard
+{
+public:
+	// Cube field
+	static constexpr float			CubeFieldCubeSize		= 5.0f;
+	static constexpr float			CubeFieldSpacing		= CubeFieldCubeSize;
+	static constexpr float			CubeFieldOscAmplitude	= 0.1f;
+	static constexpr float			CubeFieldOscFrequency	= 1.5f;
+	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;
+
+	static const int32_t			CubeFieldCountX	= static_cast<int32_t>( SnakeSceneGridWidth / CubeFieldSpacing );
+	static const int32_t			CubeFieldCountY	= static_cast<int32_t>( SnakeSceneGridHeight / CubeFieldSpacing );
+	static const int32_t			CubeFieldCount	= CubeFieldCountX * CubeFieldCountY;
+
+	struct OscillatingCube
+	{
+		Entity*		entity = nullptr;
+		Particle*	particle = nullptr;
+		float		phase = 0.0f;
+		float		pressDepth = 0.0f;
+		float		pressVelocity = 0.0f;
+		float		pressAccel = 0.0f;
+	};
+	OscillatingCube					m_cubeField[ CubeFieldCount ];
+
+	SpatialGrid<OscillatingCube*>	m_cubeFieldGrid;
+
+	static constexpr float			CubeFieldPressRadius	= 2.0f;		// How far from a cube's center a snake needs to be to press it down
+	static constexpr float			CubeFieldPressForce		= 400.0f;	// Downward push while a snake is in range
+	static constexpr float			CubeFieldPressStiffness	= 300.0f;	// Spring pulling the cube back up to its natural height
+	static constexpr float			CubeFieldPressDrag		= 12.0f;	// Damping on the press motion
+	static constexpr float			CubeFieldMaxPressDepth	= 2.0f;		// Clamp so cubes can't be pushed through the floor
+
+	void	BuildCubeFieldGrid();
+	void	ApplyCubePressForces( const float dt, const Snake* snakePool, const int32_t snakeCount );
+
+	// Occilate cube to create a bouncing movement
+	static float CubeFieldTopZ( const float t, const float phase )
+	{
+		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
+	}
+};
+
+
 class FlowScene : public Scene
 {
 private:
@@ -215,8 +262,6 @@ private:
 
 	// Game world
 	static const bool				EnablePlayerControl = false;
-	static const int32_t			GridWidth			= 200;
-	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
 	static const int32_t			SnakeSegmentCount	= 2000;
 
@@ -254,44 +299,7 @@ private:
 	Camera							m_minimapCamera;
 	Entity*							m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
-	// Cube field
-	static constexpr float			CubeFieldCubeSize		= 5.0f;
-	static constexpr float			CubeFieldSpacing		= CubeFieldCubeSize;
-	static constexpr float			CubeFieldOscAmplitude	= 0.1f;
-	static constexpr float			CubeFieldOscFrequency	= 1.5f;
-	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;
-
-	static const int32_t			CubeFieldCountX			= static_cast<int32_t>( GridWidth / CubeFieldSpacing );
-	static const int32_t			CubeFieldCountY			= static_cast<int32_t>( GridHeight / CubeFieldSpacing );
-	static const int32_t			CubeFieldCount			= CubeFieldCountX * CubeFieldCountY;
-
-	struct OscillatingCube
-	{
-		Entity*		entity		= nullptr;
-		Particle*	particle	= nullptr;
-		float		phase		= 0.0f;
-		float		pressDepth		= 0.0f;
-		float		pressVelocity	= 0.0f;
-		float		pressAccel		= 0.0f;	
-	};
-	OscillatingCube					m_cubeField[ CubeFieldCount ];
-
-	SpatialGrid<OscillatingCube*>	m_cubeFieldGrid;
-
-	static constexpr float			CubeFieldPressRadius	= 2.0f;		// How far from a cube's center a snake needs to be to press it down
-	static constexpr float			CubeFieldPressForce		= 400.0f;	// Downward push while a snake is in range
-	static constexpr float			CubeFieldPressStiffness	= 300.0f;	// Spring pulling the cube back up to its natural height
-	static constexpr float			CubeFieldPressDrag		= 12.0f;	// Damping on the press motion
-	static constexpr float			CubeFieldMaxPressDepth	= 2.0f;		// Clamp so cubes can't be pushed through the floor
-
-	void	BuildCubeFieldGrid();
-	void	ApplyCubePressForces( const float dt );
-
-	// Occilate cube to create a bouncing movement
-	static float CubeFieldTopZ( const float t, const float phase )
-	{
-		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
-	}
+	FlowBoard						board;
 
 	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
 	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts

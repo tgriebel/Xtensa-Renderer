@@ -164,12 +164,12 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 
 void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
 {
-	const float worldRadius = static_cast<float>( AttachBurstPressGridRadius ) * CubeFieldSpacing;
+	const float worldRadius = static_cast<float>( AttachBurstPressGridRadius ) * FlowBoard::CubeFieldSpacing;
 
 	int32_t centerCx, centerCy;
-	m_cubeFieldGrid.CellCoords( origin, centerCx, centerCy );
+	board.m_cubeFieldGrid.CellCoords( origin, centerCx, centerCy );
 
-	auto visit = [ & ]( OscillatingCube* cube, const vec2f& cubePos )
+	auto visit = [ & ]( FlowBoard::OscillatingCube* cube, const vec2f& cubePos )
 	{
 		const float dist = ( cubePos - origin ).Length();
 		if ( dist >= worldRadius ) {
@@ -183,7 +183,7 @@ void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
 
 	for ( int32_t cy = centerCy - AttachBurstPressGridRadius; cy <= centerCy + AttachBurstPressGridRadius; ++cy ) {
 		for ( int32_t cx = centerCx - AttachBurstPressGridRadius; cx <= centerCx + AttachBurstPressGridRadius; ++cx ) {
-			m_cubeFieldGrid.ForEachInCell( cx, cy, visit );
+			board.m_cubeFieldGrid.ForEachInCell( cx, cy, visit );
 		}
 	}
 }
@@ -232,28 +232,28 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 {
 	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
 
-	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
-	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
+	const float halfW = 0.5f * static_cast<float>( FlowBoard::CubeFieldCountX - 1 ) * FlowBoard::CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( FlowBoard::CubeFieldCountY - 1 ) * FlowBoard::CubeFieldSpacing;
 
 	int32_t index = 0;
-	for ( int32_t gy = 0; gy < CubeFieldCountY; ++gy )
+	for ( int32_t gy = 0; gy < FlowBoard::CubeFieldCountY; ++gy )
 	{
-		for ( int32_t gx = 0; gx < CubeFieldCountX; ++gx )
+		for ( int32_t gx = 0; gx < FlowBoard::CubeFieldCountX; ++gx )
 		{
-			const float x = ( static_cast<float>( gx ) * CubeFieldSpacing ) - halfW;
-			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
+			const float x = ( static_cast<float>( gx ) * FlowBoard::CubeFieldSpacing ) - halfW;
+			const float y = ( static_cast<float>( gy ) * FlowBoard::CubeFieldSpacing ) - halfH;
 
-			OscillatingCube& cube = m_cubeField[ index ];
-			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave across grid
+			FlowBoard::OscillatingCube& cube = board.m_cubeField[ index ];
+			cube.phase = ( x + y ) * FlowBoard::CubeFieldOscWaveNumber; // Traveling-wave across grid
 
-			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
-			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
+			const float topZ = FlowBoard::CubeFieldTopZ( 0.0f, cube.phase );
+			const float centerZ = topZ - ( 0.5f * FlowBoard::CubeFieldCubeSize );
 
 			Entity* ent = new Entity();
 			ent->name = "cube_field_" + std::to_string( index );
 			CreateEntityBounds( boxModelHdl, *ent );
 			ent->materialHdl = cubeMaterial;
-			ent->SetScale( vec3f( CubeFieldCubeSize ) );
+			ent->SetScale( vec3f( FlowBoard::CubeFieldCubeSize ) );
 			ent->SetOrigin( vec3f( x, y, centerZ ) );
 			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
@@ -268,11 +268,11 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 		}
 	}
 
-	BuildCubeFieldGrid();
+	board.BuildCubeFieldGrid();
 }
 
 
-void FlowScene::BuildCubeFieldGrid()
+void FlowBoard::BuildCubeFieldGrid()
 {
 	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
 	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
@@ -287,11 +287,11 @@ void FlowScene::BuildCubeFieldGrid()
 }
 
 
-void FlowScene::ApplyCubePressForces( const float dt )
+void FlowBoard::ApplyCubePressForces( const float dt, const Snake* snakePool, const int32_t snakeCount )
 {
-	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	for ( int32_t i = 0; i < snakeCount; ++i )
 	{
-		const vec2f snakePos = m_snakePool[ i ].GetOrigin().xy;
+		const vec2f snakePos = snakePool[ i ].GetOrigin().xy;
 
 		int32_t cx, cy;
 		m_cubeFieldGrid.CellCoords( snakePos, cx, cy );
@@ -333,11 +333,11 @@ void FlowScene::UpdateCubeField()
 {
 	const float t = TotalTimeSeconds();
 
-	for ( int32_t i = 0; i < CubeFieldCount; ++i )
+	for ( int32_t i = 0; i < FlowBoard::CubeFieldCount; ++i )
 	{
-		OscillatingCube& cube = m_cubeField[ i ];
-		const float topZ = CubeFieldTopZ( t, cube.phase );
-		const float centerZ = ( topZ - ( 0.5f * CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
+		FlowBoard::OscillatingCube& cube = board.m_cubeField[ i ];
+		const float topZ = FlowBoard::CubeFieldTopZ( t, cube.phase );
+		const float centerZ = ( topZ - ( 0.5f * FlowBoard::CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
 		const vec2f pos = cube.particle->GetPosition();
 		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
 	}
@@ -355,7 +355,7 @@ void FlowScene::Init()
 
 	// Sets the minimap orthogonal to grid
 	{
-		const float halfExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+		const float halfExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
 		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
 
 		m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
@@ -371,8 +371,8 @@ void FlowScene::Init()
 	// Repeats grid texture
 	for ( auto& vertex : unitFloor.surfs[ 0 ].vertices )
 	{
-		vertex.uv0.x *= static_cast<float>( GridWidth );
-		vertex.uv0.y *= static_cast<float>( GridHeight );
+		vertex.uv0.x *= static_cast<float>( SnakeSceneGridWidth );
+		vertex.uv0.y *= static_cast<float>( SnakeSceneGridHeight );
 	}
 	const hdl_t unitFloorHdl = ModelLib().Add( "snakeUnitFloor", unitFloor );
 
@@ -401,7 +401,7 @@ void FlowScene::Init()
 		CreateEntityBounds( unitFloorHdl, *minimapFloor );
 		minimapFloor->materialHdl = MaterialLib().RetrieveHdl( "MinimapFloor" );
 		minimapFloor->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque
-		minimapFloor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, 0.1f ) );
+		minimapFloor->SetScale( vec3f( SnakeSceneGridWidth * TileSize, SnakeSceneGridHeight * TileSize, 0.1f ) );
 		minimapFloor->SetOrigin( vec3f( 0.0f, 0.0f, -0.05f ) );
 		minimapFloor->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 		minimapFloor->SetFlag( ENT_FLAG_NO_SHADOWS );
@@ -432,15 +432,15 @@ void FlowScene::Init()
 		constexpr float BorderBaseZ = -0.1f;
 
 		// Grid edge where border meets the floor
-		const float innerHalfW = 0.5f * GridWidth * TileSize;
-		const float innerHalfH = 0.5f * GridHeight * TileSize;
+		const float innerHalfW = 0.5f * SnakeSceneGridWidth * TileSize;
+		const float innerHalfH = 0.5f * SnakeSceneGridHeight * TileSize;
 		const float outerMargin = BorderRampWidth + BorderTrimWidth;
 
 		const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
 		const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
 
-		const float alongLengthNS = ( GridWidth * TileSize ) + ( 2.0f * outerMargin );
-		const float alongLengthEW = ( GridHeight * TileSize ) + ( 2.0f * outerMargin );
+		const float alongLengthNS = ( SnakeSceneGridWidth * TileSize ) + ( 2.0f * outerMargin );
+		const float alongLengthEW = ( SnakeSceneGridHeight * TileSize ) + ( 2.0f * outerMargin );
 		
 		// North Border
 		AddBorderBox( unitBoxHdl,
@@ -520,8 +520,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 {
 	const float segRadius = TileSize * Snake::Radius;
 
-	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
-	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
+	const float halfW = 0.5f * static_cast<float>( SnakeSceneGridWidth - 1 ) * TileSize;
+	const float halfH = 0.5f * static_cast<float>( SnakeSceneGridHeight - 1 ) * TileSize;
 
 	UniformSamplerGen placementSampler;
 	placementSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
@@ -756,9 +756,9 @@ void FlowScene::ApplySpringForces()
 
 void FlowScene::BuildSnakeGrid()
 {
-	const vec2f gridOrigin = vec2f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize );
+	const vec2f gridOrigin = vec2f( -0.5f * SnakeSceneGridWidth * TileSize, -0.5f * SnakeSceneGridHeight * TileSize );
 
-	m_snakeGrid.Build( SnakeSegmentCount, TileSize, GridWidth, GridHeight, gridOrigin,
+	m_snakeGrid.Build( SnakeSegmentCount, TileSize, SnakeSceneGridWidth, SnakeSceneGridHeight, gridOrigin,
 		[ this ]( const int32_t i, vec2f& outPoint, Snake*& outItem )
 		{
 			outPoint = m_snakePool[ i ].GetOrigin().xy;
@@ -832,8 +832,8 @@ void FlowScene::ApplyDrag()
 void FlowScene::ApplyGridBounds()
 {
 	const float segRadius = TileSize * Snake::Radius;
-	const float clampHalfW = ( 0.5f * GridWidth * TileSize ) - segRadius;
-	const float clampHalfH = ( 0.5f * GridHeight * TileSize ) - segRadius;
+	const float clampHalfW = ( 0.5f * SnakeSceneGridWidth * TileSize ) - segRadius;
+	const float clampHalfH = ( 0.5f * SnakeSceneGridHeight * TileSize ) - segRadius;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
@@ -863,8 +863,8 @@ void FlowScene::ApplyGridBounds()
 
 void FlowScene::ExplodeSnake()
 {
-	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
-	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
+	const float halfW = 0.5f * static_cast<float>( SnakeSceneGridWidth - 1 ) * TileSize;
+	const float halfH = 0.5f * static_cast<float>( SnakeSceneGridHeight - 1 ) * TileSize;
 
 	UniformSamplerGen spawnPointSampler;
 	spawnPointSampler.AddRange( vec3f( -halfW, -halfH, 0.0f ), vec3f( halfW, halfH, 0.0f ) );
@@ -932,8 +932,8 @@ void FlowScene::UpdateCamera( const float dt )
 		const vec2f dir = Normalize( m_keyboardMovementDelta );
 		const vec4f origin = mainCamera->GetOrigin();
 
-		const float halfW = 0.5f * static_cast<float>( GridWidth ) * TileSize;
-		const float halfH = 0.5f * static_cast<float>( GridHeight ) * TileSize;
+		const float halfW = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
+		const float halfH = 0.5f * static_cast<float>( SnakeSceneGridHeight ) * TileSize;
 
 		const float newX = Clamp( origin.x + ( dir.x * CameraPanSpeed * dt ), -halfW, halfW );
 		const float newY = Clamp( origin.y + ( dir.y * CameraPanSpeed * dt ), -halfH, halfH );
@@ -958,7 +958,7 @@ void FlowScene::UpdateMinimap()
 {
 	const vec4f camOrigin = mainCamera->GetOrigin();
 
-	const float halfFieldExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
+	const float halfFieldExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
 	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ];
 	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
 
@@ -1056,7 +1056,7 @@ void FlowScene::Update()
 	m_pingParticleSystem.Integrate( dt );
 	m_cubeParticleSystem.Integrate( dt );
 
-	ApplyCubePressForces( dt );
+	board.ApplyCubePressForces( dt, m_snakePool, SnakeSegmentCount );
 	UpdateCubeField();
 	UpdateAttachBurst( dt );
 
