@@ -57,14 +57,14 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 }
 
 
-void FlowScene::SpawnAttachBurst( const hdl_t quadModelHdl )
+void EffectsManager::SpawnAttachBurst( const hdl_t quadModelHdl )
 {
 	m_attachBurstQuadModelHdl = quadModelHdl;
 	m_attachBursts.reserve( AttachBurstMaxConcurrent );
 }
 
 
-FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
+EffectsManager::AttachBurst& EffectsManager::AcquireAttachBurst( Scene& scene )
 {
 	AttachBurst* mostFinished = nullptr;
 	for ( AttachBurst& burst : m_attachBursts )
@@ -103,14 +103,14 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 	{
 		Entity* ent = new Entity();
 		ent->name = "attach_burst_" + std::to_string( burstIx ) + "_" + std::to_string( i );
-		CreateEntityBounds( m_attachBurstQuadModelHdl, *ent );
+		scene.CreateEntityBounds( m_attachBurstQuadModelHdl, *ent );
 		ent->materialHdl = starMaterials[ i % 9 ];
 		ent->SetScale( vec3f( 2.0f ) );
 		ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 		ent->SetFlag( ENT_FLAG_NO_SHADOWS );
 		ent->SetFlag( ENT_FLAG_NO_DRAW );
-		entities.push_back( ent );
-		commitList.push_back( ent );
+		scene.entities.push_back( ent );
+		scene.commitList.push_back( ent );
 
 		Particle* particle = burst.particleSystem.Alloc( ent );
 		particle->SetLifetime( AttachBurstDuration );
@@ -124,9 +124,9 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 }
 
 
-void FlowScene::TriggerAttachBurst( const vec2f& origin )
+void EffectsManager::TriggerAttachBurst( const vec2f& origin, Scene& scene, FlowBoard& board )
 {
-	AttachBurst& burst = AcquireAttachBurst();
+	AttachBurst& burst = AcquireAttachBurst( scene );
 
 	UniformSamplerGen dirSampler;
 	dirSampler.AddRange( vec2f( -1.0f, -1.0f ), vec2f( 1.0f, 1.0f ) );
@@ -135,7 +135,7 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 	speedSampler.AddRange( AttachBurstSpeedMin, AttachBurstSpeedMax );
 
 	const vec3f spawnOrigin = vec3f( origin.x, origin.y, AttachBurstHeight );
-	const mat4x4f billboardOrientation = ComputeBillboardOrientation( vec3f( mainCamera->GetOrigin().xyz ), spawnOrigin );
+	const mat4x4f billboardOrientation = ComputeBillboardOrientation( vec3f( scene.mainCamera->GetOrigin().xyz ), spawnOrigin );
 
 	for ( int32_t i = 0; i < AttachBurstCount; ++i )
 	{
@@ -143,7 +143,7 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 
 		vec2f dir = dirSampler.Sample2D();
 		const float len = dir.Length();
-		dir = ( len > Epsilon ) ? ( dir * ( 1.0f / len ) ) : vec2f( 1.0f, 0.0f );
+		dir = ( len > SnakeSceneEpsilon ) ? ( dir * ( 1.0f / len ) ) : vec2f( 1.0f, 0.0f );
 
 		const float speed = speedSampler.Sample();
 
@@ -153,16 +153,16 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 		particle.entity->SetOrigin( spawnOrigin );
 		particle.entity->SetOrientation( billboardOrientation );
 		particle.entity->alpha = 1.0f;
-		commitList.push_back( particle.entity ); // Flag + alpha change -- needs a full recommit, not just a matrix update
+		scene.commitList.push_back( particle.entity ); // Flag + alpha change -- needs a full recommit, not just a matrix update
 	}
 
 	burst.timer = 0.0f;
 
-	ApplyAttachBurstPress( origin );
+	ApplyAttachBurstPress( origin, board );
 }
 
 
-void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
+void EffectsManager::ApplyAttachBurstPress( const vec2f& origin, FlowBoard& board )
 {
 	const float worldRadius = static_cast<float>( AttachBurstPressGridRadius ) * FlowBoard::CubeFieldSpacing;
 
@@ -189,9 +189,9 @@ void FlowScene::ApplyAttachBurstPress( const vec2f& origin )
 }
 
 
-void FlowScene::UpdateAttachBurst( const float dt )
+void EffectsManager::UpdateAttachBurst( const float dt, Scene& scene )
 {
-	const vec3f cameraPos = vec3f( mainCamera->GetOrigin().xyz );
+	const vec3f cameraPos = vec3f( scene.mainCamera->GetOrigin().xyz );
 
 	for ( AttachBurst& burst : m_attachBursts )
 	{
@@ -221,7 +221,7 @@ void FlowScene::UpdateAttachBurst( const float dt )
 			{
 				Entity* ent = burst.particles[ i ].entity;
 				ent->SetFlag( ENT_FLAG_NO_DRAW );
-				commitList.push_back( ent );
+				scene.commitList.push_back( ent );
 			}
 		}
 	}
@@ -358,11 +358,11 @@ void FlowScene::Init()
 		const float halfExtent = 0.5f * static_cast<float>( SnakeSceneGridWidth ) * TileSize;
 		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
 
-		m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
-		m_minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
-		m_minimapCamera.Pan( cameraYaw );
-		m_minimapCamera.Tilt( 0.5f * PI );
-		m_minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
+		miniMap.m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
+		miniMap.m_minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
+		miniMap.m_minimapCamera.Pan( cameraYaw );
+		miniMap.m_minimapCamera.Tilt( 0.5f * PI );
+		miniMap.m_minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
 	}
 
 	Model unitFloor;
@@ -487,7 +487,7 @@ void FlowScene::Init()
 	}
 
 	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
-	SpawnAttachBurst( unitQuadHdl );
+	effectsManager.SpawnAttachBurst( unitQuadHdl );
 
 	// Camera minimap indicator
 	{
@@ -502,7 +502,7 @@ void FlowScene::Init()
 			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( bar );
 			commitList.push_back( bar );
-			m_viewportIndicatorBars[ i ] = bar;
+			miniMap.m_viewportIndicatorBars[ i ] = bar;
 		}
 	}
 
@@ -671,7 +671,7 @@ void FlowScene::ConnectNeighboringSnakes()
 
 			--m_chainCount; // Snakes are now merged
 
-			TriggerAttachBurst( snake.GetOrigin().xy );
+			effectsManager.TriggerAttachBurst( snake.GetOrigin().xy, *this, board );
 		}
 	}
 }
@@ -708,7 +708,7 @@ void FlowScene::ApplyHuntingForces()
 
 		const vec2f toTarget = target->GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toTarget.Length();
-		if ( dist < Epsilon ) {
+		if ( dist < SnakeSceneEpsilon ) {
 			continue;
 		}
 
@@ -737,7 +737,7 @@ void FlowScene::ApplySpringForces()
 
 		const vec2f toLeader = leader.GetOrigin().xy - snake.GetOrigin().xy;
 		const float dist = toLeader.Length();
-		const vec2f dir = ( dist > Epsilon ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+		const vec2f dir = ( dist > SnakeSceneEpsilon ) ? ( toLeader * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		const float stretch = dist - restLength;
 		const float stretchRate = Dot( leader.particle->GetVelocity() - snake.particle->GetVelocity(), dir );
@@ -798,7 +798,7 @@ void FlowScene::ApplyCollisionForces()
 				return;
 			}
 
-			const vec2f dir = ( dist > Epsilon ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+			const vec2f dir = ( dist > SnakeSceneEpsilon ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 			const float overlap = collisionDistance - dist;
 			const float closingRate = -Dot( candidate->particle->GetVelocity() - currentSnake.particle->GetVelocity(), dir );
@@ -889,7 +889,7 @@ void FlowScene::ExplodeSnake()
 		const vec2f spawnPoint = spawnPointSampler.Sample2D();
 		const vec2f toSpawnPoint = spawnPoint - snake.GetOrigin().xy;
 		const float dist = toSpawnPoint.Length();
-		const vec2f dir = ( dist > Epsilon ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
+		const vec2f dir = ( dist > SnakeSceneEpsilon ) ? ( toSpawnPoint * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
 		snake.particle->Kick( dir * ExplosionSpeed );
 	}
@@ -962,21 +962,21 @@ void FlowScene::UpdateMinimap()
 	const float footprintScale = halfFieldExtent / CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT - 1 ];
 	const float half = CameraZoomHeights[ m_cameraZoomLevel ] * footprintScale;
 
-	const float thickness = ViewportIndicatorThickness;
+	const float thickness = Minimap::ViewportIndicatorThickness;
 	const float barLength = ( 2.0f * half ) + thickness;
 	const float z = 0.05f; // Lifted avobe floor
 
-	m_viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	m_viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
+	miniMap.m_viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	miniMap.m_viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
 
-	m_viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	m_viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
+	miniMap.m_viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	miniMap.m_viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
 
-	m_viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	m_viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
+	miniMap.m_viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	miniMap.m_viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
 
-	m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
+	miniMap.m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	miniMap.m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
 }
 
 
@@ -1058,7 +1058,7 @@ void FlowScene::Update()
 
 	board.ApplyCubePressForces( dt, m_snakePool, SnakeSegmentCount );
 	UpdateCubeField();
-	UpdateAttachBurst( dt );
+	effectsManager.UpdateAttachBurst( dt, *this );
 
 	switch ( m_gameState )
 	{

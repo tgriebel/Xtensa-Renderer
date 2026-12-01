@@ -16,9 +16,9 @@
 #include <vector>
 #include <cmath>
 
-
-static constexpr int32_t SnakeSceneGridWidth = 200;
-static constexpr int32_t SnakeSceneGridHeight = 200;
+static constexpr float		SnakeSceneEpsilon		= 0.0001f;
+static constexpr int32_t	SnakeSceneGridWidth		= 200;
+static constexpr int32_t	SnakeSceneGridHeight	= 200;
 
 inline mat4x4f ComputeBillboardOrientation( const vec3f& cameraPos, const vec3f& entityPos )
 {
@@ -219,12 +219,12 @@ public:
 
 	struct OscillatingCube
 	{
-		Entity*		entity = nullptr;
-		Particle*	particle = nullptr;
-		float		phase = 0.0f;
-		float		pressDepth = 0.0f;
-		float		pressVelocity = 0.0f;
-		float		pressAccel = 0.0f;
+		Entity*		entity			= nullptr;
+		Particle*	particle		= nullptr;
+		float		phase			= 0.0f;
+		float		pressDepth		= 0.0f;
+		float		pressVelocity	= 0.0f;
+		float		pressAccel		= 0.0f;
 	};
 	OscillatingCube					m_cubeField[ CubeFieldCount ];
 
@@ -244,6 +244,56 @@ public:
 	{
 		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
 	}
+};
+
+
+class Minimap
+{
+public:
+	static constexpr float			ViewportIndicatorThickness = 1.5f;
+	Camera							m_minimapCamera;
+
+	Entity* m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
+};
+
+// For gameplay effects
+class EffectsManager
+{
+public:
+	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
+	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts
+	static constexpr float			AttachBurstSpeedMin			= 25.0f;	// Randomized per particle
+	static constexpr float			AttachBurstSpeedMax			= 50.0f;	// Randomized per particle
+	static constexpr float			AttachBurstDrag				= 5.0f;
+	static constexpr float			AttachBurstHeight			= 1.0f;
+	static constexpr float			AttachBurstDuration			= 0.7f;		// Seconds visible after triggering
+	static constexpr float			AttachBurstFadeStartLife	= 0.1f;		// Age at which alpha starts fading toward 0
+
+	static const int32_t			AttachBurstPressGridRadius	= 4;
+	static constexpr float			AttachBurstPressKick		= 8000.0f;	// Instant downward velocity kick at the burst's center, falling off toward the edge
+
+	void	ApplyAttachBurstPress( const vec2f& origin, FlowBoard& board );
+
+	struct AttachBurstParticle
+	{
+		Entity* entity = nullptr;
+		Particle* particle = nullptr;
+	};
+
+	struct AttachBurst
+	{
+		ParticleSystem		particleSystem{ AttachBurstCount };
+		AttachBurstParticle	particles[ AttachBurstCount ];
+		float				timer = AttachBurstDuration;
+	};
+	std::vector<AttachBurst>		m_attachBursts;
+	hdl_t							m_attachBurstQuadModelHdl;
+
+	AttachBurst& AcquireAttachBurst( Scene& scene );
+
+	void	SpawnAttachBurst( const hdl_t quadModelHdl );
+	void	TriggerAttachBurst( const vec2f& origin, Scene& scene, FlowBoard& board );
+	void	UpdateAttachBurst( const float dt, Scene& scene );
 };
 
 
@@ -294,47 +344,9 @@ private:
 	static constexpr float			CameraZoomHeights[ CAMERA_ZOOM_LEVEL_COUNT ] = { 10.0f, 20.0f, 80.0f, 140.0f };
 	CameraZoomLevel_t				m_cameraZoomLevel	= CAMERA_ZOOM_MEDIUM;
 
-	// Minimap
-	static constexpr float			ViewportIndicatorThickness = 1.5f;
-	Camera							m_minimapCamera;
-	Entity*							m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
-
 	FlowBoard						board;
-
-	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
-	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts
-	static constexpr float			AttachBurstSpeedMin			= 25.0f;	// Randomized per particle
-	static constexpr float			AttachBurstSpeedMax			= 50.0f;	// Randomized per particle
-	static constexpr float			AttachBurstDrag				= 5.0f;
-	static constexpr float			AttachBurstHeight			= 1.0f;
-	static constexpr float			AttachBurstDuration			= 0.7f;		// Seconds visible after triggering
-	static constexpr float			AttachBurstFadeStartLife	= 0.1f;		// Age at which alpha starts fading toward 0
-
-	static const int32_t			AttachBurstPressGridRadius	= 4;
-	static constexpr float			AttachBurstPressKick		= 8000.0f;	// Instant downward velocity kick at the burst's center, falling off toward the edge
-
-	void	ApplyAttachBurstPress( const vec2f& origin );
-
-	struct AttachBurstParticle
-	{
-		Entity*		entity		= nullptr;
-		Particle*	particle	= nullptr;
-	};
-
-	struct AttachBurst
-	{
-		ParticleSystem			particleSystem{ AttachBurstCount };
-		AttachBurstParticle		particles[ AttachBurstCount ];
-		float					timer = AttachBurstDuration;
-	};
-	std::vector<AttachBurst>		m_attachBursts;
-	hdl_t							m_attachBurstQuadModelHdl;
-
-	AttachBurst&	AcquireAttachBurst();
-
-	void	SpawnAttachBurst( const hdl_t quadModelHdl );
-	void	TriggerAttachBurst( const vec2f& origin );
-	void	UpdateAttachBurst( const float dt );
+	EffectsManager					effectsManager;
+	Minimap							miniMap;
 
 	// Implicit-euler isn't stable at large steps, this is used to take sub-frame delta steps
 	inline float GetPhysicsStepDeltaTime( const float dt ) const
@@ -376,5 +388,5 @@ public:
 	void Init() override;
 	void Update() override;
 
-	const Camera* MinimapCamera() const override { return &m_minimapCamera; }
+	const Camera* MinimapCamera() const override { return &miniMap.m_minimapCamera; }
 };
