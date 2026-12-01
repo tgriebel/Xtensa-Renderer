@@ -43,6 +43,14 @@ public:
 	float					frameTimer		= 0.0f;
 	size_t					frameIndex		= 0;
 
+	// Feature flag -- when set, size interpolates from scaleMinSize up to scaleMaxSize over
+	// scaleDuration seconds, then hard-resets back to scaleMinSize (sawtooth, not ping-pong).
+	bool					scaleOverTime	= false;
+	float					scaleMinSize	= 1.0f;
+	float					scaleMaxSize	= 1.0f;
+	float					scaleDuration	= 1.0f; // Seconds to go from scaleMinSize to scaleMaxSize
+	float					scaleTimer		= 0.0f;
+
 	// Returns true if the frame (and so materialHdl) actually advanced -- callers use this to tell
 	// whether a full recommit is needed or a cheap matrix-only update still suffices.
 	bool TickAnimations( const float dt )
@@ -63,6 +71,26 @@ public:
 		}
 
 		return ( frameIndex != startIndex );
+	}
+
+	// Size-only -- just the entity's scale (part of the model matrix), so the cheap per-frame instance
+	// update already covers it. No commit-list push needed, unlike TickAnimations().
+	void TickScale( const float dt )
+	{
+		if( !scaleOverTime )
+		{
+			return;
+		}
+
+		scaleTimer += dt;
+		if( scaleTimer >= scaleDuration )
+		{
+			scaleTimer = 0.0f; // Hard reset back to scaleMinSize once scaleMaxSize is hit
+		}
+
+		const float t = ( scaleDuration > 0.0f ) ? ( scaleTimer / scaleDuration ) : 0.0f;
+		const float size = Lerp( scaleMinSize, scaleMaxSize, t );
+		SetScale( vec3f( size ) );
 	}
 };
 
@@ -128,6 +156,7 @@ public:
 			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
 			const bool frameChanged = pingEffect->TickAnimations( dt );
+			pingEffect->TickScale( dt );
 
 			if ( wasHidden || frameChanged ) {
 				scene.commitList.push_back( pingEffect ); // Became visible and/or its material just changed
@@ -203,7 +232,7 @@ private:
 	// Cube field
 	static constexpr float			CubeFieldCubeSize		= 5.0f;
 	static constexpr float			CubeFieldSpacing		= CubeFieldCubeSize;
-	static constexpr float			CubeFieldOscAmplitude	= 1.0f;
+	static constexpr float			CubeFieldOscAmplitude	= 0.1f;
 	static constexpr float			CubeFieldOscFrequency	= 1.5f;
 	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;
 

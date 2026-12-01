@@ -235,6 +235,65 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			++index;
 		}
 	}
+
+	BuildCubeFieldGrid();
+}
+
+
+void FlowScene::BuildCubeFieldGrid()
+{
+	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
+	const vec2f gridOrigin = vec2f( -halfW, -halfH );
+
+	m_cubeFieldGrid.Build( CubeFieldCount, CubeFieldSpacing, CubeFieldCountX, CubeFieldCountY, gridOrigin,
+		[ this ]( const int32_t i, vec2f& outPoint, OscillatingCube*& outItem )
+		{
+			outPoint = m_cubeField[ i ].entity->GetOrigin().xy;
+			outItem = &m_cubeField[ i ];
+		} );
+}
+
+
+void FlowScene::ApplyCubePressForces( const float dt )
+{
+	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
+	{
+		const vec2f snakePos = m_snakePool[ i ].GetOrigin().xy;
+
+		int32_t cx, cy;
+		m_cubeFieldGrid.CellCoords( snakePos, cx, cy );
+
+		auto visit = [ & ]( OscillatingCube* cube, const vec2f& cubePos )
+		{
+			const vec2f delta = cubePos - snakePos;
+			const float distSq = ( delta.x * delta.x ) + ( delta.y * delta.y );
+			if ( distSq >= ( CubeFieldPressRadius * CubeFieldPressRadius ) ) {
+				return;
+			}
+			cube->pressAccel += CubeFieldPressForce; // pressDepth is a positive downward offset -- see UpdateCubeField()
+		};
+
+		for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny ) {
+			for ( int32_t nx = cx - 1; nx <= cx + 1; ++nx ) {
+				m_cubeFieldGrid.ForEachInCell( nx, ny, visit );
+			}
+		}
+	}
+
+	for ( int32_t i = 0; i < CubeFieldCount; ++i )
+	{
+		OscillatingCube& cube = m_cubeField[ i ];
+
+		cube.pressAccel += -CubeFieldPressStiffness * cube.pressDepth;
+		cube.pressAccel += -CubeFieldPressDrag * cube.pressVelocity;
+
+		cube.pressVelocity += dt * cube.pressAccel;
+		cube.pressDepth += dt * cube.pressVelocity;
+		cube.pressDepth = Clamp( cube.pressDepth, 0.0f, CubeFieldMaxPressDepth );
+
+		cube.pressAccel = 0.0f;
+	}
 }
 
 
@@ -246,7 +305,7 @@ void FlowScene::UpdateCubeField()
 	{
 		OscillatingCube& cube = m_cubeField[ i ];
 		const float topZ = CubeFieldTopZ( t, cube.phase );
-		const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
+		const float centerZ = ( topZ - ( 0.5f * CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
 		const vec2f pos = cube.particle->GetPosition();
 		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
 	}
@@ -488,7 +547,11 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 			MaterialLib().RetrieveHdl( "Ping_circle_05" ),
 		};
 		segPing->materialHdl = segPing->frameMaterials[ 0 ];
-		segPing->SetScale( vec3f( 3.0f ) );
+		segPing->scaleOverTime = true;
+		segPing->scaleMinSize = 2.0f;
+		segPing->scaleMaxSize = 4.0f;
+		segPing->scaleDuration = 1.0f;
+		segPing->SetScale( vec3f( segPing->scaleMinSize ) );
 		segPing->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segPing->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segPing );
@@ -961,6 +1024,7 @@ void FlowScene::Update()
 	m_pingParticleSystem.Integrate( dt );
 	m_cubeParticleSystem.Integrate( dt );
 
+	ApplyCubePressForces( dt );
 	UpdateCubeField();
 	UpdateAttachBurst( dt );
 
