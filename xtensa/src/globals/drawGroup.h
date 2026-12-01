@@ -113,6 +113,15 @@ private:
 
 	std::unordered_map<uint64_t, uint32_t>	hashToRenderIndex;
 
+	static inline void CopyInstanceFields( drawSurfInstance_t& dst, const drawSurfInstance_t& src )
+	{
+		const uint16_t surfId = dst.surfId;
+		const uint16_t id = dst.id;
+		dst = src;
+		dst.surfId = surfId;
+		dst.id = id;
+	}
+
 public:
 
 	DrawGroup() :
@@ -207,20 +216,20 @@ public:
 	}
 
 
-	inline bool UpdateModelMatrix( const hdl_t entityHash, const mat4x4f& modelMatrix )
+	inline bool UpdateInstance( const hdl_t entityHash, const drawSurfInstance_t& instance )
 	{
 		const uint64_t hash = entityHash.Get();
 
 		auto commitIt = hashToCommitIndex.find( hash );
 		if ( commitIt != hashToCommitIndex.end() ) {
-			instances[ commitIt->second ].modelMatrix = modelMatrix;
+			CopyInstanceFields( instances[ commitIt->second ], instance );
 		}
 
 		auto renderIt = hashToRenderIndex.find( hash );
 		if ( renderIt == hashToRenderIndex.end() ) {
 			return false;
 		}
-		sortedInstances[ renderIt->second ].modelMatrix = modelMatrix;
+		CopyInstanceFields( sortedInstances[ renderIt->second ], instance );
 		return true;
 	}
 

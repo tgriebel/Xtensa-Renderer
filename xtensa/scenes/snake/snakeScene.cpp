@@ -172,18 +172,24 @@ void FlowScene::UpdateAttachBurst( const float dt )
 
 		burst.particleSystem.Integrate( dt );
 
+		// Alpha-only -- FlowScene::Update()'s catch-all pass already refreshes every entity's
+		// instance data (including alpha) each frame, so no explicit push needed here.
 		for ( int32_t i = 0; i < AttachBurstCount; ++i )
 		{
 			AttachBurstParticle& particle = burst.particles[ i ];
 			particle.entity->alpha = particle.particle->GetAlpha();
-			commitList.push_back( particle.entity );
 		}
 
 		burst.timer += dt;
 		if ( burst.timer >= AttachBurstDuration )
 		{
-			for ( int32_t i = 0; i < AttachBurstCount; ++i ) {
-				burst.particles[ i ].entity->SetFlag( ENT_FLAG_NO_DRAW );
+			// Flag change -- needs a full recommit so HIDDEN actually reaches its drawSurf_t,
+			// not just the cheap instance-data refresh the catch-all pass does.
+			for ( int32_t i = 0; i < AttachBurstCount; ++i )
+			{
+				Entity* ent = burst.particles[ i ].entity;
+				ent->SetFlag( ENT_FLAG_NO_DRAW );
+				commitList.push_back( ent );
 			}
 		}
 	}
@@ -243,7 +249,6 @@ void FlowScene::UpdateCubeField()
 		const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
 		const vec2f pos = cube.particle->GetPosition();
 		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
-		updateList.push_back( cube.entity );
 	}
 }
 
@@ -877,10 +882,6 @@ void FlowScene::UpdateMinimap()
 
 	m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
 	m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
-
-	for ( int32_t i = 0; i < 4; ++i ) {
-		updateList.push_back( m_viewportIndicatorBars[ i ] );
-	}
 }
 
 
@@ -972,5 +973,9 @@ void FlowScene::Update()
 		case GAME_STATE_EXPLODING:
 			UpdateExploding( dt );
 			break;
+	}
+
+	for ( Entity* ent : entities ) {
+		updateList.push_back( ent );
 	}
 }

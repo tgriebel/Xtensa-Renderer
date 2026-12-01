@@ -71,7 +71,7 @@ void Renderer::Commit( Scene* scene )
 		}
 
 		for ( Entity* ent : scene->updateList ) {
-			UpdateModelMatrix( view, *ent );
+			UpdateInstance( view, *ent );
 		}
 
 		if ( scene->commitList.empty() == false )
@@ -97,21 +97,22 @@ void Renderer::Commit( Scene* scene )
 }
 
 
-void Renderer::UpdateModelMatrix( RenderView& view, const Entity& ent )
+void Renderer::UpdateInstance( RenderView& view, const Entity& ent )
 {
-	const mat4x4f modelMatrix = ent.GetMatrix();
+	drawSurfInstance_t instance = {};
+	instance.modelMatrix = ent.GetMatrix();
+	instance.envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
+	instance.diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+	instance.alpha = ent.alpha;
+
 	for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx ) {
-		view.drawGroup[ passIx ].UpdateModelMatrix( ent.GetHash(), modelMatrix );
+		view.drawGroup[ passIx ].UpdateInstance( ent.GetHash(), instance );
 	}
 }
 
 
 void Renderer::CommitModel( RenderView& view, const Entity& ent )
 {
-	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
-		return;
-	}
-
 	assert( DRAWPASS_COUNT <= Material::MaxMaterialShaders );
 
 	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );

@@ -22,6 +22,10 @@ static inline bool SkipPass( const drawSurf_t& surf, const drawPass_t pass )
 		return true;
 	}
 
+	if ( ( surf.flags & HIDDEN ) != 0 ) {
+		return true;
+	}
+
 	if ( ( surf.flags & SKIP_OPAQUE ) != 0 )
 	{
 		if ( ( pass == DRAWPASS_SHADOW ) ||

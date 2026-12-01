@@ -104,9 +104,8 @@ public:
 		inner->ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->SetOrigin( GetOrigin() );
 
-		scene.updateList.push_back( this );
-		scene.updateList.push_back( inner );
-
+		// Position-only -- FlowScene::Update()'s catch-all pass already puts every entity on
+		// updateList each frame, so nothing needs pushing here unless it needs a full recommit.
 		const bool isTail = ( tail == nullptr );
 
 		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
@@ -117,10 +116,10 @@ public:
 		minimapRect->alpha = 1.0f;
 		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
 
+		// Only the rare tail-handoff actually changes the material (drawSurf_t) -- everything else
+		// here is just position/scale/alpha, which the catch-all update pass already covers.
 		if ( minimapMaterialChanged ) {
 			scene.commitList.push_back( minimapRect );
-		} else {
-			scene.updateList.push_back( minimapRect );
 		}
 
 		if ( isTail )
@@ -132,8 +131,6 @@ public:
 
 			if ( wasHidden || frameChanged ) {
 				scene.commitList.push_back( pingEffect ); // Became visible and/or its material just changed
-			} else {
-				scene.updateList.push_back( pingEffect );
 			}
 		}
 		else
@@ -219,8 +216,22 @@ private:
 		Entity*		entity		= nullptr;
 		Particle*	particle	= nullptr;
 		float		phase		= 0.0f;
+		float		pressDepth		= 0.0f;
+		float		pressVelocity	= 0.0f;
+		float		pressAccel		= 0.0f;	
 	};
 	OscillatingCube					m_cubeField[ CubeFieldCount ];
+
+	SpatialGrid<OscillatingCube*>	m_cubeFieldGrid;
+
+	static constexpr float			CubeFieldPressRadius	= 2.0f;		// How far from a cube's center a snake needs to be to press it down
+	static constexpr float			CubeFieldPressForce		= 400.0f;	// Downward push while a snake is in range
+	static constexpr float			CubeFieldPressStiffness	= 300.0f;	// Spring pulling the cube back up to its natural height
+	static constexpr float			CubeFieldPressDrag		= 12.0f;	// Damping on the press motion
+	static constexpr float			CubeFieldMaxPressDepth	= 2.0f;		// Clamp so cubes can't be pushed through the floor
+
+	void	BuildCubeFieldGrid();
+	void	ApplyCubePressForces( const float dt );
 
 	// Occilate cube to create a bouncing movement
 	static float CubeFieldTopZ( const float t, const float phase )

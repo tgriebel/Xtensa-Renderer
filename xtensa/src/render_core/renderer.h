@@ -122,7 +122,7 @@ private:
 
 	// Draw Frame
 	void								CommitModel( RenderView& view, const Entity& ent );
-	void								UpdateModelMatrix( RenderView& view, const Entity& ent );
+	void								UpdateInstance( RenderView& view, const Entity& ent );
 	void								CommitRayTraceInstances( const Scene* scene );
 	void								WaitForEndFrame();
 	void								SubmitFrame();
