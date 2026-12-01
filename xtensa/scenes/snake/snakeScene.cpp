@@ -42,18 +42,82 @@ void FlowScene::ResetGame()
 }
 
 
-void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees )
+void FlowBoard::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees, Scene& scene )
 {
 	Entity* box = new Entity();
 	box->name = "snake_border";
-	CreateEntityBounds( boxModelHdl, *box );
+	scene.CreateEntityBounds( boxModelHdl, *box );
 	box->materialHdl = MaterialLib().RetrieveHdl( "Border" );
 	box->SetScale( scale );
 	box->SetRotation( rotationDegrees );
 	box->SetOrigin( origin );
 	box->SetFlag( ENT_FLAG_NO_SHADOWS );
-	entities.push_back( box );
-	commitList.push_back( box );
+	scene.entities.push_back( box );
+	scene.commitList.push_back( box );
+}
+
+
+void FlowBoard::SpawnBorder( const hdl_t boxModelHdl, const float tileSize, Scene& scene )
+{
+	constexpr float BorderRampWidth = 3.0f;
+	constexpr float BorderTrimWidth = 500.0f;
+	constexpr float BorderHeight = 3.0f;
+	constexpr float BorderThickness = 0.3f;
+	constexpr float BorderBaseZ = -0.1f;
+
+	// Grid edge where border meets the floor
+	const float innerHalfW = 0.5f * SnakeSceneGridWidth * tileSize;
+	const float innerHalfH = 0.5f * SnakeSceneGridHeight * tileSize;
+	const float outerMargin = BorderRampWidth + BorderTrimWidth;
+
+	const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
+	const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
+
+	const float alongLengthNS = ( SnakeSceneGridWidth * tileSize ) + ( 2.0f * outerMargin );
+	const float alongLengthEW = ( SnakeSceneGridHeight * tileSize ) + ( 2.0f * outerMargin );
+
+	// North Border
+	AddBorderBox( boxModelHdl,
+		vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
+		vec3f( alongLengthNS, slopeLength, BorderThickness ),
+		vec3f( theta, 0.0f, 0.0f ), scene );
+
+	// South Border
+	AddBorderBox( boxModelHdl,
+		vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
+		vec3f( alongLengthNS, slopeLength, BorderThickness ),
+		vec3f( 180.0f - theta, 0.0f, 0.0f ), scene );
+
+	// East Border
+	AddBorderBox( boxModelHdl,
+		vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
+		vec3f( slopeLength, alongLengthEW, BorderThickness ),
+		vec3f( 0.0f, -theta, 0.0f ), scene );
+
+	// West Border
+	AddBorderBox( boxModelHdl,
+		vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
+		vec3f( slopeLength, alongLengthEW, BorderThickness ),
+		vec3f( 0.0f, 180.0f + theta, 0.0f ), scene );
+
+	const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+	const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
+	const float trimZ = BorderHeight - ( 0.5f * BorderThickness );
+
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ), scene ); // North
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, -trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ), scene ); // South
+	AddBorderBox( boxModelHdl, vec3f( trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ), scene ); // East
+	AddBorderBox( boxModelHdl, vec3f( -trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ), scene ); // West
+
+	const float outerOffsetNS = innerHalfH + outerMargin;
+	const float outerOffsetEW = innerHalfW + outerMargin;
+	const float wallHeight = BorderHeight - BorderBaseZ;
+	const float wallZ = 0.5f * ( BorderHeight + BorderBaseZ );
+
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ), scene ); // North
+	AddBorderBox( boxModelHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ), scene ); // South
+	AddBorderBox( boxModelHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ), scene ); // East
+	AddBorderBox( boxModelHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ), scene ); // West
 }
 
 
@@ -228,47 +292,47 @@ void EffectsManager::UpdateAttachBurst( const float dt, Scene& scene )
 }
 
 
-void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
+void FlowBoard::SpawnCubeField( const hdl_t boxModelHdl, Scene& scene, ParticleSystem& cubeParticleSystem )
 {
 	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
 
-	const float halfW = 0.5f * static_cast<float>( FlowBoard::CubeFieldCountX - 1 ) * FlowBoard::CubeFieldSpacing;
-	const float halfH = 0.5f * static_cast<float>( FlowBoard::CubeFieldCountY - 1 ) * FlowBoard::CubeFieldSpacing;
+	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
 
 	int32_t index = 0;
-	for ( int32_t gy = 0; gy < FlowBoard::CubeFieldCountY; ++gy )
+	for ( int32_t gy = 0; gy < CubeFieldCountY; ++gy )
 	{
-		for ( int32_t gx = 0; gx < FlowBoard::CubeFieldCountX; ++gx )
+		for ( int32_t gx = 0; gx < CubeFieldCountX; ++gx )
 		{
-			const float x = ( static_cast<float>( gx ) * FlowBoard::CubeFieldSpacing ) - halfW;
-			const float y = ( static_cast<float>( gy ) * FlowBoard::CubeFieldSpacing ) - halfH;
+			const float x = ( static_cast<float>( gx ) * CubeFieldSpacing ) - halfW;
+			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
 
-			FlowBoard::OscillatingCube& cube = board.m_cubeField[ index ];
-			cube.phase = ( x + y ) * FlowBoard::CubeFieldOscWaveNumber; // Traveling-wave across grid
+			OscillatingCube& cube = m_cubeField[ index ];
+			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave across grid
 
-			const float topZ = FlowBoard::CubeFieldTopZ( 0.0f, cube.phase );
-			const float centerZ = topZ - ( 0.5f * FlowBoard::CubeFieldCubeSize );
+			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
+			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
 
 			Entity* ent = new Entity();
 			ent->name = "cube_field_" + std::to_string( index );
-			CreateEntityBounds( boxModelHdl, *ent );
+			scene.CreateEntityBounds( boxModelHdl, *ent );
 			ent->materialHdl = cubeMaterial;
-			ent->SetScale( vec3f( FlowBoard::CubeFieldCubeSize ) );
+			ent->SetScale( vec3f( CubeFieldCubeSize ) );
 			ent->SetOrigin( vec3f( x, y, centerZ ) );
 			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
-			entities.push_back( ent );
-			commitList.push_back( ent );
+			scene.entities.push_back( ent );
+			scene.commitList.push_back( ent );
 			cube.entity = ent;
 
-			cube.particle = m_cubeParticleSystem.Alloc( ent );
+			cube.particle = cubeParticleSystem.Alloc( ent );
 			cube.particle->Reset( vec2f( x, y ) );
 
 			++index;
 		}
 	}
 
-	board.BuildCubeFieldGrid();
+	BuildCubeFieldGrid();
 }
 
 
@@ -329,15 +393,15 @@ void FlowBoard::ApplyCubePressForces( const float dt, const Snake* snakePool, co
 }
 
 
-void FlowScene::UpdateCubeField()
+void FlowBoard::UpdateCubeField( Scene& scene )
 {
-	const float t = TotalTimeSeconds();
+	const float t = scene.TotalTimeSeconds();
 
-	for ( int32_t i = 0; i < FlowBoard::CubeFieldCount; ++i )
+	for ( int32_t i = 0; i < CubeFieldCount; ++i )
 	{
-		FlowBoard::OscillatingCube& cube = board.m_cubeField[ i ];
-		const float topZ = FlowBoard::CubeFieldTopZ( t, cube.phase );
-		const float centerZ = ( topZ - ( 0.5f * FlowBoard::CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
+		OscillatingCube& cube = m_cubeField[ i ];
+		const float topZ = CubeFieldTopZ( t, cube.phase );
+		const float centerZ = ( topZ - ( 0.5f * CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
 		const vec2f pos = cube.particle->GetPosition();
 		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
 	}
@@ -421,70 +485,8 @@ void FlowScene::Init()
 		//entities.push_back( cubeFieldGlass );
 	}
 
-	SpawnCubeField( unitBoxHdl );
-
-	// Border
-	{
-		constexpr float BorderRampWidth = 3.0f;
-		constexpr float BorderTrimWidth = 500.0f;
-		constexpr float BorderHeight = 3.0f;
-		constexpr float BorderThickness = 0.3f;
-		constexpr float BorderBaseZ = -0.1f;
-
-		// Grid edge where border meets the floor
-		const float innerHalfW = 0.5f * SnakeSceneGridWidth * TileSize;
-		const float innerHalfH = 0.5f * SnakeSceneGridHeight * TileSize;
-		const float outerMargin = BorderRampWidth + BorderTrimWidth;
-
-		const float theta = Degrees( std::atan2( BorderHeight, BorderRampWidth ) );
-		const float slopeLength = std::sqrt( ( BorderRampWidth * BorderRampWidth ) + ( BorderHeight * BorderHeight ) );
-
-		const float alongLengthNS = ( SnakeSceneGridWidth * TileSize ) + ( 2.0f * outerMargin );
-		const float alongLengthEW = ( SnakeSceneGridHeight * TileSize ) + ( 2.0f * outerMargin );
-		
-		// North Border
-		AddBorderBox( unitBoxHdl,
-			vec3f( 0.0f, innerHalfH + ( 0.5f * BorderRampWidth ), 0.5f * BorderHeight ),
-			vec3f( alongLengthNS, slopeLength, BorderThickness ),
-			vec3f( theta, 0.0f, 0.0f ) );
-
-		// South Border
-		AddBorderBox( unitBoxHdl,
-			vec3f( 0.0f, -( innerHalfH + ( 0.5f * BorderRampWidth ) ), 0.5f * BorderHeight ),
-			vec3f( alongLengthNS, slopeLength, BorderThickness ),
-			vec3f( 180.0f - theta, 0.0f, 0.0f ) );
-
-		// East Border
-		AddBorderBox( unitBoxHdl,
-			vec3f( innerHalfW + ( 0.5f * BorderRampWidth ), 0.0f, 0.5f * BorderHeight ),
-			vec3f( slopeLength, alongLengthEW, BorderThickness ),
-			vec3f( 0.0f, -theta, 0.0f ) );
-
-		// West Border
-		AddBorderBox( unitBoxHdl,
-			vec3f( -( innerHalfW + ( 0.5f * BorderRampWidth ) ), 0.0f, 0.5f * BorderHeight ),
-			vec3f( slopeLength, alongLengthEW, BorderThickness ),
-			vec3f( 0.0f, 180.0f + theta, 0.0f ) );
-
-		const float trimOffsetNS = innerHalfH + BorderRampWidth + ( 0.5f * BorderTrimWidth );
-		const float trimOffsetEW = innerHalfW + BorderRampWidth + ( 0.5f * BorderTrimWidth );
-		const float trimZ = BorderHeight - ( 0.5f * BorderThickness );
-
-		AddBorderBox( unitBoxHdl, vec3f( 0.0f, trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // North
-		AddBorderBox( unitBoxHdl, vec3f( 0.0f, -trimOffsetNS, trimZ ), vec3f( alongLengthNS, BorderTrimWidth, BorderThickness ), vec3f( 0.0f ) ); // South
-		AddBorderBox( unitBoxHdl, vec3f( trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // East
-		AddBorderBox( unitBoxHdl, vec3f( -trimOffsetEW, 0.0f, trimZ ), vec3f( BorderTrimWidth, alongLengthEW, BorderThickness ), vec3f( 0.0f ) ); // West
-
-		const float outerOffsetNS = innerHalfH + outerMargin;
-		const float outerOffsetEW = innerHalfW + outerMargin;
-		const float wallHeight = BorderHeight - BorderBaseZ;
-		const float wallZ = 0.5f * ( BorderHeight + BorderBaseZ );
-
-		AddBorderBox( unitBoxHdl, vec3f( 0.0f, outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // North
-		AddBorderBox( unitBoxHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // South
-		AddBorderBox( unitBoxHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // East
-		AddBorderBox( unitBoxHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // West
-	}
+	board.SpawnCubeField( unitBoxHdl, *this, m_cubeParticleSystem );
+	board.SpawnBorder( unitBoxHdl, TileSize, *this );
 
 	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
 	effectsManager.SpawnAttachBurst( unitQuadHdl );
@@ -1057,7 +1059,7 @@ void FlowScene::Update()
 	m_cubeParticleSystem.Integrate( dt );
 
 	board.ApplyCubePressForces( dt, m_snakePool, SnakeSegmentCount );
-	UpdateCubeField();
+	board.UpdateCubeField( *this );
 	effectsManager.UpdateAttachBurst( dt, *this );
 
 	switch ( m_gameState )

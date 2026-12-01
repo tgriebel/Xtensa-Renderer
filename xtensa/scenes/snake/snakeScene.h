@@ -238,12 +238,18 @@ public:
 
 	void	BuildCubeFieldGrid();
 	void	ApplyCubePressForces( const float dt, const Snake* snakePool, const int32_t snakeCount );
+	void	SpawnCubeField( const hdl_t boxModelHdl, Scene& scene, ParticleSystem& cubeParticleSystem );
+	void	UpdateCubeField( Scene& scene );
 
 	// Occilate cube to create a bouncing movement
 	static float CubeFieldTopZ( const float t, const float phase )
 	{
 		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
 	}
+
+	// Border
+	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees, Scene& scene );
+	void	SpawnBorder( const hdl_t boxModelHdl, const float tileSize, Scene& scene );
 };
 
 
@@ -361,9 +367,6 @@ private:
 
 	void	ResetGame();
 	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl );
-	void	AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees );
-	void	SpawnCubeField( const hdl_t boxModelHdl );
-	void	UpdateCubeField();
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
 	void	UpdateMinimap();
