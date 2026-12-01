@@ -10,6 +10,16 @@
       "type": "2D",
       "isLinear": true
     },
+    {
+      "name": "textures/imperfection_0001_1k_CY8hH5/imperfection_0001_normal_opengl_1k.png",
+      "type": "2D",
+      "isLinear": true
+    },
+    {
+      "name": "textures/imperfection_0001_1k_CY8hH5/imperfection_0001_roughness_1k.jpg",
+      "type": "2D",
+      "isLinear": true
+    },
     { "name": "textures/kenney_asset_particles/circle_01.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_02.png", "type": "2D" },
     { "name": "textures/kenney_asset_particles/circle_03.png", "type": "2D" },
@@ -160,6 +170,10 @@
           "shader": "Glass",
           "perms": [ "" ]
         }
+      },
+      "textures": {
+        "GGX_NORMAL_MAP_SLOT": "textures/imperfection_0001_1k_CY8hH5/imperfection_0001_normal_opengl_1k.png",
+        "GGX_ROUGHNESS_MAP_SLOT": "textures/imperfection_0001_1k_CY8hH5/imperfection_0001_roughness_1k.jpg"
       }
     },
     {

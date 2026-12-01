@@ -160,7 +160,6 @@ private:
 	vec2f							m_keyboardMovementDelta	= vec2f( 0.0f, 0.0f );
 	float							m_explodingTimer	= 0.0f;
 	Snake*							playerSnake			= nullptr;
-	Sprite*							particleEntity		= nullptr;
 	int32_t							m_chainCount		= SnakeSegmentCount;
 
 	// Camera

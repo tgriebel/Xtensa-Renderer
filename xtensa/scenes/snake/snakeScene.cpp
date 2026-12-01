@@ -287,8 +287,8 @@ void FlowScene::Init()
 	CreateBoxSurface( unitBox, "Border", vec3f( 0.0f, 0.0f, 0.0f ), 1.0f );
 	const hdl_t unitBoxHdl = ModelLib().Add( "snakeUnitBorderBox", unitBox );
 
-	// Shared 1x1 quad (circle VFX) -- used by the particle test sprite below and
-	// by the ping effect that appears above each snake's exposed tail segment.
+	// Shared 1x1 quad (circle VFX) -- used by the ping effect that appears above
+	// each snake's exposed tail segment, and by the attach-burst explosion.
 	Model unitQuad;
 	{
 		vec2f quadOrigin( 0.0f, 0.0f );
@@ -394,27 +394,6 @@ void FlowScene::Init()
 		AddBorderBox( unitBoxHdl, vec3f( 0.0f, -outerOffsetNS, wallZ ), vec3f( alongLengthNS, BorderThickness, wallHeight ), vec3f( 0.0f ) ); // South
 		AddBorderBox( unitBoxHdl, vec3f( outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // East
 		AddBorderBox( unitBoxHdl, vec3f( -outerOffsetEW, 0.0f, wallZ ), vec3f( BorderThickness, alongLengthEW, wallHeight ), vec3f( 0.0f ) ); // West
-	}
-
-	// Particle test entity — 1-unit quad at the stage center, cycling through the
-	// circle_ VFX frames from the Kenney particle pack.
-	{
-		particleEntity = new Sprite();
-		particleEntity->particle = m_snakeParticleSystem.Alloc( particleEntity );
-		particleEntity->name = "snake_particle_test";
-		CreateEntityBounds( unitQuadHdl, *particleEntity );
-		particleEntity->frameMaterials =
-		{
-			MaterialLib().RetrieveHdl( "Particle_circle_01" ),
-			MaterialLib().RetrieveHdl( "Particle_circle_02" ),
-			MaterialLib().RetrieveHdl( "Particle_circle_03" ),
-			MaterialLib().RetrieveHdl( "Particle_circle_04" ),
-			MaterialLib().RetrieveHdl( "Particle_circle_05" ),
-		};
-		particleEntity->materialHdl = particleEntity->frameMaterials[ 0 ];
-		particleEntity->SetOrigin( vec3f( 2.0f, 0.0f, 1.0f ) );
-		particleEntity->SetFlag( ENT_FLAG_NO_SHADOWS );
-		entities.push_back( particleEntity );
 	}
 
 	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
@@ -536,24 +515,16 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 
 void FlowScene::FindClosestSnakes()
 {
-	// No grid build here -- this runs right after the last substep's
-	// ApplyCollisionForces, so m_snakeGrid is already built from (nearly)
-	// current positions. Rebuilding a second grid just for this query would be
-	// redundant: same points, same cell layout, built moments apart.
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
 	{
 		Snake& searcher = m_snakePool[ i ];
 
 		if ( ( searcher.controlMode != SNAKE_CONTROL_MODE_HUNT ) || ( searcher.lead != nullptr ) )
 		{
-			searcher.closestSnake = nullptr; // Already attached to someone's tail — no longer hunting
+			searcher.closestSnake = nullptr; // Already attached
 			continue;
 		}
 
-		// The one candidate that must never be picked is the searcher's own exposed
-		// tail (itself, if it has no followers yet) -- every other candidate belongs
-		// to a different chain, so there's nothing else to exclude beyond requiring
-		// an exposed tail end (next == nullptr).
 		Snake* ownTail = &searcher;
 		while ( ownTail->tail != nullptr ) {
 			ownTail = ownTail->tail;
@@ -598,7 +569,7 @@ void FlowScene::ConnectNeighboringSnakes()
 				node->chainId = target->chainId;
 			}
 
-			--m_chainCount; // snake's chain and target's chain just merged into one
+			--m_chainCount; // Snakes are now merged
 
 			TriggerAttachBurst( snake.GetOrigin().xy );
 		}
@@ -935,8 +906,6 @@ void FlowScene::UpdatePlaying( const float dt )
 		ApplyGridBounds();
 	}
 
-	particleEntity->Tick( dt );
-
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
 		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
 	}
@@ -965,8 +934,6 @@ void FlowScene::UpdateExploding( const float dt )
 
 		ApplyGridBounds();
 	}
-
-	particleEntity->Tick( dt );
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
 		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
