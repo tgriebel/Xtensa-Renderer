@@ -109,7 +109,9 @@ private:
 	std::vector<drawSurfInstance_t>	instances;
 	std::vector<drawSurfInstance_t>	sortedInstances;
 
-	std::unordered_map<uint64_t, uint32_t>	entityHashToInstanceIx;
+	std::unordered_map<uint64_t, uint32_t>	hashToCommitIndex;
+
+	std::unordered_map<uint64_t, uint32_t>	hashToRenderIndex;
 
 public:
 
@@ -135,7 +137,8 @@ public:
 	{
 		committedModelCount = 0;
 		mergedModelCount = 0;
-		entityHashToInstanceIx.clear();
+		hashToCommitIndex.clear();
+		hashToRenderIndex.clear();
 	}
 
 	inline uint32_t	InstanceCount() const
@@ -184,20 +187,41 @@ public:
 
 	inline void Add( const drawSurf_t& surf, const drawSurfInstance_t& instance, const hdl_t entityHash )
 	{
-		assert( committedModelCount < MaxSurfaces );
+		const uint64_t hash = entityHash.Get();
+		auto it = hashToCommitIndex.find( hash );
 
-		surfaces[ committedModelCount ] = surf;
-		instances[ committedModelCount ] = instance;
+		uint32_t index;
+		if ( it != hashToCommitIndex.end() )
+		{
+			index = it->second;
+		}
+		else
+		{
+			assert( committedModelCount < MaxSurfaces );
+			index = committedModelCount++;
+			hashToCommitIndex[ hash ] = index;
+		}
 
-		entityHashToInstanceIx[ entityHash.Get() ] = committedModelCount;
-
-		++committedModelCount;
+		surfaces[ index ] = surf;
+		instances[ index ] = instance;
 	}
 
-	inline uint32_t InstanceIxForEntity( const hdl_t entityHash ) const
+
+	inline bool UpdateModelMatrix( const hdl_t entityHash, const mat4x4f& modelMatrix )
 	{
-		auto it = entityHashToInstanceIx.find( entityHash.Get() );
-		return ( it != entityHashToInstanceIx.end() ) ? it->second : ~0u;
+		const uint64_t hash = entityHash.Get();
+
+		auto commitIt = hashToCommitIndex.find( hash );
+		if ( commitIt != hashToCommitIndex.end() ) {
+			instances[ commitIt->second ].modelMatrix = modelMatrix;
+		}
+
+		auto renderIt = hashToRenderIndex.find( hash );
+		if ( renderIt == hashToRenderIndex.end() ) {
+			return false;
+		}
+		sortedInstances[ renderIt->second ].modelMatrix = modelMatrix;
+		return true;
 	}
 
 	void AssignGeometryResources( const GeometryContext* context );

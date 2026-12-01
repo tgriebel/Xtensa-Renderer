@@ -29,6 +29,11 @@ void DrawGroup::Sort()
 		sortedSurfaces[ dstIndex ] = surfaces[ srcIndex ];
 		sortedInstances[ dstIndex ] = instances[ srcIndex ];
 	}
+
+	hashToRenderIndex.clear();
+	for ( const auto& [ hash, commitIndex ] : hashToCommitIndex ) {
+		hashToRenderIndex[ hash ] = sortIndices[ commitIndex ];
+	}
 }
 
 

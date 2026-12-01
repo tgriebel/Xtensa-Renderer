@@ -43,12 +43,16 @@ public:
 	float					frameTimer		= 0.0f;
 	size_t					frameIndex		= 0;
 
-	void TickAnimations( const float dt )
+	// Returns true if the frame (and so materialHdl) actually advanced -- callers use this to tell
+	// whether a full recommit is needed or a cheap matrix-only update still suffices.
+	bool TickAnimations( const float dt )
 	{
 		if( frameMaterials.empty() )
 		{
-			return;
+			return false;
 		}
+
+		const size_t startIndex = frameIndex;
 
 		frameTimer += dt;
 		while( frameTimer >= frameInterval )
@@ -57,6 +61,8 @@ public:
 			frameIndex = ( frameIndex + 1 ) % frameMaterials.size();
 			materialHdl = frameMaterials[ frameIndex ];
 		}
+
+		return ( frameIndex != startIndex );
 	}
 };
 
@@ -85,7 +91,7 @@ public:
 
 	int32_t				chainId = -1;
 
-	void SyncSubcomponents( const float dt, const Camera& camera )
+	void SyncSubcomponents( const float dt, const Camera& camera, Scene& scene )
 	{
 		static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
 		static const hdl_t minimapTailMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
@@ -98,23 +104,46 @@ public:
 		inner->ClearFlag( ENT_FLAG_NO_DRAW );
 		inner->SetOrigin( GetOrigin() );
 
+		scene.updateList.push_back( this );
+		scene.updateList.push_back( inner );
+
 		const bool isTail = ( tail == nullptr );
 
 		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
 		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
-		minimapRect->materialHdl = isTail ? minimapTailMaterial : minimapRectMaterial;
-		minimapRect->alpha = 1.0f; // Minimap uses unlit Basic shaders -- always fully opaque regardless of any alpha fade elsewhere
+		const hdl_t newMinimapMaterial = isTail ? minimapTailMaterial : minimapRectMaterial;
+		const bool minimapMaterialChanged = ( minimapRect->materialHdl != newMinimapMaterial );
+		minimapRect->materialHdl = newMinimapMaterial;
+		minimapRect->alpha = 1.0f;
 		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
+
+		if ( minimapMaterialChanged ) {
+			scene.commitList.push_back( minimapRect );
+		} else {
+			scene.updateList.push_back( minimapRect );
+		}
 
 		if ( isTail )
 		{
+			const bool wasHidden = pingEffect->HasFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
-			pingEffect->TickAnimations( dt );
+			const bool frameChanged = pingEffect->TickAnimations( dt );
+
+			if ( wasHidden || frameChanged ) {
+				scene.commitList.push_back( pingEffect ); // Became visible and/or its material just changed
+			} else {
+				scene.updateList.push_back( pingEffect );
+			}
 		}
 		else
 		{
+			const bool wasVisible = ( pingEffect->HasFlag( ENT_FLAG_NO_DRAW ) == false );
 			pingEffect->SetFlag( ENT_FLAG_NO_DRAW );
+
+			if ( wasVisible ) {
+				scene.commitList.push_back( pingEffect ); // Just stopped being the tail -- needs to disappear
+			}
 		}
 	}
 };

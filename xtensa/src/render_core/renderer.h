@@ -51,7 +51,7 @@ public:
 
 	void								Init( const renderConfig_t& cfg );
 	void								Shutdown();
-	void								Commit( const Scene* scene );
+	void								Commit( Scene* scene );
 	void								Render();
 
 	void								InitGPU();
@@ -122,6 +122,7 @@ private:
 
 	// Draw Frame
 	void								CommitModel( RenderView& view, const Entity& ent );
+	void								UpdateModelMatrix( RenderView& view, const Entity& ent );
 	void								CommitRayTraceInstances( const Scene* scene );
 	void								WaitForEndFrame();
 	void								SubmitFrame();

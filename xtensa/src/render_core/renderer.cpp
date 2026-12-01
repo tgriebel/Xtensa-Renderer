@@ -57,39 +57,52 @@ static ImGui_ImplVulkanH_Window imguiMainWindowData;
 #endif
 
 
-void Renderer::Commit( const Scene* scene )
+void Renderer::Commit( Scene* scene )
 {
-	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 	for ( uint32_t viewIx = 0; viewIx < MaxViews; ++viewIx )
 	{
 		RenderView& view = views[ viewIx ];
 		if( view.IsCommitted() == false ) {
 			continue;
 		}
-		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
-		{
-			view.drawGroup[ passIx ].Reset();
+
+		for ( Entity* ent : scene->commitList ) {
+			CommitModel( view, *ent );
 		}
 
-		for ( uint32_t entIx = 0; entIx < entCount; ++entIx ) {
-			CommitModel( view, *scene->entities[ entIx ] );
+		for ( Entity* ent : scene->updateList ) {
+			UpdateModelMatrix( view, *ent );
 		}
 
-		uint32_t drawGroupOffset = 0;
-		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+		if ( scene->commitList.empty() == false )
 		{
-			view.drawGroup[ passIx ].Sort();
-			view.drawGroup[ passIx ].Merge();
-			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
+			uint32_t drawGroupOffset = 0;
+			for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+			{
+				view.drawGroup[ passIx ].Sort();
+				view.drawGroup[ passIx ].Merge();
+				view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
-			view.drawGroupOffset[ passIx ] = drawGroupOffset;
-			drawGroupOffset += view.drawGroup[ passIx ].InstanceCount();
+				view.drawGroupOffset[ passIx ] = drawGroupOffset;
+				drawGroupOffset += view.drawGroup[ passIx ].InstanceCount();
+			}
 		}
 	}
 
 	CommitRayTraceInstances( scene );
 
 	CommitViews( scene );
+
+	scene->ClearCommitLists();
+}
+
+
+void Renderer::UpdateModelMatrix( RenderView& view, const Entity& ent )
+{
+	const mat4x4f modelMatrix = ent.GetMatrix();
+	for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx ) {
+		view.drawGroup[ passIx ].UpdateModelMatrix( ent.GetHash(), modelMatrix );
+	}
 }
 
 

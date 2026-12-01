@@ -53,6 +53,7 @@ void FlowScene::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, cons
 	box->SetOrigin( origin );
 	box->SetFlag( ENT_FLAG_NO_SHADOWS );
 	entities.push_back( box );
+	commitList.push_back( box );
 }
 
 
@@ -109,6 +110,7 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 		ent->SetFlag( ENT_FLAG_NO_SHADOWS );
 		ent->SetFlag( ENT_FLAG_NO_DRAW );
 		entities.push_back( ent );
+		commitList.push_back( ent );
 
 		Particle* particle = burst.particleSystem.Alloc( ent );
 		particle->SetLifetime( AttachBurstDuration );
@@ -147,6 +149,7 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 		particle.entity->ClearFlag( ENT_FLAG_NO_DRAW );
 		particle.entity->SetOrigin( vec3f( origin.x, origin.y, AttachBurstHeight ) );
 		particle.entity->alpha = 1.0f;
+		commitList.push_back( particle.entity ); // Flag + alpha change -- needs a full recommit, not just a matrix update
 	}
 
 	burst.timer = 0.0f;
@@ -173,6 +176,7 @@ void FlowScene::UpdateAttachBurst( const float dt )
 		{
 			AttachBurstParticle& particle = burst.particles[ i ];
 			particle.entity->alpha = particle.particle->GetAlpha();
+			commitList.push_back( particle.entity );
 		}
 
 		burst.timer += dt;
@@ -216,6 +220,7 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( ent );
+			commitList.push_back( ent );
 			cube.entity = ent;
 
 			cube.particle = m_cubeParticleSystem.Alloc( ent );
@@ -238,6 +243,7 @@ void FlowScene::UpdateCubeField()
 		const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
 		const vec2f pos = cube.particle->GetPosition();
 		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
+		updateList.push_back( cube.entity );
 	}
 }
 
@@ -305,6 +311,7 @@ void FlowScene::Init()
 		minimapFloor->SetFlag( ENT_FLAG_NO_SHADOWS );
 
 		entities.push_back( minimapFloor );
+		commitList.push_back( minimapFloor );
 
 		//Entity* cubeFieldGlass = new Entity();
 		//cubeFieldGlass->name = "snake_cube_field_glass";
@@ -398,6 +405,7 @@ void FlowScene::Init()
 			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( bar );
+			commitList.push_back( bar );
 			m_viewportIndicatorBars[ i ] = bar;
 		}
 	}
@@ -405,7 +413,7 @@ void FlowScene::Init()
 	ResetGame();
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( 0.0f, *mainCamera );
+		m_snakePool[ i ].SyncSubcomponents( 0.0f, *mainCamera, *this );
 	}
 
 	UpdateMinimap();
@@ -435,6 +443,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		seg.SetFlag( ENT_FLAG_NO_SHADOWS );
 		seg.SetSortOrder( 1 );
 		entities.push_back( &seg );
+		commitList.push_back( &seg );
 
 		Entity* segInner = new Entity();
 		segInner->name = "snake_core_" + std::to_string( i );
@@ -445,6 +454,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segInner->SetFlag( ENT_FLAG_NO_SHADOWS );
 		segInner->SetSortOrder( 2 ); // Higher than the outer Glass shell's sort order -- draws last/on top so it doesn't get occluded by it
 		entities.push_back( segInner );
+		commitList.push_back( segInner );
 		seg.inner = segInner;
 
 		Entity* segMinimapRect = new Entity();
@@ -456,6 +466,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segMinimapRect->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 		segMinimapRect->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segMinimapRect );
+		commitList.push_back( segMinimapRect );
 		seg.minimapRect = segMinimapRect;
 
 		// Ping effect
@@ -476,6 +487,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segPing->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segPing->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segPing );
+		commitList.push_back( segPing );
 		seg.pingEffect = segPing;
 
 		seg.lead = nullptr;
@@ -865,6 +877,10 @@ void FlowScene::UpdateMinimap()
 
 	m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
 	m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
+
+	for ( int32_t i = 0; i < 4; ++i ) {
+		updateList.push_back( m_viewportIndicatorBars[ i ] );
+	}
 }
 
 
@@ -892,7 +908,7 @@ void FlowScene::UpdatePlaying( const float dt )
 	}
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
+		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera, *this );
 	}
 
 	if ( m_chainCount == 1 )
@@ -921,7 +937,7 @@ void FlowScene::UpdateExploding( const float dt )
 	}
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera );
+		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera, *this );
 	}
 
 	m_explodingTimer -= dt;

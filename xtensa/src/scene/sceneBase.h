@@ -71,6 +71,20 @@ public:
 	float						defaultFar = 1000.0f;
 	Entity*						selectedEntity = nullptr;
 
+	// Entities needing a full re-commit this frame (new, or a change that affects the drawSurf_t --
+	// material, flags, etc.). Drives Renderer::Commit(); cleared once that commit is done.
+	std::vector<Entity*>		commitList;
+
+	// Entities that only moved this frame -- cheap model-matrix-only update, no Sort()/Merge() needed.
+	// Also cleared once the commit is done.
+	std::vector<Entity*>		updateList;
+
+	inline void ClearCommitLists()
+	{
+		commitList.clear();
+		updateList.clear();
+	}
+
 	virtual void Update() {}
 	virtual void Init() {}
 	virtual void Shutdown() {}
