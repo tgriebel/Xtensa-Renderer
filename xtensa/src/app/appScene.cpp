@@ -285,22 +285,22 @@ void UpdateScene( Scene* scene )
 	}
 	ImGui::Begin( "Control Panel" );
 
-	if ( ImGui::BeginTabBar( "Tabs" ) )
-	{
-		DrawSceneDebugMenu();
-		DrawPostProcessDebugMenu();
-		DrawAssetDebugMenu();
-		DrawManipDebugMenu();
-		DrawEntityDebugMenu();
-		DrawDrawGroupDebugMenu();
-		DeviceDebugMenu();
-		DrawScheduleDebugMenu( g_renderer.GetSchedule() );
+	//if ( ImGui::BeginTabBar( "Tabs" ) )
+	//{
+	//	DrawSceneDebugMenu();
+	//	DrawPostProcessDebugMenu();
+	//	DrawAssetDebugMenu();
+	//	DrawManipDebugMenu();
+	//	DrawEntityDebugMenu();
+	//	DrawDrawGroupDebugMenu();
+	//	DeviceDebugMenu();
+	//	DrawScheduleDebugMenu( g_renderer.GetSchedule() );
 
-		ImGui::EndTabBar();
-	}
+	//	ImGui::EndTabBar();
+	//}
 
-	DrawOutlinerDebugMenu();
-	DrawImageViewerDebugMenu();
+	//DrawOutlinerDebugMenu();
+	//DrawImageViewerDebugMenu();
 
 	char entityName[ 256 ];
 	if ( g_imguiControls.selectedEntityId >= 0 ) {
@@ -310,14 +310,14 @@ void UpdateScene( Scene* scene )
 		memset( &entityName[ 0 ], 0, 256 );
 	}
 
-	ImGui::Text( "Mouse: (%f, %f)", (float)g_window.input.GetMouse().X(), (float)g_window.input.GetMouse().Y() );
-	ImGui::Text( "Mouse Dt: (%f, %f)", (float)g_window.input.GetMouse().DX(), (float)g_window.input.GetMouse().DY() );
-	const vec4f cameraOrigin = g_scene->mainCamera->GetOrigin();
-	ImGui::Text( "Camera: (%f, %f, %f)", cameraOrigin[ 0 ], cameraOrigin[ 1 ], cameraOrigin[ 2 ] );
+	//ImGui::Text( "Mouse: (%f, %f)", (float)g_window.input.GetMouse().X(), (float)g_window.input.GetMouse().Y() );
+	//ImGui::Text( "Mouse Dt: (%f, %f)", (float)g_window.input.GetMouse().DX(), (float)g_window.input.GetMouse().DY() );
+	//const vec4f cameraOrigin = g_scene->mainCamera->GetOrigin();
+	//ImGui::Text( "Camera: (%f, %f, %f)", cameraOrigin[ 0 ], cameraOrigin[ 1 ], cameraOrigin[ 2 ] );
 
-	const vec2f ndc = g_window.GetNdc( g_window.input.GetMouse().X(), g_window.input.GetMouse().Y() );
+	//const vec2f ndc = g_window.GetNdc( g_window.input.GetMouse().X(), g_window.input.GetMouse().Y() );
 
-	ImGui::Text( "NDC: (%f, %f )", (float)ndc[ 0 ], (float)ndc[ 1 ] );
+	//ImGui::Text( "NDC: (%f, %f )", (float)ndc[ 0 ], (float)ndc[ 1 ] );
 	ImGui::Text( "Frame Number: %d", g_renderDebugData.frameNumber );
 	ImGui::SameLine();
 	ImGui::Text( "FPS: %f", 1000.0f / g_renderDebugData.frameTimeMs );

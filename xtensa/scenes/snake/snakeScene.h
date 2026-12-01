@@ -137,13 +137,13 @@ private:
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 3000;
+	static const int32_t			SnakeSegmentCount	= 300;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
 	static constexpr float			Acceleration		= 300.0f;
 	static constexpr float			LinearDrag			= 4.0f;
-	static constexpr float			SpringStiffness		= 3000.0f;
+	static constexpr float			SpringStiffness		= 7000.0f;
 	static constexpr float			SpringDamping		= 40.0f;
 	static constexpr float			CollisionStiffness	= 300.0f;
 	static constexpr float			CollisionDamping	= 35.0f;
@@ -160,7 +160,7 @@ private:
 	gameState_t						m_gameState			= GAME_STATE_PENDING;
 	vec2f							m_keyboardMovementDelta	= vec2f( 0.0f, 0.0f );
 	float							m_explodingTimer	= 0.0f;
-	Snake*							playerSnake			= nullptr;
+	Snake*							m_playerSnake		= nullptr;
 	int32_t							m_chainCount		= SnakeSegmentCount;
 
 	// Camera
@@ -170,8 +170,8 @@ private:
 
 	// Minimap
 	static constexpr float			ViewportIndicatorThickness = 1.5f;
-	Camera							minimapCamera;
-	Entity*							viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
+	Camera							m_minimapCamera;
+	Entity*							m_viewportIndicatorBars[ 4 ] = { nullptr, nullptr, nullptr, nullptr };
 
 	// Cube field
 	static constexpr float			CubeFieldCubeSize		= 5.0f;
@@ -199,13 +199,13 @@ private:
 	}
 
 	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst
-	static const int32_t			AttachBurstMaxConcurrent	= 24;		// Caps unique bursts
-	static constexpr float			AttachBurstSpeedMin			= 10.0f;	// Randomized per particle
-	static constexpr float			AttachBurstSpeedMax			= 40.0f;	// Randomized per particle
+	static const int32_t			AttachBurstMaxConcurrent	= 32;		// Caps unique bursts
+	static constexpr float			AttachBurstSpeedMin			= 3.0f;		// Randomized per particle
+	static constexpr float			AttachBurstSpeedMax			= 10.0f;	// Randomized per particle
 	static constexpr float			AttachBurstDrag				= 1.5f;
 	static constexpr float			AttachBurstHeight			= 1.0f;
-	static constexpr float			AttachBurstDuration			= 3.0f;		// Seconds visible after triggering
-	static constexpr float			AttachBurstFadeStartLife	= 1.0f;		// Age at which alpha starts fading toward 0
+	static constexpr float			AttachBurstDuration			= 1.0f;		// Seconds visible after triggering
+	static constexpr float			AttachBurstFadeStartLife	= 0.1f;		// Age at which alpha starts fading toward 0
 
 	struct AttachBurstParticle
 	{
@@ -268,5 +268,5 @@ public:
 	void Init() override;
 	void Update() override;
 
-	const Camera* MinimapCamera() const override { return &minimapCamera; }
+	const Camera* MinimapCamera() const override { return &m_minimapCamera; }
 };

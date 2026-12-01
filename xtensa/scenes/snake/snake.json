@@ -123,7 +123,7 @@
       "name": "MinimapSnakeTailRect",
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "Basic",
+          "shader": "LitOpaque",
           "perms": [ "" ]
         }
       },
@@ -135,7 +135,7 @@
       "name": "MinimapFloor",
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "Basic",
+          "shader": "LitOpaque",
           "perms": [ "" ]
         }
       },
@@ -147,7 +147,7 @@
       "name": "ViewportIndicator",
       "shaders": {
         "DRAWPASS_OPAQUE": {
-          "shader": "Basic",
+          "shader": "LitOpaque",
           "perms": [ "" ]
         }
       },

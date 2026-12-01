@@ -30,12 +30,12 @@ void FlowScene::ResetGame()
 	if( EnablePlayerControl )
 	{
 		const vec2f startPos = vec2f( 0.0f, 0.0f );
-		const float segRadius = TileSize * 0.4f;
+		const float segRadius = TileSize * Snake::Radius;
 
-		playerSnake->particle->Reset( startPos );
+		m_playerSnake->particle->Reset( startPos );
 		const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
-		playerSnake->SetOrigin( headWorldPos );
-		playerSnake->inner->SetOrigin( headWorldPos );
+		m_playerSnake->SetOrigin( headWorldPos );
+		m_playerSnake->inner->SetOrigin( headWorldPos );
 	}
 
 	m_gameState = GAME_STATE_PENDING;
@@ -256,11 +256,11 @@ void FlowScene::Init()
 		const float halfExtent = 0.5f * static_cast<float>( GridWidth ) * TileSize;
 		const float minimapHeight = halfExtent * 1.1f; // Small margin so the border isn't clipped at the frame edge
 
-		minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
-		minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
-		minimapCamera.Pan( cameraYaw );
-		minimapCamera.Tilt( 0.5f * PI );
-		minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
+		m_minimapCamera.SetPosition( vec3f( 0.0f, 0.0f, minimapHeight ) );
+		m_minimapCamera.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
+		m_minimapCamera.Pan( cameraYaw );
+		m_minimapCamera.Tilt( 0.5f * PI );
+		m_minimapCamera.SetClip( 1.0f, minimapHeight * 2.0f );
 	}
 
 	Model unitFloor;
@@ -405,7 +405,7 @@ void FlowScene::Init()
 			bar->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 			bar->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( bar );
-			viewportIndicatorBars[ i ] = bar;
+			m_viewportIndicatorBars[ i ] = bar;
 		}
 	}
 
@@ -421,7 +421,7 @@ void FlowScene::Init()
 
 void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl )
 {
-	const float segRadius = TileSize * 0.4f;
+	const float segRadius = TileSize * Snake::Radius;
 
 	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
 	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
@@ -437,8 +437,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		seg.name = "snake_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, seg );
 		seg.materialHdl = MaterialLib().RetrieveHdl( "Glass" );
-		seg.SetScale( vec3f( TileSize * 0.4f ) );
-		seg.SetFlag( ENT_FLAG_NO_MINIMAP ); // The flat minimapRect stands in for this on the minimap
+		seg.SetScale( vec3f( TileSize * Snake::Radius ) );
+		seg.SetFlag( ENT_FLAG_NO_MINIMAP );
 		seg.SetFlag( ENT_FLAG_NO_SHADOWS );
 		seg.SetSortOrder( 2 );
 		entities.push_back( &seg );
@@ -447,7 +447,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segInner->name = "snake_core_" + std::to_string( i );
 		CreateEntityBounds( sphereModelHdl, *segInner );
 		segInner->materialHdl = MaterialLib().RetrieveHdl( "GlassCore" );
-		segInner->SetScale( vec3f( TileSize * 0.4f * 0.55f ) );
+		segInner->SetScale( vec3f( TileSize * Snake::Radius * 0.55f ) );
 		segInner->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segInner->SetFlag( ENT_FLAG_NO_SHADOWS );
 		segInner->SetSortOrder( 1 );
@@ -458,7 +458,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segMinimapRect->name = "snake_minimap_rect_" + std::to_string( i );
 		CreateEntityBounds( minimapRectModelHdl, *segMinimapRect );
 		segMinimapRect->materialHdl = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
-		segMinimapRect->SetScale( vec3f( 2.0f * TileSize * Snake::Radius ) ); // Unit box -> small cube matching the sphere's footprint
+		segMinimapRect->SetScale( vec3f( 2.0f * TileSize * Snake::Radius ) );
 		segMinimapRect->SetFlag( ENT_FLAG_MINIMAP_ONLY );
 		segMinimapRect->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segMinimapRect );
@@ -491,7 +491,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		{
 			seg.name = "snake_head";
 			seg.controlMode = SNAKE_CONTROL_MODE_KEYBOARD;
-			playerSnake = &seg;
+			m_playerSnake = &seg;
 		}
 		else
 		{
@@ -664,7 +664,7 @@ void FlowScene::BuildSnakeGrid()
 void FlowScene::ApplyCollisionForces()
 {
 	// `m_snakeGrid` is set before physics steps, but the collision forces don't need high-accuracy
-	const float segRadius = TileSize * 0.4f;
+	const float segRadius = TileSize * Snake::Radius;
 	const float collisionDistance = 2.0f * segRadius;
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i )
@@ -860,17 +860,17 @@ void FlowScene::UpdateMinimap()
 	const float barLength = ( 2.0f * half ) + thickness;
 	const float z = 0.05f; // Lifted avobe floor
 
-	viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
+	m_viewportIndicatorBars[ 0 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	m_viewportIndicatorBars[ 0 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y + half, z ) );
 
-	viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
-	viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
+	m_viewportIndicatorBars[ 1 ]->SetScale( vec3f( barLength, thickness, 0.05f ) );
+	m_viewportIndicatorBars[ 1 ]->SetOrigin( vec3f( camOrigin.x, camOrigin.y - half, z ) );
 
-	viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
+	m_viewportIndicatorBars[ 2 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	m_viewportIndicatorBars[ 2 ]->SetOrigin( vec3f( camOrigin.x + half, camOrigin.y, z ) );
 
-	viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
-	viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
+	m_viewportIndicatorBars[ 3 ]->SetScale( vec3f( thickness, barLength, 0.05f ) );
+	m_viewportIndicatorBars[ 3 ]->SetOrigin( vec3f( camOrigin.x - half, camOrigin.y, z ) );
 }
 
 

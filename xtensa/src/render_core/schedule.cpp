@@ -574,7 +574,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		info.resources = resources;
 		info.outputImage = resources->postOpaqueColorImage;
 		info.progressiveSampling = true;
-		info.progName = "DownSample";
+		info.progName = "SeparableGaussianBlur";
 		info.baseMip = 1;
 
 		tasks.mipTaskPostOpaque = new ImageMipTask( info );
