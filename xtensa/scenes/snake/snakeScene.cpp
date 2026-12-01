@@ -266,6 +266,33 @@ void FlowBoard::ApplyCubePressForces( const float dt, SpatialGrid<Snake*>* snake
 }
 
 
+void FlowBoard::ApplyAttachBurstPress( const vec2f& origin, const int32_t gridRadius, const float kick )
+{
+	const float worldRadius = static_cast<float>( gridRadius ) * CubeFieldSpacing;
+
+	int32_t centerCx, centerCy;
+	m_cubeFieldGrid.CellCoords( origin, centerCx, centerCy );
+
+	auto visit = [ & ]( OscillatingCube* cube, const vec2f& cubePos )
+	{
+		const float dist = ( cubePos - origin ).Length();
+		if ( dist >= worldRadius ) {
+			return;
+		}
+		const float t = dist / worldRadius;
+		const float falloff = 0.5f * ( 1.0f + std::cos( t * PI ) );
+
+		cube->pressVelocity += kick * falloff;
+	};
+
+	for ( int32_t cy = centerCy - gridRadius; cy <= centerCy + gridRadius; ++cy ) {
+		for ( int32_t cx = centerCx - gridRadius; cx <= centerCx + gridRadius; ++cx ) {
+			m_cubeFieldGrid.ForEachInCell( cx, cy, visit );
+		}
+	}
+}
+
+
 void FlowBoard::UpdateCubeField( Scene& scene )
 {
 	const float t = scene.TotalTimeSeconds();
@@ -394,34 +421,7 @@ void EffectsManager::TriggerAttachBurst( const vec2f& origin, Scene& scene, Flow
 
 	burst.timer = 0.0f;
 
-	ApplyAttachBurstPress( origin, board );
-}
-
-
-void EffectsManager::ApplyAttachBurstPress( const vec2f& origin, FlowBoard& board )
-{
-	const float worldRadius = static_cast<float>( AttachBurstPressGridRadius ) * FlowBoard::CubeFieldSpacing;
-
-	int32_t centerCx, centerCy;
-	board.m_cubeFieldGrid.CellCoords( origin, centerCx, centerCy );
-
-	auto visit = [ & ]( FlowBoard::OscillatingCube* cube, const vec2f& cubePos )
-	{
-		const float dist = ( cubePos - origin ).Length();
-		if ( dist >= worldRadius ) {
-			return;
-		}
-		const float t = dist / worldRadius;
-		const float falloff = 0.5f * ( 1.0f + std::cos( t * PI ) );
-
-		cube->pressVelocity += AttachBurstPressKick * falloff;
-	};
-
-	for ( int32_t cy = centerCy - AttachBurstPressGridRadius; cy <= centerCy + AttachBurstPressGridRadius; ++cy ) {
-		for ( int32_t cx = centerCx - AttachBurstPressGridRadius; cx <= centerCx + AttachBurstPressGridRadius; ++cx ) {
-			board.m_cubeFieldGrid.ForEachInCell( cx, cy, visit );
-		}
-	}
+	board.ApplyAttachBurstPress( origin, AttachBurstPressGridRadius, AttachBurstPressKick );
 }
 
 
