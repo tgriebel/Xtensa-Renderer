@@ -45,7 +45,7 @@ static_assert( sizeof( vec2f ) == 8 );
 #define MaxLights					128
 #define MaxMaterials				256
 #define MaxViews					15
-#define MaxSurfaces					30000
+#define MaxSurfaces					100000
 #define MaxMaterialTextures			16
 #define MaxMaterialExtraDataBytes	256
 #define MaxTextureUVs				2

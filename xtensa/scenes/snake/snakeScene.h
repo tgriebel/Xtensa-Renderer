@@ -39,11 +39,11 @@ public:
 	Particle*				particle = nullptr;
 
 	std::vector< hdl_t >	frameMaterials;
-	float					frameInterval = 0.1f; // Seconds per frame
-	float					frameTimer = 0.0f;
-	size_t					frameIndex = 0;
+	float					frameInterval	= 0.1f; // Seconds per frame
+	float					frameTimer		= 0.0f;
+	size_t					frameIndex		= 0;
 
-	void Tick( const float dt )
+	void TickAnimations( const float dt )
 	{
 		if( frameMaterials.empty() )
 		{
@@ -109,7 +109,7 @@ public:
 		{
 			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
 			pingEffect->SetOrigin( vec3f( pos.x, pos.y, origin.z + PingHeightOffset ) );
-			pingEffect->Tick( dt );
+			pingEffect->TickAnimations( dt );
 		}
 		else
 		{
@@ -133,10 +133,11 @@ private:
 	};
 
 	// Game world
+	static const bool				EnablePlayerControl = false;
 	static const int32_t			GridWidth			= 200;
 	static const int32_t			GridHeight			= 200;
 	static constexpr float			TileSize			= 1.0f;
-	static const int32_t			SnakeSegmentCount	= 1000;
+	static const int32_t			SnakeSegmentCount	= 3000;
 
 	// Particle physics
 	static constexpr float			Epsilon				= 0.0001f;
@@ -176,39 +177,35 @@ private:
 	static constexpr float			CubeFieldCubeSize		= 5.0f;
 	static constexpr float			CubeFieldSpacing		= CubeFieldCubeSize;
 	static constexpr float			CubeFieldOscAmplitude	= 1.0f;
-	static constexpr float			CubeFieldOscFrequency	= 1.5f;	// radians/sec
-	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;	// phase shift per unit distance
+	static constexpr float			CubeFieldOscFrequency	= 1.5f;
+	static constexpr float			CubeFieldOscWaveNumber	= 0.3f;
 
-	static const int32_t			CubeFieldCountX	= static_cast<int32_t>( GridWidth / CubeFieldSpacing );
-	static const int32_t			CubeFieldCountY	= static_cast<int32_t>( GridHeight / CubeFieldSpacing );
-	static const int32_t			CubeFieldCount		= CubeFieldCountX * CubeFieldCountY;
+	static const int32_t			CubeFieldCountX			= static_cast<int32_t>( GridWidth / CubeFieldSpacing );
+	static const int32_t			CubeFieldCountY			= static_cast<int32_t>( GridHeight / CubeFieldSpacing );
+	static const int32_t			CubeFieldCount			= CubeFieldCountX * CubeFieldCountY;
 
 	struct OscillatingCube
 	{
 		Entity*		entity		= nullptr;
-		Particle*	particle	= nullptr; // XY only (always static) -- see m_cubeParticleSystem
+		Particle*	particle	= nullptr;
 		float		phase		= 0.0f;
 	};
 	OscillatingCube					m_cubeField[ CubeFieldCount ];
 
-	// Top face of the cube at `phase` for time `t`, oscillating in
-	// [-2*CubeFieldOscAmplitude, 0] -- never above z == 0, the same level the
-	// snakes rest on, so the field always stays behind/under them instead of
-	// poking up through them.
+	// Occilate cube to create a bouncing movement
 	static float CubeFieldTopZ( const float t, const float phase )
 	{
 		return -CubeFieldOscAmplitude * ( 1.0f - std::sin( ( t * CubeFieldOscFrequency ) + phase ) );
 	}
 
-
-	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst -- lowered from 100 to keep total surface count down
-	static const int32_t			AttachBurstMaxConcurrent	= 24;		// Caps total burst surfaces at AttachBurstCount * this
-	static constexpr float			AttachBurstSpeedMin			= 10.0f;	// Randomized per particle, between these two
-	static constexpr float			AttachBurstSpeedMax			= 40.0f;	// -- wider range than a single fixed speed
-	static constexpr float			AttachBurstDrag				= 1.5f;		// Lower than before so the burst actually reaches that speed range before settling
+	static const int32_t			AttachBurstCount			= 24;		// Sprites per burst
+	static const int32_t			AttachBurstMaxConcurrent	= 24;		// Caps unique bursts
+	static constexpr float			AttachBurstSpeedMin			= 10.0f;	// Randomized per particle
+	static constexpr float			AttachBurstSpeedMax			= 40.0f;	// Randomized per particle
+	static constexpr float			AttachBurstDrag				= 1.5f;
 	static constexpr float			AttachBurstHeight			= 1.0f;
 	static constexpr float			AttachBurstDuration			= 3.0f;		// Seconds visible after triggering
-	static constexpr float			AttachBurstFadeStartLife	= 1.0f;		// Age at which alpha starts fading toward 0 at AttachBurstDuration
+	static constexpr float			AttachBurstFadeStartLife	= 1.0f;		// Age at which alpha starts fading toward 0
 
 	struct AttachBurstParticle
 	{
@@ -219,8 +216,8 @@ private:
 	struct AttachBurst
 	{
 		ParticleSystem			particleSystem{ AttachBurstCount };
-		AttachBurstParticle	particles[ AttachBurstCount ];
-		float					timer = AttachBurstDuration; // >= duration means finished/available for reuse
+		AttachBurstParticle		particles[ AttachBurstCount ];
+		float					timer = AttachBurstDuration;
 	};
 	std::vector<AttachBurst>		m_attachBursts;
 	hdl_t							m_attachBurstQuadModelHdl;
@@ -231,7 +228,7 @@ private:
 	void	TriggerAttachBurst( const vec2f& origin );
 	void	UpdateAttachBurst( const float dt );
 
-	// Implicit-euler isn't stable at large steps so this corrects it
+	// Implicit-euler isn't stable at large steps, this is used to take sub-frame delta steps
 	inline float GetPhysicsStepDeltaTime( const float dt ) const
 	{
 		constexpr float MaxPhysicsDt = ( 1.0f / 20.0f );

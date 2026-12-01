@@ -27,13 +27,16 @@ static Snake* ResolveHuntTarget( Snake& snake )
 
 void FlowScene::ResetGame()
 {
-	const vec2f startPos = vec2f( 0.0f, 0.0f ); // Floor is centered on the world origin
-	const float segRadius = TileSize * 0.4f;
+	if( EnablePlayerControl )
+	{
+		const vec2f startPos = vec2f( 0.0f, 0.0f );
+		const float segRadius = TileSize * 0.4f;
 
-	playerSnake->particle->Reset( startPos );
-	const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
-	playerSnake->SetOrigin( headWorldPos );
-	playerSnake->inner->SetOrigin( headWorldPos );
+		playerSnake->particle->Reset( startPos );
+		const vec3f headWorldPos = vec3f( startPos.x, startPos.y, segRadius );
+		playerSnake->SetOrigin( headWorldPos );
+		playerSnake->inner->SetOrigin( headWorldPos );
+	}
 
 	m_gameState = GAME_STATE_PENDING;
 }
@@ -57,14 +60,9 @@ void FlowScene::SpawnAttachBurst( const hdl_t quadModelHdl )
 {
 	m_attachBurstQuadModelHdl = quadModelHdl;
 	m_attachBursts.reserve( AttachBurstMaxConcurrent );
-	AcquireAttachBurst(); // Pre-warm one instance so the first trigger doesn't pay the spawn cost
 }
 
 
-// Returns a finished (available) burst instance to reuse, or spawns a new
-// one -- growing the vector -- if every existing instance is still animating.
-// Growth stops at AttachBurstMaxConcurrent; past that, the most-finished
-// still-live instance is cut short and reused rather than spawning another.
 FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 {
 	AttachBurst* mostFinished = nullptr;
@@ -109,7 +107,7 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 		ent->SetScale( vec3f( 2.0f ) );
 		ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 		ent->SetFlag( ENT_FLAG_NO_SHADOWS );
-		ent->SetFlag( ENT_FLAG_NO_DRAW ); // Hidden until the first trigger
+		ent->SetFlag( ENT_FLAG_NO_DRAW );
 		entities.push_back( ent );
 
 		Particle* particle = burst.particleSystem.Alloc( ent );
@@ -124,9 +122,6 @@ FlowScene::AttachBurst& FlowScene::AcquireAttachBurst()
 }
 
 
-// Resets one burst instance's particles to `origin` with a random outward
-// velocity. Each call acquires its own instance, so an attach mid-burst from
-// an earlier trigger keeps animating independently.
 void FlowScene::TriggerAttachBurst( const vec2f& origin )
 {
 	AttachBurst& burst = AcquireAttachBurst();
@@ -151,7 +146,7 @@ void FlowScene::TriggerAttachBurst( const vec2f& origin )
 		particle.particle->Kick( dir * speed );
 		particle.entity->ClearFlag( ENT_FLAG_NO_DRAW );
 		particle.entity->SetOrigin( vec3f( origin.x, origin.y, AttachBurstHeight ) );
-		particle.entity->alpha = 1.0f; // Full opacity at spawn -- UpdateAttachBurst takes over fading from here
+		particle.entity->alpha = 1.0f;
 	}
 
 	burst.timer = 0.0f;
@@ -163,7 +158,7 @@ void FlowScene::UpdateAttachBurst( const float dt )
 	for ( AttachBurst& burst : m_attachBursts )
 	{
 		if ( burst.timer >= AttachBurstDuration ) {
-			continue; // Already finished and hidden -- nothing to animate
+			continue;
 		}
 
 		for ( int32_t i = 0; i < AttachBurstCount; ++i )
@@ -207,7 +202,7 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
 
 			OscillatingCube& cube = m_cubeField[ index ];
-			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave look across the grid
+			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave across grid
 
 			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
 			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
@@ -218,13 +213,13 @@ void FlowScene::SpawnCubeField( const hdl_t boxModelHdl )
 			ent->materialHdl = cubeMaterial;
 			ent->SetScale( vec3f( CubeFieldCubeSize ) );
 			ent->SetOrigin( vec3f( x, y, centerZ ) );
-			ent->SetFlag( ENT_FLAG_NO_MINIMAP ); // minimapFloor already covers the ground there
+			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
 			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
 			entities.push_back( ent );
 			cube.entity = ent;
 
 			cube.particle = m_cubeParticleSystem.Alloc( ent );
-			cube.particle->Reset( vec2f( x, y ) ); // Static in XY -- never kicked/forced
+			cube.particle->Reset( vec2f( x, y ) );
 
 			++index;
 		}
@@ -445,6 +440,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		seg.SetScale( vec3f( TileSize * 0.4f ) );
 		seg.SetFlag( ENT_FLAG_NO_MINIMAP ); // The flat minimapRect stands in for this on the minimap
 		seg.SetFlag( ENT_FLAG_NO_SHADOWS );
+		seg.SetSortOrder( 2 );
 		entities.push_back( &seg );
 
 		Entity* segInner = new Entity();
@@ -454,6 +450,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		segInner->SetScale( vec3f( TileSize * 0.4f * 0.55f ) );
 		segInner->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segInner->SetFlag( ENT_FLAG_NO_SHADOWS );
+		segInner->SetSortOrder( 1 );
 		entities.push_back( segInner );
 		seg.inner = segInner;
 
@@ -467,8 +464,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		entities.push_back( segMinimapRect );
 		seg.minimapRect = segMinimapRect;
 
-		// Ping effect -- only shown (see SyncSubcomponents) while this segment is
-		// an exposed tail, main view only.
+		// Ping effect
 		Sprite* segPing = new Sprite();
 		segPing->particle = m_pingParticleSystem.Alloc( segPing );
 		segPing->name = "snake_ping_" + std::to_string( i );
@@ -482,8 +478,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 			MaterialLib().RetrieveHdl( "Ping_circle_05" ),
 		};
 		segPing->materialHdl = segPing->frameMaterials[ 0 ];
-		segPing->SetScale( vec3f( 3.0f ) ); // 3x the base 1x1 quad
-		segPing->SetFlag( ENT_FLAG_NO_MINIMAP ); // Main view only
+		segPing->SetScale( vec3f( 3.0f ) );
+		segPing->SetFlag( ENT_FLAG_NO_MINIMAP );
 		segPing->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( segPing );
 		seg.pingEffect = segPing;
@@ -491,10 +487,8 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 		seg.lead = nullptr;
 		seg.tail = nullptr;
 
-		if ( i == 0 )
+		if ( EnablePlayerControl && ( i == 0 ) )
 		{
-			// The player — a single segment under keyboard control. ResetGame()
-			// positions it at the stage center.
 			seg.name = "snake_head";
 			seg.controlMode = SNAKE_CONTROL_MODE_KEYBOARD;
 			playerSnake = &seg;
@@ -669,7 +663,7 @@ void FlowScene::BuildSnakeGrid()
 
 void FlowScene::ApplyCollisionForces()
 {
-	// `m_snakeGrid` lags a little bit, but the collision forces don't need high-accuracy
+	// `m_snakeGrid` is set before physics steps, but the collision forces don't need high-accuracy
 	const float segRadius = TileSize * 0.4f;
 	const float collisionDistance = 2.0f * segRadius;
 
@@ -700,14 +694,11 @@ void FlowScene::ApplyCollisionForces()
 
 			const vec2f dir = ( dist > Epsilon ) ? ( delta * ( 1.0f / dist ) ) : vec2f( 1.0f, 0.0f );
 
-			// Penalty-based repulsion with damping, same shape as the Hookean
-			// spring but one-sided: only ever pushes apart, never pulls together.
-			// closingRate is positive while the overlap is still increasing.
 			const float overlap = collisionDistance - dist;
 			const float closingRate = -Dot( candidate->particle->GetVelocity() - currentSnake.particle->GetVelocity(), dir );
 			const float forceMag = Max( 0.0f, ( CollisionStiffness * overlap ) + ( CollisionDamping * closingRate ) );
 
-			const vec2f force = dir * forceMag; // Pushes candidate away from a along +dir
+			const vec2f force = dir * forceMag;
 
 			currentSnake.particle->ApplyForce( force * -1.0f );
 			candidate->particle->ApplyForce( force );
@@ -955,8 +946,7 @@ void FlowScene::Update()
 	UpdateCamera( dt );
 	UpdateMinimap();
 
-	// Neither ever has a force applied -- integrating is a no-op pass-through,
-	// kept for consistency with how every entity-with-a-particle is driven.
+	// Non-spring systems can take larger time-steps
 	m_pingParticleSystem.Integrate( dt );
 	m_cubeParticleSystem.Integrate( dt );
 
