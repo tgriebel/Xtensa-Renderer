@@ -42,6 +42,9 @@ void FlowScene::ResetGame()
 }
 
 
+/////////////////////////////
+//           Board         //
+/////////////////////////////
 void FlowBoard::AddBorderBox( const hdl_t boxModelHdl, const vec3f& origin, const vec3f& scale, const vec3f& rotationDegrees, Scene& scene )
 {
 	Entity* box = new Entity();
@@ -121,6 +124,142 @@ void FlowBoard::SpawnBorder( const hdl_t boxModelHdl, const float tileSize, Scen
 }
 
 
+void FlowBoard::SpawnCubeField( const hdl_t boxModelHdl, Scene& scene )
+{
+	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
+
+	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
+
+	int32_t index = 0;
+	for( int32_t gy = 0; gy < CubeFieldCountY; ++gy )
+	{
+		for( int32_t gx = 0; gx < CubeFieldCountX; ++gx )
+		{
+			const float x = ( static_cast<float>( gx ) * CubeFieldSpacing ) - halfW;
+			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
+
+			OscillatingCube& cube = m_cubeField[ index ];
+			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave across grid
+
+			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
+			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
+
+			Entity* ent = new Entity();
+			ent->name = "cube_field_" + std::to_string( index );
+			scene.CreateEntityBounds( boxModelHdl, *ent );
+			ent->materialHdl = cubeMaterial;
+			ent->SetScale( vec3f( CubeFieldCubeSize ) );
+			ent->SetOrigin( vec3f( x, y, centerZ ) );
+			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
+			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
+			scene.entities.push_back( ent );
+			scene.commitList.push_back( ent );
+			cube.entity = ent;
+
+			cube.particle = m_cubeParticleSystem.Alloc( ent );
+			cube.particle->Reset( vec2f( x, y ) );
+
+			++index;
+		}
+	}
+
+	BuildCubeFieldGrid();
+}
+
+
+void FlowBoard::BuildCubeFieldGrid()
+{
+	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
+	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
+	const vec2f gridOrigin = vec2f( -halfW, -halfH );
+
+	m_cubeFieldGrid.Build( CubeFieldCount, CubeFieldSpacing, CubeFieldCountX, CubeFieldCountY, gridOrigin,
+		[ this ]( const int32_t i, vec2f& outPoint, OscillatingCube*& outItem )
+		{
+			outPoint = m_cubeField[ i ].entity->GetOrigin().xy;
+			outItem = &m_cubeField[ i ];
+		} );
+}
+
+
+void FlowBoard::ApplyCubePressForces( const float dt, SpatialGrid<Snake*>* snakeGrid )
+{
+	// SpatialGrid doesn't expose raw array access (bucket/cellStart are private, queried only through
+	// CellCoords/ForEachInCell), so this queries the snake grid once per cube rather than the other way
+	// around -- functionally the same as "for each snake, find nearby cubes", just driven from the side
+	// that actually has a plain array to iterate.
+	for( int32_t i = 0; i < CubeFieldCount; ++i )
+	{
+		OscillatingCube& cube = m_cubeField[ i ];
+		const vec2f cubePos = cube.entity->GetOrigin().xy;
+
+		int32_t cx, cy;
+		snakeGrid->CellCoords( cubePos, cx, cy );
+
+		auto visit = [ & ]( Snake* snake, const vec2f& snakePos )
+			{
+				const vec2f delta = snakePos - cubePos;
+				const float distSq = ( delta.x * delta.x ) + ( delta.y * delta.y );
+				if( distSq >= ( CubeFieldPressRadius * CubeFieldPressRadius ) )
+				{
+					return;
+				}
+				cube.pressAccel += CubeFieldPressForce; // pressDepth is a positive downward offset -- see UpdateCubeField()
+			};
+
+		for( int32_t ny = cy - 1; ny <= cy + 1; ++ny )
+		{
+			for( int32_t nx = cx - 1; nx <= cx + 1; ++nx )
+			{
+				snakeGrid->ForEachInCell( nx, ny, visit );
+			}
+		}
+	}
+
+	for( int32_t i = 0; i < CubeFieldCount; ++i )
+	{
+		OscillatingCube& cube = m_cubeField[ i ];
+
+		cube.pressAccel += -CubeFieldPressStiffness * cube.pressDepth;
+		cube.pressAccel += -CubeFieldPressDrag * cube.pressVelocity;
+
+		cube.pressVelocity += dt * cube.pressAccel;
+		cube.pressDepth += dt * cube.pressVelocity;
+		cube.pressDepth = Clamp( cube.pressDepth, 0.0f, CubeFieldMaxPressDepth );
+
+		cube.pressAccel = 0.0f;
+	}
+}
+
+
+void FlowBoard::UpdateCubeField( Scene& scene )
+{
+	const float t = scene.TotalTimeSeconds();
+
+	for( int32_t i = 0; i < CubeFieldCount; ++i )
+	{
+		OscillatingCube& cube = m_cubeField[ i ];
+		const float topZ = CubeFieldTopZ( t, cube.phase );
+		const float centerZ = ( topZ - ( 0.5f * CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
+		const vec2f pos = cube.particle->GetPosition();
+		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
+	}
+}
+
+
+void FlowBoard::Update( FlowScene* scene, const float dt )
+{
+	m_cubeParticleSystem.Integrate( dt );
+
+	ApplyCubePressForces( dt, scene->GetSnakeGrid() );
+	UpdateCubeField( *scene );
+}
+
+
+/////////////////////////////
+//       EffectsManager    //
+/////////////////////////////
 void EffectsManager::SpawnAttachBurst( const hdl_t quadModelHdl )
 {
 	m_attachBurstQuadModelHdl = quadModelHdl;
@@ -292,122 +431,6 @@ void EffectsManager::UpdateAttachBurst( const float dt, Scene& scene )
 }
 
 
-void FlowBoard::SpawnCubeField( const hdl_t boxModelHdl, Scene& scene, ParticleSystem& cubeParticleSystem )
-{
-	const hdl_t cubeMaterial = MaterialLib().RetrieveHdl( "CubeField" );
-
-	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
-	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
-
-	int32_t index = 0;
-	for ( int32_t gy = 0; gy < CubeFieldCountY; ++gy )
-	{
-		for ( int32_t gx = 0; gx < CubeFieldCountX; ++gx )
-		{
-			const float x = ( static_cast<float>( gx ) * CubeFieldSpacing ) - halfW;
-			const float y = ( static_cast<float>( gy ) * CubeFieldSpacing ) - halfH;
-
-			OscillatingCube& cube = m_cubeField[ index ];
-			cube.phase = ( x + y ) * CubeFieldOscWaveNumber; // Traveling-wave across grid
-
-			const float topZ = CubeFieldTopZ( 0.0f, cube.phase );
-			const float centerZ = topZ - ( 0.5f * CubeFieldCubeSize );
-
-			Entity* ent = new Entity();
-			ent->name = "cube_field_" + std::to_string( index );
-			scene.CreateEntityBounds( boxModelHdl, *ent );
-			ent->materialHdl = cubeMaterial;
-			ent->SetScale( vec3f( CubeFieldCubeSize ) );
-			ent->SetOrigin( vec3f( x, y, centerZ ) );
-			ent->SetFlag( ENT_FLAG_NO_MINIMAP );
-			ent->SetFlag( ENT_FLAG_NO_SHADOWS );
-			scene.entities.push_back( ent );
-			scene.commitList.push_back( ent );
-			cube.entity = ent;
-
-			cube.particle = cubeParticleSystem.Alloc( ent );
-			cube.particle->Reset( vec2f( x, y ) );
-
-			++index;
-		}
-	}
-
-	BuildCubeFieldGrid();
-}
-
-
-void FlowBoard::BuildCubeFieldGrid()
-{
-	const float halfW = 0.5f * static_cast<float>( CubeFieldCountX - 1 ) * CubeFieldSpacing;
-	const float halfH = 0.5f * static_cast<float>( CubeFieldCountY - 1 ) * CubeFieldSpacing;
-	const vec2f gridOrigin = vec2f( -halfW, -halfH );
-
-	m_cubeFieldGrid.Build( CubeFieldCount, CubeFieldSpacing, CubeFieldCountX, CubeFieldCountY, gridOrigin,
-		[ this ]( const int32_t i, vec2f& outPoint, OscillatingCube*& outItem )
-		{
-			outPoint = m_cubeField[ i ].entity->GetOrigin().xy;
-			outItem = &m_cubeField[ i ];
-		} );
-}
-
-
-void FlowBoard::ApplyCubePressForces( const float dt, const Snake* snakePool, const int32_t snakeCount )
-{
-	for ( int32_t i = 0; i < snakeCount; ++i )
-	{
-		const vec2f snakePos = snakePool[ i ].GetOrigin().xy;
-
-		int32_t cx, cy;
-		m_cubeFieldGrid.CellCoords( snakePos, cx, cy );
-
-		auto visit = [ & ]( OscillatingCube* cube, const vec2f& cubePos )
-		{
-			const vec2f delta = cubePos - snakePos;
-			const float distSq = ( delta.x * delta.x ) + ( delta.y * delta.y );
-			if ( distSq >= ( CubeFieldPressRadius * CubeFieldPressRadius ) ) {
-				return;
-			}
-			cube->pressAccel += CubeFieldPressForce; // pressDepth is a positive downward offset -- see UpdateCubeField()
-		};
-
-		for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny ) {
-			for ( int32_t nx = cx - 1; nx <= cx + 1; ++nx ) {
-				m_cubeFieldGrid.ForEachInCell( nx, ny, visit );
-			}
-		}
-	}
-
-	for ( int32_t i = 0; i < CubeFieldCount; ++i )
-	{
-		OscillatingCube& cube = m_cubeField[ i ];
-
-		cube.pressAccel += -CubeFieldPressStiffness * cube.pressDepth;
-		cube.pressAccel += -CubeFieldPressDrag * cube.pressVelocity;
-
-		cube.pressVelocity += dt * cube.pressAccel;
-		cube.pressDepth += dt * cube.pressVelocity;
-		cube.pressDepth = Clamp( cube.pressDepth, 0.0f, CubeFieldMaxPressDepth );
-
-		cube.pressAccel = 0.0f;
-	}
-}
-
-
-void FlowBoard::UpdateCubeField( Scene& scene )
-{
-	const float t = scene.TotalTimeSeconds();
-
-	for ( int32_t i = 0; i < CubeFieldCount; ++i )
-	{
-		OscillatingCube& cube = m_cubeField[ i ];
-		const float topZ = CubeFieldTopZ( t, cube.phase );
-		const float centerZ = ( topZ - ( 0.5f * CubeFieldCubeSize ) ) - cube.pressDepth; // Pushed down while a snake is overhead
-		const vec2f pos = cube.particle->GetPosition();
-		cube.entity->SetOrigin( vec3f( pos.x, pos.y, centerZ ) );
-	}
-}
-
-
 void FlowScene::Init()
 {
 	const float cameraYaw = 0.5f * PI;
@@ -485,10 +508,10 @@ void FlowScene::Init()
 		//entities.push_back( cubeFieldGlass );
 	}
 
-	board.SpawnCubeField( unitBoxHdl, *this, m_cubeParticleSystem );
+	board.SpawnCubeField( unitBoxHdl, *this );
 	board.SpawnBorder( unitBoxHdl, TileSize, *this );
 
-	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl );
+	SpawnSnakes( unitSphereHdl, unitBoxHdl, unitQuadHdl, effectsManager.m_pingParticleSystem );
 	effectsManager.SpawnAttachBurst( unitQuadHdl );
 
 	// Camera minimap indicator
@@ -511,14 +534,14 @@ void FlowScene::Init()
 	ResetGame();
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( 0.0f, *mainCamera, *this );
+		SyncSubcomponents( m_snakePool[ i ], 0.0f, *mainCamera );
 	}
 
 	UpdateMinimap();
 }
 
 
-void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl )
+void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl, ParticleSystem& pingParticleSystem )
 {
 	const float segRadius = TileSize * Snake::Radius;
 
@@ -569,7 +592,7 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 
 		// Ping effect
 		Sprite* segPing = new Sprite();
-		segPing->particle = m_pingParticleSystem.Alloc( segPing );
+		segPing->particle = pingParticleSystem.Alloc( segPing );
 		segPing->name = "snake_ping_" + std::to_string( i );
 		CreateEntityBounds( pingModelHdl, *segPing );
 		segPing->frameMaterials =
@@ -610,6 +633,65 @@ void FlowScene::SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRect
 			seg.particle->Reset( spawnPos );
 			seg.SetOrigin( spawnWorldPos );
 			seg.inner->SetOrigin( spawnWorldPos );
+		}
+	}
+}
+
+
+void FlowScene::SyncSubcomponents( Snake& snake, const float dt, const Camera& camera )
+{
+	static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
+	static const hdl_t minimapTailMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
+
+	const vec3f origin = snake.GetOrigin();
+	const vec2f pos = snake.particle->GetPosition();
+	snake.SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
+
+	snake.ClearFlag( ENT_FLAG_NO_DRAW );
+	snake.inner->ClearFlag( ENT_FLAG_NO_DRAW );
+	snake.inner->SetOrigin( snake.GetOrigin() );
+
+	// Position-only -- FlowScene::Update()'s catch-all pass already puts every entity on
+	// updateList each frame, so nothing needs pushing here unless it needs a full recommit.
+	const bool isTail = ( snake.tail == nullptr );
+
+	Entity* minimapRect = snake.minimapRect;
+	minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
+	minimapRect->SetOrigin( vec3f( pos.x, pos.y, Snake::MinimapRectZ ) );
+	const hdl_t newMinimapMaterial = isTail ? minimapTailMaterial : minimapRectMaterial;
+	const bool minimapMaterialChanged = ( minimapRect->materialHdl != newMinimapMaterial );
+	minimapRect->materialHdl = newMinimapMaterial;
+	minimapRect->alpha = 1.0f;
+	minimapRect->SetScale( vec3f( isTail ? ( Snake::MinimapRectSize * Snake::MinimapTailRectScale ) : Snake::MinimapRectSize ) );
+
+	// Only the rare tail-handoff actually changes the material (drawSurf_t) -- everything else
+	// here is just position/scale/alpha, which the catch-all update pass already covers.
+	if ( minimapMaterialChanged ) {
+		commitList.push_back( minimapRect );
+	}
+
+	Sprite* pingEffect = snake.pingEffect;
+	if ( isTail )
+	{
+		const bool wasHidden = pingEffect->HasFlag( ENT_FLAG_NO_DRAW );
+		pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
+		const vec3f pingOrigin = vec3f( pos.x, pos.y, origin.z + Snake::PingHeightOffset );
+		pingEffect->SetOrigin( pingOrigin );
+		pingEffect->SetOrientation( ComputeBillboardOrientation( vec3f( camera.GetOrigin().xyz ), pingOrigin ) );
+		const bool frameChanged = pingEffect->TickAnimations( dt );
+		pingEffect->TickScale( dt );
+
+		if ( wasHidden || frameChanged ) {
+			commitList.push_back( pingEffect ); // Became visible and/or its material just changed
+		}
+	}
+	else
+	{
+		const bool wasVisible = ( pingEffect->HasFlag( ENT_FLAG_NO_DRAW ) == false );
+		pingEffect->SetFlag( ENT_FLAG_NO_DRAW );
+
+		if ( wasVisible ) {
+			commitList.push_back( pingEffect ); // Just stopped being the tail -- needs to disappear
 		}
 	}
 }
@@ -1006,7 +1088,7 @@ void FlowScene::UpdatePlaying( const float dt )
 	}
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera, *this );
+		SyncSubcomponents( m_snakePool[ i ], dt, *mainCamera );
 	}
 
 	if ( m_chainCount == 1 )
@@ -1035,7 +1117,7 @@ void FlowScene::UpdateExploding( const float dt )
 	}
 
 	for ( int32_t i = 0; i < SnakeSegmentCount; ++i ) {
-		m_snakePool[ i ].SyncSubcomponents( dt, *mainCamera, *this );
+		SyncSubcomponents( m_snakePool[ i ], dt, *mainCamera );
 	}
 
 	m_explodingTimer -= dt;
@@ -1055,11 +1137,10 @@ void FlowScene::Update()
 	UpdateMinimap();
 
 	// Non-spring systems can take larger time-steps
-	m_pingParticleSystem.Integrate( dt );
-	m_cubeParticleSystem.Integrate( dt );
+	effectsManager.m_pingParticleSystem.Integrate( dt );
 
-	board.ApplyCubePressForces( dt, m_snakePool, SnakeSegmentCount );
-	board.UpdateCubeField( *this );
+	board.Update( this, dt );
+	
 	effectsManager.UpdateAttachBurst( dt, *this );
 
 	switch ( m_gameState )

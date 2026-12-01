@@ -144,63 +144,10 @@ public:
 	Snake*				closestSnake = nullptr;
 
 	int32_t				chainId = -1;
-
-	void SyncSubcomponents( const float dt, const Camera& camera, Scene& scene )
-	{
-		static const hdl_t minimapRectMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeRect" );
-		static const hdl_t minimapTailMaterial = MaterialLib().RetrieveHdl( "MinimapSnakeTailRect" );
-
-		const vec3f origin = GetOrigin();
-		const vec2f pos = particle->GetPosition();
-		SetOrigin( vec3f( pos.x, pos.y, origin.z ) );
-
-		ClearFlag( ENT_FLAG_NO_DRAW );
-		inner->ClearFlag( ENT_FLAG_NO_DRAW );
-		inner->SetOrigin( GetOrigin() );
-
-		// Position-only -- FlowScene::Update()'s catch-all pass already puts every entity on
-		// updateList each frame, so nothing needs pushing here unless it needs a full recommit.
-		const bool isTail = ( tail == nullptr );
-
-		minimapRect->ClearFlag( ENT_FLAG_NO_DRAW );
-		minimapRect->SetOrigin( vec3f( pos.x, pos.y, MinimapRectZ ) );
-		const hdl_t newMinimapMaterial = isTail ? minimapTailMaterial : minimapRectMaterial;
-		const bool minimapMaterialChanged = ( minimapRect->materialHdl != newMinimapMaterial );
-		minimapRect->materialHdl = newMinimapMaterial;
-		minimapRect->alpha = 1.0f;
-		minimapRect->SetScale( vec3f( isTail ? ( MinimapRectSize * MinimapTailRectScale ) : MinimapRectSize ) );
-
-		// Only the rare tail-handoff actually changes the material (drawSurf_t) -- everything else
-		// here is just position/scale/alpha, which the catch-all update pass already covers.
-		if ( minimapMaterialChanged ) {
-			scene.commitList.push_back( minimapRect );
-		}
-
-		if ( isTail )
-		{
-			const bool wasHidden = pingEffect->HasFlag( ENT_FLAG_NO_DRAW );
-			pingEffect->ClearFlag( ENT_FLAG_NO_DRAW );
-			const vec3f pingOrigin = vec3f( pos.x, pos.y, origin.z + PingHeightOffset );
-			pingEffect->SetOrigin( pingOrigin );
-			pingEffect->SetOrientation( ComputeBillboardOrientation( vec3f( camera.GetOrigin().xyz ), pingOrigin ) );
-			const bool frameChanged = pingEffect->TickAnimations( dt );
-			pingEffect->TickScale( dt );
-
-			if ( wasHidden || frameChanged ) {
-				scene.commitList.push_back( pingEffect ); // Became visible and/or its material just changed
-			}
-		}
-		else
-		{
-			const bool wasVisible = ( pingEffect->HasFlag( ENT_FLAG_NO_DRAW ) == false );
-			pingEffect->SetFlag( ENT_FLAG_NO_DRAW );
-
-			if ( wasVisible ) {
-				scene.commitList.push_back( pingEffect ); // Just stopped being the tail -- needs to disappear
-			}
-		}
-	}
 };
+
+
+class FlowScene;
 
 
 class FlowBoard
@@ -227,8 +174,8 @@ public:
 		float		pressAccel		= 0.0f;
 	};
 	OscillatingCube					m_cubeField[ CubeFieldCount ];
-
 	SpatialGrid<OscillatingCube*>	m_cubeFieldGrid;
+	ParticleSystem					m_cubeParticleSystem;
 
 	static constexpr float			CubeFieldPressRadius	= 2.0f;		// How far from a cube's center a snake needs to be to press it down
 	static constexpr float			CubeFieldPressForce		= 400.0f;	// Downward push while a snake is in range
@@ -236,9 +183,10 @@ public:
 	static constexpr float			CubeFieldPressDrag		= 12.0f;	// Damping on the press motion
 	static constexpr float			CubeFieldMaxPressDepth	= 2.0f;		// Clamp so cubes can't be pushed through the floor
 
+	void	Update( FlowScene* scene, const float dt );
 	void	BuildCubeFieldGrid();
-	void	ApplyCubePressForces( const float dt, const Snake* snakePool, const int32_t snakeCount );
-	void	SpawnCubeField( const hdl_t boxModelHdl, Scene& scene, ParticleSystem& cubeParticleSystem );
+	void	ApplyCubePressForces( const float dt, SpatialGrid<Snake*>* snakeGrid );
+	void	SpawnCubeField( const hdl_t boxModelHdl, Scene& scene );
 	void	UpdateCubeField( Scene& scene );
 
 	// Occilate cube to create a bouncing movement
@@ -266,6 +214,10 @@ public:
 class EffectsManager
 {
 public:
+	// Shared by every Snake's ping effect -- Snake only keeps the Particle* it gets back from
+	// Alloc(), not a reference to the pool itself.
+	ParticleSystem					m_pingParticleSystem;
+
 	static const int32_t			AttachBurstCount			= 32;		// Sprites per burst
 	static const int32_t			AttachBurstMaxConcurrent	= 128;		// Caps unique bursts
 	static constexpr float			AttachBurstSpeedMin			= 25.0f;	// Randomized per particle
@@ -335,8 +287,6 @@ private:
 
 	// Game State
 	ParticleSystem					m_snakeParticleSystem;
-	ParticleSystem					m_pingParticleSystem;
-	ParticleSystem					m_cubeParticleSystem;
 	Snake							m_snakePool[ SnakeSegmentCount ];
 	SpatialGrid<Snake*>				m_snakeGrid;
 	gameState_t						m_gameState			= GAME_STATE_PENDING;
@@ -366,7 +316,8 @@ private:
 	}
 
 	void	ResetGame();
-	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl );
+	void	SpawnSnakes( const hdl_t sphereModelHdl, const hdl_t minimapRectModelHdl, const hdl_t pingModelHdl, ParticleSystem& pingParticleSystem );
+	void	SyncSubcomponents( Snake& snake, const float dt, const Camera& camera );
 	void	ReadKeyboard();
 	void	UpdateCamera( const float dt );
 	void	UpdateMinimap();
@@ -390,6 +341,8 @@ public:
 
 	void Init() override;
 	void Update() override;
+
+	SpatialGrid<Snake*>* GetSnakeGrid() { return &m_snakeGrid; }
 
 	const Camera* MinimapCamera() const override { return &miniMap.m_minimapCamera; }
 };
