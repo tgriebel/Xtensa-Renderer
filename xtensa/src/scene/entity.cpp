@@ -1,6 +1,43 @@
 #include "entity.h"
+#include "sceneBase.h"
 #include <gfxcore/core/util.h>
 #include <gfxcore/primitives/geom.h>
+
+Entity::Entity()
+{
+	orientation = mat4x4f( 1.0f );
+	scale = mat4x4f( 1.0f );
+	translation = vec4f( 0.0f );
+	modelHdl = INVALID_HDL;
+	materialHdl = INVALID_HDL;
+	flags = ENT_FLAG_NONE;
+	outline = false;
+	sortOrder = 0;
+
+	envMap = INVALID_HDL;
+	diffuseIblMap = INVALID_HDL;
+	alpha = 1.0f;
+
+	hash = Scene::GenerateUniqueHandle();
+}
+
+
+Entity::Entity( const Entity& ent )
+{
+	orientation = ent.orientation;
+	scale = ent.scale;
+	translation = ent.translation;
+	modelHdl = ent.modelHdl;
+	materialHdl = ent.materialHdl;
+	flags = ent.flags;
+	outline = ent.flags;
+	envMap = ent.envMap;
+	diffuseIblMap = ent.diffuseIblMap;
+	alpha = ent.alpha;
+
+	hash = Scene::GenerateUniqueHandle();
+}
+
 
 AABB Entity::GetLocalBounds() const
 {

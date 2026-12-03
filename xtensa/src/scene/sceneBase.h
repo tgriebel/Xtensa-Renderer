@@ -71,6 +71,18 @@ public:
 	float						defaultFar = 1000.0f;
 	Entity*						selectedEntity = nullptr;
 
+	// Entities needing a full re-commit this frame
+	std::vector<Entity*>		commitList;
+
+	// Entities that only moved this frame
+	std::vector<Entity*>		updateList;
+
+	inline void ClearCommitLists()
+	{
+		commitList.clear();
+		updateList.clear();
+	}
+
 	virtual void Update() {}
 	virtual void Init() {}
 	virtual void Shutdown() {}
@@ -130,6 +142,9 @@ public:
 
 	void			CreateEntityBounds( const hdl_t modelHdl, Entity& entity );
 	Entity*			GetTracedEntity( const Ray& ray );
+
+	// Thread-safe, globally unique, monotonically increasing handle
+	static hdl_t	GenerateUniqueHandle();
 
 	uint32_t		EntityCount() const;
 	Entity*			FindEntity( const uint32_t entityIx );

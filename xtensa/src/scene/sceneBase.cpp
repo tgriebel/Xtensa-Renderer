@@ -1,9 +1,17 @@
 #include "sceneBase.h"
 
+#include <atomic>
 #include <gfxcore/primitives/ray.h>
 #include "entity.h"
 #include <SysCore/log.h>
 #include "../globals/assetDefs.h"
+
+hdl_t Scene::GenerateUniqueHandle()
+{
+	static std::atomic<uint64_t> nextHandle{ 1 };
+	return hdl_t( nextHandle.fetch_add( 1, std::memory_order_relaxed ) );
+}
+
 
 void Scene::CreateEntityBounds( const hdl_t modelHdl, Entity& entity )
 {
