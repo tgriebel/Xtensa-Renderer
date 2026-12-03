@@ -82,3 +82,27 @@ void DrawGroup::AssignGeometryResources( const GeometryContext* context )
 		uploads[ i ] = geo->surfUploads[ merged[ i ].uploadId ];
 	}
 }
+
+
+void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
+{
+	for ( uint32_t surfIx = 0; surfIx < committedModelCount; ++surfIx )
+	{
+		const uint32_t instanceId = InstanceId( surfIx );
+		const drawSurfInstance_t& instance = sortedInstances[ surfIx ];
+
+		surfaceStaging[ instanceId ].prevModel = ( currentFrame > 0 ) ? surfaceStaging[ instanceId ].model : instance.modelMatrix.Transpose();
+		surfaceStaging[ instanceId ].model = instance.modelMatrix.Transpose();
+		surfaceStaging[ instanceId ].diffuseIblCubeId = instance.diffuseIblId;
+		surfaceStaging[ instanceId ].envCubeId = instance.envMapId;
+
+		const surfaceUpload_t& upload = SurfUpload( instance.surfId );
+		const drawSurf_t& surf = DrawSurf( instance.surfId );
+		surfaceStaging[ instanceId ].vertexOffset = upload.vertexOffset;
+		surfaceStaging[ instanceId ].firstIndex = upload.firstIndex;
+		surfaceStaging[ instanceId ].materialId = static_cast<uint32_t>( surf.sortKey.materialId );
+	}
+
+	surfaceBuffer.SetPos( 0 );
+	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * committedModelCount );
+}

@@ -241,8 +241,8 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 					const RenderContext* renderContext = cmdContext->GetRenderContext();
 
-					const uint32_t descSetCount = 3;
-					VkDescriptorSet descSetArray[ descSetCount ] = { renderContext->globalParms->GetVkObject(), m_renderView->BindParms()->GetVkObject(), pass->parms->GetVkObject() };
+					const uint32_t descSetCount = 2;
+					VkDescriptorSet descSetArray[ descSetCount ] = { renderContext->globalParms->GetVkObject(), pass->parms->GetVkObject() };
 
 					vkCmdBindPipeline( cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineObject->pipeline );
 					vkCmdBindDescriptorSets( cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineObject->pipelineLayout, 0, descSetCount, descSetArray, 0, nullptr );
@@ -255,7 +255,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 			gpuPushConstants_t pushConstants = {};
 			pushConstants.viewId = uint32_t( m_renderView->GetViewBufferUploadId( multiViewIndex ) );
-			pushConstants.objectId = surface.objectOffset + m_renderView->drawGroupOffset[ passIx ];
+			pushConstants.objectId = surface.objectOffset;
 			pushConstants.materialId = uint32_t( surface.sortKey.materialId );
 
 			vkCmdPushConstants( cmdBuffer, pipelineObject->pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof( gpuPushConstants_t ), &pushConstants );

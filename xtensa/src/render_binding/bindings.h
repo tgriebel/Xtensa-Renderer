@@ -70,19 +70,13 @@ static const ShaderBinding g_globalBindings[] =
 const uint64_t bindset_global = Hash( "bindset_global" );
 
 
-static const ShaderBinding g_viewBindings[] =
-{
-	BINDING_NAME( modelBuffer ),
-};
-const uint64_t bindset_view = Hash( "bindset_view" );
-
-
 static const ShaderBinding g_passBindings[] =
 {
 	BINDING_NAME( lightBuffer ),
 	BINDING_NAME( imageCodeArray ),
 	BINDING_NAME( imageCodeCubeArray ),
 	BINDING_NAME( imageStencil ),
+	BINDING_NAME( modelBuffer ),
 };
 const uint64_t bindset_pass = Hash( "bindset_pass" );
 

@@ -55,10 +55,7 @@ private:
 	RenderContext*			m_context;
 	uint32_t				m_uploadViewIds[ MaxMultiViews ];
 	GpuBufferView			m_viewParmeters[ MaxMultiViews ];
-	GpuBufferView			m_surfParmeters;
-	gpuSurface_t			m_surfBuffer[ MaxSurfaces ];
 
-	ShaderBindParms*		m_viewParms;
 	vec4f					m_clearColor;
 	float					m_clearDepth;
 	vec3f					m_viewOrigin;
@@ -96,7 +93,6 @@ public:
 
 		numLights = 0;
 		skyboxImage = nullptr;
-		memset( drawGroupOffset, 0, sizeof( drawGroupOffset ) );
 
 		for( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
 		{
@@ -140,7 +136,6 @@ public:
 	const vec4f&			ClearColor() const;
 	float					ClearDepth() const;
 	uint32_t				ClearStencil() const;
-	const ShaderBindParms*	BindParms() const;
 
 	void					SetCamera( const Camera& camera, const bool reverseZ = true, const uint32_t multiView = 0 );
 	void					SetCamera2D( const Camera& camera, const vec4f& frame, const uint32_t multiView = 0 );
@@ -153,8 +148,12 @@ public:
 	const mat4x4f&			GetViewProjMatrix( const uint32_t multiViewIndex = 0 ) const;
 	const mat4x4f&			GetPreviousViewProjMatrix( const uint32_t multiViewIndex = 0 ) const;
 	int32_t					GetViewBufferUploadId( const int multiViewIndex = 0 ) const;
-	int32_t					GetSurfaceBufferId() const; // TODO: Have view own it's surface buffer. Eliminates indexing
-	inline const GpuBufferView* GetSurfaceBuffer() const { return &m_surfParmeters; }
+
+	inline GpuBufferView	AllocateSurfaceBufferView( const GpuBuffer& surfParms, const uint32_t localElementOffset, const uint32_t elementCount ) const
+	{
+		assert( ( localElementOffset + elementCount ) <= MaxSurfaces );
+		return surfParms.GetBufferView( m_surfaceBufferId * MaxSurfaces + localElementOffset, elementCount );
+	}
 
 	uint32_t				GetMultiViewCount() const;
 
@@ -167,13 +166,13 @@ public:
 	const void				Commit();
 	bool					IsCommitted() const;
 	bool					NeedsResize() const;
+	void					PackageDrawGroups();
 
 	void					AttachDebugMenu( const debugMenuFuncPtr funcPtr );
 
 	uint32_t				lights[ MaxLights ];
 	uint32_t				numLights;
 	Image*					skyboxImage;
-	uint32_t				drawGroupOffset[ DRAWPASS_COUNT ];
 	DrawPass*				passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
 	DrawGroup				drawGroup[ DRAWPASS_COUNT ];
 	debugMenuArray_t		debugMenus;

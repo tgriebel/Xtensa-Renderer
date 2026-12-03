@@ -82,8 +82,11 @@ void Renderer::Commit( const Scene* scene )
 			view.drawGroup[ passIx ].Merge();
 			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
-			view.drawGroupOffset[ passIx ] = drawGroupOffset;
-			drawGroupOffset += view.drawGroup[ passIx ].InstanceCount();
+			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
+			if ( instanceCount > 0 ) {
+				view.drawGroup[ passIx ].AssignSurfaceBuffer( view.AllocateSurfaceBufferView( resources.surfParms, drawGroupOffset, instanceCount ) );
+			}
+			drawGroupOffset += instanceCount;
 		}
 	}
 
@@ -173,7 +176,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 			}
 			assert( surf.pipelineObject != INVALID_HDL );
 
-			view.drawGroup[ passIx ].Add( surf, instance );
+			view.drawGroup[ passIx ].Add( 0, surf, instance );
 		}
 	}
 }

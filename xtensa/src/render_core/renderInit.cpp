@@ -349,9 +349,6 @@ void Renderer::InitApi( const renderConfig_t& cfg )
 		bindset = &renderContext.bindSets[ bindset_global ];
 		bindset->Create( "GlobalBindings", g_globalBindings, COUNTARRAY( g_globalBindings ) );
 
-		bindset = &renderContext.bindSets[ bindset_view ];
-		bindset->Create( "ViewBindings", g_viewBindings, COUNTARRAY( g_viewBindings ) );
-
 		bindset = &renderContext.bindSets[ bindset_pass ];
 		bindset->Create( "PassBindings", g_passBindings, COUNTARRAY( g_passBindings ) );
 
@@ -378,7 +375,6 @@ void Renderer::InitApi( const renderConfig_t& cfg )
 void Renderer::AssignBindSetsToGpuProgs()
 {
 	const ShaderBindSet& globalBindSet = renderContext.bindSets[ bindset_global ];
-	const ShaderBindSet& viewBindSet = renderContext.bindSets[ bindset_view ];
 	const ShaderBindSet& passBindSet = renderContext.bindSets[ bindset_pass ];
 	const ShaderBindSet& imageProcessBindSet = renderContext.bindSets[ bindset_imageShader ];
 
@@ -394,12 +390,6 @@ void Renderer::AssignBindSetsToGpuProgs()
 			{
 				prog.bindsets[ prog.bindsetCount ] = &globalBindSet;
 				prog.bindsetCount += 1;
-
-				if ( ( prog.flags & shaderFlags_t::IMAGE_SHADER ) == shaderFlags_t::NONE )
-				{
-					prog.bindsets[ prog.bindsetCount ] = &viewBindSet;
-					prog.bindsetCount += 1;
-				}
 
 				{
 					auto it = renderContext.bindSets.find( prog.bindHash );

@@ -106,6 +106,9 @@ private:
 	drawSurfInstance_t		instances[ MaxSurfaces ];
 	drawSurfInstance_t		sortedInstances[ MaxSurfaces ];
 
+	GpuBufferView			surfaceBuffer;					// Suballocated from the RenderView owning this DrawGroup
+	gpuSurface_t			surfaceStaging[ MaxSurfaces ];	// Persists frame-to-frame so UpdateSurfaceBuffer() can read back last frame's model matrix for prevModel
+
 public:
 
 	DrawGroup()
@@ -122,10 +125,12 @@ public:
 		memset( sortedInstances,	0, MaxSurfaces );
 		memset( instances,			0, MaxSurfaces );
 		memset( instanceCounts,		0, MaxSurfaces );
+		memset( surfaceStaging,		0, sizeof( surfaceStaging ) );
 	}
 
 	void			Sort();
 	void			Merge();
+	void			UpdateSurfaceBuffer( const uint64_t currentFrame );
 
 	inline void	Reset()
 	{
@@ -177,7 +182,17 @@ public:
 		return instanceCounts[ surfIx ];
 	}
 
-	inline void Add( const drawSurf_t& surf, const drawSurfInstance_t& instance )
+	inline const GpuBufferView* SurfaceBuffer() const
+	{
+		return &surfaceBuffer;
+	}
+
+	inline void AssignSurfaceBuffer( const GpuBufferView& view )
+	{
+		surfaceBuffer = view;
+	}
+
+	inline void Add( const uint64_t hash, const drawSurf_t& surf, const drawSurfInstance_t& instance )
 	{
 		assert( committedModelCount < MaxSurfaces );
 

@@ -56,9 +56,6 @@ void RenderView::Init( const renderViewCreateInfo_t& info )
 	m_isCubeView = info.isCubeView;
 
 	m_context = info.context;
-	m_viewParms = m_context->RegisterBindParm( std::string( m_name ) + "BindParms", bindset_view);
-
-	m_surfParmeters = m_resources->surfParms.GetBufferView( m_surfaceBufferId * MaxSurfaces, MaxSurfaces );
 
 	for( uint32_t multiViewIndex = 0; multiViewIndex < m_multiViewCount; ++multiViewIndex )
 	{
@@ -188,44 +185,33 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 	}
 
 	// Per-surface data
-	// TODO: Push into DrawPass since this is draw group specific
+	for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 	{
-		const uint32_t viewId = GetSurfaceBufferId();
+		assert( drawGroup[ passIx ].InstanceCount() < MaxSurfaces );
 
-		for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+		if( drawGroup[ passIx ].InstanceCount() == 0 )
 		{
-			assert( drawGroup[ passIx ].InstanceCount() < MaxSurfaces );
-
-			if( drawGroup[ passIx ].InstanceCount() == 0 )
-			{
-				continue;
-			}
-
-			const drawSurfInstance_t* instances = drawGroup[ passIx ].Instances();
-			for( uint32_t surfIx = 0; surfIx < drawGroup[ passIx ].InstanceCount(); ++surfIx )
-			{
-				const uint32_t instanceId = drawGroupOffset[ passIx ] + drawGroup[ passIx ].InstanceId( surfIx );
-				m_surfBuffer[ instanceId ].prevModel = ( currentFrame > 0 ) ? m_surfBuffer[ instanceId ].model : instances[ surfIx ].modelMatrix.Transpose();
-				m_surfBuffer[ instanceId ].model = instances[ surfIx ].modelMatrix.Transpose();
-				m_surfBuffer[ instanceId ].diffuseIblCubeId = instances[ surfIx ].diffuseIblId;
-				m_surfBuffer[ instanceId ].envCubeId = instances[ surfIx ].envMapId;
-
-				const surfaceUpload_t& upload = drawGroup[ passIx ].SurfUpload( instances[ surfIx ].surfId );
-				const drawSurf_t& surf = drawGroup[ passIx ].DrawSurf( instances[ surfIx ].surfId );
-				m_surfBuffer[ instanceId ].vertexOffset = upload.vertexOffset;
-				m_surfBuffer[ instanceId ].firstIndex = upload.firstIndex;
-				m_surfBuffer[ instanceId ].materialId = static_cast<uint32_t>( surf.sortKey.materialId );
-			}
+			continue;
 		}
 
-		m_surfParmeters.SetPos( 0 );
-		m_surfParmeters.CopyData( m_surfBuffer, sizeof( gpuSurface_t ) * MaxSurfaces );
+		drawGroup[ passIx ].UpdateSurfaceBuffer( currentFrame );
 	}
 
 	// Bindings
 	if( m_lastUpdateFrame != currentFrame )
 	{
-		m_viewParms->Bind( BINDING_NAME( modelBuffer ), &m_surfParmeters );
+		for( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
+		{
+			for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+			{
+				DrawPass* pass = passes[ multiViewIndex ][ passIx ];
+				if( pass == nullptr || drawGroup[ passIx ].InstanceCount() == 0 )
+				{
+					continue;
+				}
+				pass->parms->Bind( BINDING_NAME( modelBuffer ), drawGroup[ passIx ].SurfaceBuffer() );
+			}
+		}
 
 		m_lastUpdateFrame = currentFrame;
 	}
@@ -366,11 +352,6 @@ uint32_t RenderView::ClearStencil() const
 }
 
 
-const ShaderBindParms* RenderView::BindParms() const
-{
-	return m_viewParms;
-}
-
 // Deprecated. RenderViews no longer own a framebuffer
 vec2i RenderView::GetFrameSize() const
 {
@@ -422,12 +403,6 @@ const mat4x4f& RenderView::GetPreviousViewProjMatrix( const uint32_t multiViewIn
 int32_t RenderView::GetViewBufferUploadId( const int32_t multiViewIndex ) const
 {
 	return m_uploadViewIds[ multiViewIndex ];
-}
-
-
-int32_t RenderView::GetSurfaceBufferId() const
-{
-	return m_surfaceBufferId;
 }
 
 
@@ -510,6 +485,12 @@ const void RenderView::Commit()
 bool RenderView::IsCommitted() const
 {
 	return m_committed;
+}
+
+
+void RenderView::PackageDrawGroups()
+{
+	assert( 0 ); // TODO
 }
 
 

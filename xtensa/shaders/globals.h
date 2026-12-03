@@ -88,13 +88,12 @@
                                                         SAMPLER( SET, 7, bilinearSamplerClampBorder );				\
                                                         SAMPLER_COMP( SET, 9, depthShadowSampler );
 
-#define VIEW_BINDS( SET )                               MODEL_LAYOUT( SET, 0 )
-
 #define PASS_BINDS( SET, TEXTYPE )                                                                                  \
                                                         LIGHT_LAYOUT( SET, 0 )                                      \
                                                         CODE_IMAGE_LAYOUT( SET, 1, TEXTYPE )                        \
                                                         CODE_IMAGE_CUBE_LAYOUT( SET, 2 )                            \
-                                                        STENCIL_LAYOUT( SET, 3, TEXTYPE )
+                                                        STENCIL_LAYOUT( SET, 3, TEXTYPE )                           \
+                                                        MODEL_LAYOUT( SET, 4 )
 
 // ============================================================
 // Vertex shader I/O
@@ -119,8 +118,7 @@ struct vsToPsInterpolators
 
 #define VS_LAYOUT_STANDARD( TEXTYPE )                                                                               \
                                                         GLOBAL_BINDS( 0 )                                           \
-                                                        VIEW_BINDS( 1 )                                             \
-                                                        PASS_BINDS( 2, TEXTYPE )                                    \
+                                                        PASS_BINDS( 1, TEXTYPE )                                    \
                                                         MATERIAL_PUSH_CONSTANTS
 
 // ============================================================
@@ -138,8 +136,7 @@ struct psOutput_t
 
 #define PS_LAYOUT_STANDARD( TEXTYPE )                                                                               \
                                                         GLOBAL_BINDS( 0 )                                           \
-                                                        VIEW_BINDS( 1 )                                             \
-                                                        PASS_BINDS( 2, TEXTYPE )                                    \
+                                                        PASS_BINDS( 1, TEXTYPE )                                    \
                                                         MATERIAL_PUSH_CONSTANTS
 
 #define PS_LAYOUT_IMAGE_SHADER( TEXTYPE, USERTYPE )                                                                \
