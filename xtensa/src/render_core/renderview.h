@@ -13,6 +13,15 @@ class RenderContext;
 
 static const uint32_t MaxMultiViews = 6; // Max of 6 because of cubemaps
 
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+//                                                                                                   // 
+// RenderView: Core abstraction for rendedring                                                       //
+//     * Represents a single camera view of a scene rendered to an image                             //
+//     * Generalized so that an "image" can be a cubemap or stereoscopic view                        //
+//     * THis is the first class citizen for the renderer. The renderer processes RenderViews        //
+//                                                                                                   //
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
 // Defines how a render view draws geometry to an image
 // These are mutually exclusive since they define specific data-flows
 enum class renderViewMode_t : uint32_t
