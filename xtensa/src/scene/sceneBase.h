@@ -71,18 +71,6 @@ public:
 	float						defaultFar = 1000.0f;
 	Entity*						selectedEntity = nullptr;
 
-	// Entities needing a full re-commit this frame
-	std::vector<Entity*>		commitList;
-
-	// Entities that only moved this frame
-	std::vector<Entity*>		updateList;
-
-	inline void ClearCommitLists()
-	{
-		commitList.clear();
-		updateList.clear();
-	}
-
 	virtual void Update() {}
 	virtual void Init() {}
 	virtual void Shutdown() {}

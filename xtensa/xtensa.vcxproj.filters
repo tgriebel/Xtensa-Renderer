@@ -5,6 +5,9 @@
     <ClCompile Include="scenes\chess\chessScene.cpp">
       <Filter>Scene Types</Filter>
     </ClCompile>
+    <ClCompile Include="scenes\physicsScene\physicsScene.cpp">
+      <Filter>Scene Types</Filter>
+    </ClCompile>
     <ClCompile Include="..\external\imgui\imgui.cpp">
       <Filter>external\imgui</Filter>
     </ClCompile>
@@ -161,6 +164,9 @@
     <ClCompile Include="src\scene\entity.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\scene\particleSystem.cpp">
+      <Filter>Scene</Filter>
+    </ClCompile>
     <ClCompile Include="src\asset_types\gpuProgram.cpp">
       <Filter>Asset Classes</Filter>
     </ClCompile>
@@ -238,6 +244,9 @@
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="scenes\chess\chessScene.h">
+      <Filter>Scene Types</Filter>
+    </ClInclude>
+    <ClInclude Include="scenes\physicsScene\physicsScene.h">
       <Filter>Scene Types</Filter>
     </ClInclude>
     <ClInclude Include="..\external\imgui\imconfig.h">
@@ -412,6 +421,9 @@
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\scene\entity.h">
+      <Filter>Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\particleSystem.h">
       <Filter>Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\asset_types\gpuProgram.h">

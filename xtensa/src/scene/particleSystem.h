@@ -7,8 +7,8 @@ struct particle_t
 {
 	vec3f	position;
 	vec3f	velocity;
-	vec3f	acceleration;
-	float	mass;
+	vec3f	force;
+	float	mass = 1.0f;
 };
 
 

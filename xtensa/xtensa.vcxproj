@@ -196,6 +196,7 @@
     <ClInclude Include="..\external\tiny_obj_loader.h" />
     <ClInclude Include="scenes\chess\chessScene.h" />
     <ClInclude Include="scenes\emu\nesScene.h" />
+    <ClInclude Include="scenes\physicsScene\physicsScene.h" />
     <ClInclude Include="src\scene\sceneParser.h" />
     <ClInclude Include="scenes\emu\tomtendoCore.h" />
     <FxCompile Include="shaders\bilateralBlur.ps.hlsl">
@@ -363,6 +364,7 @@
     <ClInclude Include="src\scene\camera.h" />
     <ClInclude Include="src\scene\codeAssets.h" />
     <ClInclude Include="src\scene\entity.h" />
+    <ClInclude Include="src\scene\particleSystem.h" />
     <ClInclude Include="src\scene\mtInterface.h" />
     <ClInclude Include="src\scene\sceneBase.h" />
     <ClInclude Include="src\app\cvar.h" />
@@ -417,6 +419,7 @@
     <ClCompile Include="..\external\tinyfiledialogs\tinyfiledialogs.c" />
     <ClCompile Include="scenes\chess\chessScene.cpp" />
     <ClCompile Include="scenes\emu\nesScene.cpp" />
+    <ClCompile Include="scenes\physicsScene\physicsScene.cpp" />
     <ClCompile Include="src\scene\sceneParser.cpp" />
     <ClCompile Include="src\app\appScene.cpp" />
     <ClCompile Include="src\asset_types\binaryFile.cpp" />
@@ -444,6 +447,7 @@
     <ClCompile Include="src\scene\camera.cpp" />
     <ClCompile Include="src\scene\codeAssets.cpp" />
     <ClCompile Include="src\scene\entity.cpp" />
+    <ClCompile Include="src\scene\particleSystem.cpp" />
     <ClCompile Include="src\scene\sceneBase.cpp" />
     <ClCompile Include="src\app\cvar.cpp" />
     <ClCompile Include="src\app\window.cpp" />

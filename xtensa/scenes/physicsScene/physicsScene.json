@@ -1,0 +1,314 @@
+{
+  "sceneClass": "physicsScene",
+  "type": "scene",
+  "reflink": "shaders_common.json",
+  "reflink": "image_common.json",
+  "skyName": "chapel",
+  "images": [
+  ],
+  "materials": [
+    {
+      "name": "Floor",
+      "KdR": 1.0,
+      "KdG": 1.0,
+      "KdB": 1.0,
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "LitOpaque",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_darkGrey"
+      }
+    },
+    {
+      "name": "Border",
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "Basic",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_black"
+      }
+    },
+    {
+      "name": "CubeField",
+      "KdR": 1.0,
+      "KdG": 1.0,
+      "KdB": 1.0,
+      "roughness": 0.6,
+      "metalness": 0.1,
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "LitOpaque",
+          "perms": [ "" ]
+        }
+      },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "_darkGrey"
+      }
+    },
+    {
+      "name": "ShinyBall",
+      "KdR": 0.75,
+      "KdG": 0.05,
+      "KdB": 0.08,
+      "roughness": 0.08,
+      "metalness": 0.0,
+      "shaders": {
+        "DRAWPASS_SHADOW": {
+          "shader": "Shadow",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_PREPASS": {
+          "shader": "Prepass",
+          "perms": [ "" ]
+        },
+        "DRAWPASS_OPAQUE": {
+          "shader": "LitOpaque",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
+      "name": "CubeFieldGlass",
+      "opacity": 0.6,
+      "ior": 1.3,
+      "illum": 7.0,
+      "roughness": 0.4,
+      "transmissionFactor": 0.1,
+      "TfR": 0.85,
+      "TfG": 0.95,
+      "TfB": 1.0,
+      "shaders": {
+        "DRAWPASS_TRANS": {
+          "shader": "Glass",
+          "perms": [ "" ]
+        }
+      }
+    },
+    {
+      "name": "Particle_circle_01",
+      "KdR": 1.0, "KdG": 0.25, "KdB": 0.25,
+      "opacity": 1.0, "roughness": 1.0, "metalness": 0.0,
+      "KeR": 1.0, "KeG": 0.15, "KeB": 0.15, "emissiveStrength": 3.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "LitTrans", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_01.png",
+        "GGX_EMISSIVE_MAP_SLOT": "textures/kenney_asset_particles/circle_01.png"
+      }
+    },
+    {
+      "name": "Particle_circle_02",
+      "KdR": 1.0, "KdG": 0.25, "KdB": 0.25,
+      "opacity": 1.0, "roughness": 1.0, "metalness": 0.0,
+      "KeR": 1.0, "KeG": 0.15, "KeB": 0.15, "emissiveStrength": 3.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "LitTrans", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_02.png",
+        "GGX_EMISSIVE_MAP_SLOT": "textures/kenney_asset_particles/circle_02.png"
+      }
+    },
+    {
+      "name": "Particle_circle_03",
+      "KdR": 1.0, "KdG": 0.25, "KdB": 0.25,
+      "opacity": 1.0, "roughness": 1.0, "metalness": 0.0,
+      "KeR": 1.0, "KeG": 0.15, "KeB": 0.15, "emissiveStrength": 3.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "LitTrans", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_03.png",
+        "GGX_EMISSIVE_MAP_SLOT": "textures/kenney_asset_particles/circle_03.png"
+      }
+    },
+    {
+      "name": "Particle_circle_04",
+      "KdR": 1.0, "KdG": 0.25, "KdB": 0.25,
+      "opacity": 1.0, "roughness": 1.0, "metalness": 0.0,
+      "KeR": 1.0, "KeG": 0.15, "KeB": 0.15, "emissiveStrength": 3.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "LitTrans", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_04.png",
+        "GGX_EMISSIVE_MAP_SLOT": "textures/kenney_asset_particles/circle_04.png"
+      }
+    },
+    {
+      "name": "Particle_circle_05",
+      "KdR": 1.0, "KdG": 0.25, "KdB": 0.25,
+      "opacity": 1.0, "roughness": 1.0, "metalness": 0.0,
+      "KeR": 1.0, "KeG": 0.15, "KeB": 0.15, "emissiveStrength": 3.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "LitTrans", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png",
+        "GGX_EMISSIVE_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png"
+      }
+    },
+    {
+      "name": "Ping_circle_01",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_01.png"
+      }
+    },
+    {
+      "name": "Ping_circle_02",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_02.png"
+      }
+    },
+    {
+      "name": "Ping_circle_03",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_03.png"
+      }
+    },
+    {
+      "name": "Ping_circle_04",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_04.png"
+      }
+    },
+    {
+      "name": "Ping_circle_05",
+      "KdR": 1.0, "KdG": 1.0, "KdB": 0.2,
+      "emissiveStrength": 10.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/circle_05.png"
+      }
+    },
+    {
+      "name": "Burst_star_01",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_01.png"
+      }
+    },
+    {
+      "name": "Burst_star_02",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_02.png"
+      }
+    },
+    {
+      "name": "Burst_star_03",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_03.png"
+      }
+    },
+    {
+      "name": "Burst_star_04",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_04.png"
+      }
+    },
+    {
+      "name": "Burst_star_05",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_05.png"
+      }
+    },
+    {
+      "name": "Burst_star_06",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_06.png"
+      }
+    },
+    {
+      "name": "Burst_star_07",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_07.png"
+      }
+    },
+    {
+      "name": "Burst_star_08",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_08.png"
+      }
+    },
+    {
+      "name": "Burst_star_09",
+      "KdR": 1.0, "KdG": 0.2, "KdB": 0.2,
+      "emissiveStrength": 1000.0,
+      "shaders": { "DRAWPASS_TRANS": { "shader": "Basic", "perms": [ "" ] } },
+      "textures": {
+        "GGX_ALBEDO_MAP_SLOT": "textures/kenney_asset_particles/star_09.png"
+      }
+    },
+    {
+      "name": "EquirectangularSky",
+      "shaders": {
+        "DRAWPASS_SKYBOX": {
+          "shader": "Sky",
+          "perms": [ "skycube" ]
+        }
+      },
+      "textures": {
+        "TEXTURE_SLOT_0": "chapel_env.img"
+      }
+    }
+  ],
+  "camera": [ 0.0, -18.0, 22.0 ]
+}

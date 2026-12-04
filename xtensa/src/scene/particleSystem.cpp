@@ -50,8 +50,10 @@ void ParticleSystem::Integrate( const float dt )
 	{
 		particle_t& particle = m_pool[ i ];
 
-		particle.velocity += dt * particle.acceleration;
+		const vec3f acceleration = ( particle.force / particle.mass );
+
+		particle.velocity += dt * acceleration;
 		particle.position += dt * particle.velocity;
-		particle.acceleration = vec3f( 0.0f );
+		particle.force = vec3f( 0.0f );
 	}
 }

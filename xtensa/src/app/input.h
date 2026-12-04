@@ -4,7 +4,7 @@
 
 #define KEY( k ) KEY_##k = (#k[0])
 
-enum key_t
+enum key_t : uint32_t
 {
 	KEY( 0 ),
 	KEY( 1 ),
@@ -200,42 +200,75 @@ private:
 };
 
 
+enum class keyState_t : uint8_t
+{
+	KEY_PRESSED,
+	KEY_RELEASED,
+	KEY_REPEATED,
+};
+
+
 class Input
 {
 public:
+
 	Input()
 	{
 		ClearKeyHistory();
 	}
 
-	bool IsKeyPressed( const char key ) {
-		return keys[ key ];
+
+	inline bool IsKeyPressed( const char key ) {
+		return ( keys[ key ] == keyState_t::KEY_PRESSED ) || ( keys[key] == keyState_t::KEY_REPEATED );
 	}
 
-	const Mouse& GetMouse() const {
+
+	inline bool IsKeyReleased( const char key )
+	{
+		return IsKeyPressed( key ) && ( keysDownPrev[ (uint8_t)key ] == false );
+	}
+
+
+	inline const Mouse& GetMouse() const
+	{
 		return mouse;
 	}
 
-	void NewFrame()
+
+	inline void NewFrame()
 	{
 		mouse.NewFrame();
-		memcpy( keys, keys, 255 );
+
+		for ( int32_t i = 0; i < 256; ++i ) {
+			keysDownPrev[ i ] = ( keys[ i ] == keyState_t::KEY_PRESSED ) || ( keys[ i ] == keyState_t::KEY_REPEATED );
+		}
 	}
 
 private:
-	Mouse	mouse;
-	bool	keys[ 256 ];
 
-	void SetKey( const char key, const bool value ) {
+	Mouse		mouse;
+	keyState_t	keys[ 256 ];
+	bool		keysDownPrev[ 256 ];
+
+
+	void SetKey( const char key, const keyState_t value )
+	{
 		keys[ key ] = value;
 	}
 
-	Mouse& GetMouseRef() {
+
+	Mouse& GetMouseRef()
+	{
 		return mouse;
 	}
 
-	void ClearKeyHistory() {
-		memset( keys, 0, 255 );
+
+	void ClearKeyHistory() 
+	{
+		for ( int32_t i = 0; i < 256; ++i ) {
+			keys[ i ] = keyState_t::KEY_RELEASED;
+		}
+		memset( keysDownPrev, 0, sizeof( keysDownPrev ) );
 	}
 
 #ifdef USE_GLFW

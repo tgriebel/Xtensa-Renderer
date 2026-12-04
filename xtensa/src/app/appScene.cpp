@@ -2,6 +2,7 @@
 #include <gfxcore/core/util.h>
 #include "io.h"
 #include "window.h"
+#include "cvar.h"
 #include "../scene/entity.h"
 #include "../scene/sceneBase.h"
 #include "../globals/render_util.h"
@@ -20,8 +21,9 @@
 #include "../render_core/allocator.h"
 #include "../globals/assetDefs.h"
 
-extern Scene* g_scene;
-extern Renderer g_renderer;
+extern Scene*	g_scene;
+extern Renderer	g_renderer;
+extern CVar	c_editorMode;
 
 #if defined( USE_IMGUI )
 extern imguiControls_t g_imguiControls;
@@ -168,7 +170,12 @@ void UpdateScene( Scene* scene )
 	smoothDeltaTime = 0.9f * smoothDeltaTime + 0.1f * dt;
 
 	// Key controls
+	if( c_editorMode.GetBool() )
 	{
+		if ( g_window.input.IsKeyReleased( KEY_LEFT_ALT ) ) {
+			g_window.ToggleMouseLocked();
+		}
+
 		if ( g_window.input.IsKeyPressed( KEY_D ) ) {
 			scene->mainCamera->Truck( cameraSpeed * dt );
 		}
@@ -221,7 +228,7 @@ void UpdateScene( Scene* scene )
 	scene->mainCamera->SetFov( scene->mainCamera->GetFov(), g_window.QueryWindowFrameBufferAspect() );
 
 	const Mouse& mouse = g_window.input.GetMouse();
-	if ( mouse.IsCentered() )
+	if ( c_editorMode.GetBool() && mouse.IsCentered() )
 	{
 		const float maxSpeed = mouse.Speed() * smoothDeltaTime;
 		const float yawDelta = -maxSpeed * mouse.DX();

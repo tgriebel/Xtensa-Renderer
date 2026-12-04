@@ -40,6 +40,7 @@ public:
 	void					EndFrame();
 	bool					IsOpen() const;
 	bool					IsMouseLocked() const;
+	void					ToggleMouseLocked() { mouseLocked = mouseLocked ? false : true; }
 	std::string				OpenFileDialog( const std::string& title, const std::vector<const char*>& filters, const std::string& filterDesc );
 	void					PumpMessages();
 	vec2f					GetNdc( const float x, const float y );
@@ -64,7 +65,6 @@ private:
 
 #ifdef USE_GLFW
 	friend void FramebufferResizeCallback( GLFWwindow* window, int width, int height );
-	friend void KeyCallback( GLFWwindow* window, int key, int scancode, int action, int mods );
 	friend void MousePressCallback( GLFWwindow* window, int button, int action, int mods );
 	friend void MouseMoveCallback( GLFWwindow* window, double xpos, double ypos );
 #endif

@@ -106,15 +106,22 @@ void KeyCallback( GLFWwindow* window, int key, int scancode, int action, int mod
 
 	for( uint32_t k = 0; k < mappedKeys; ++k )
 	{
-		if( key == GlfwKeyMap[k].glfwKey ) {
-			app->input.SetKey( GlfwKeyMap[ k ].key, ( action != GLFW_RELEASE ) );
-			break;
-		}
-	}
-
-	if ( key == GLFW_KEY_LEFT_ALT ) {
-		if ( action != GLFW_RELEASE ) {
-			app->mouseLocked = !app->mouseLocked;
+		if( key == GlfwKeyMap[k].glfwKey )
+		{
+			switch( action )
+			{
+			case GLFW_PRESS:
+				app->input.SetKey( GlfwKeyMap[ k ].key, keyState_t::KEY_PRESSED );
+				break;
+			case GLFW_RELEASE:
+				app->input.SetKey( GlfwKeyMap[ k ].key, keyState_t::KEY_RELEASED );
+				break;
+			case GLFW_REPEAT:
+				app->input.SetKey( GlfwKeyMap[ k ].key, keyState_t::KEY_REPEATED );
+				break;
+			default:
+				break;
+			}
 		}
 	}
 }
