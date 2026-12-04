@@ -2,7 +2,7 @@
 
 #include <cinttypes>
 #include <vector>
-#include <GfxCore/acceleration/aabb.h>
+#include <GfxCore/primitives/aabb.h>
 #include <GfxCore/primitives/geom.h>
 #include <SysCore/handle.h>
 

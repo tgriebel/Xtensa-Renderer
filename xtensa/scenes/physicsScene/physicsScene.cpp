@@ -37,6 +37,7 @@ void PhysicsScene::Init()
 		floor->SetOrigin( vec3f( 0.0f, 0.0f, -0.5f * FloorThickness ) ); // Top face sits at z = 0, where balls rest
 		floor->SetFlag( ENT_FLAG_NO_SHADOWS );
 		entities.push_back( floor );
+		m_floor = floor;
 	}
 
 	const float ballRadius = TileSize * Ball::Radius;
@@ -77,9 +78,22 @@ void PhysicsScene::Init()
 
 void PhysicsScene::ApplyCollisionForces()
 {
-	// `m_ballGrid` is set before physics steps, but the collision forces don't need high-accuracy
 	const float ballRadius = TileSize * Ball::Radius;
 	const float collisionDistance = 2.0f * ballRadius;
+
+	// Build spatial grid for collision detection
+	{
+		const float ballRadius = TileSize * Ball::Radius;
+		const vec3f gridOrigin = vec3f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize, 0.0f );
+		const int32_t cellsZ = static_cast<int32_t>( DropHeightMax + ( 2.0f * ballRadius ) ) + 1;
+
+		m_ballGrid.Build( BallCount, TileSize, GridWidth, GridHeight, cellsZ, gridOrigin,
+			[ this ]( const int32_t i, vec3f& outPoint, Ball*& outItem )
+			{
+				outPoint = m_ballPool[ i ].GetOrigin();
+				outItem = &m_ballPool[ i ];
+			} );
+	}
 
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
@@ -113,11 +127,13 @@ void PhysicsScene::ApplyCollisionForces()
 			candidate->particle->force += force;
 		};
 
-		for ( int32_t nz = cz - 1; nz <= cz + 1; ++nz )
+		const int32_t searchRadius = static_cast<int32_t>( ceilf( collisionDistance / m_ballGrid.CellSize() ) );
+
+		for ( int32_t nz = cz - searchRadius; nz <= cz + searchRadius; ++nz )
 		{
-			for ( int32_t ny = cy - 1; ny <= cy + 1; ++ny )
+			for ( int32_t ny = cy - searchRadius; ny <= cy + searchRadius; ++ny )
 			{
-				for ( int32_t nx = cx - 1; nx <= cx + 1; ++nx ) 
+				for ( int32_t nx = cx - searchRadius; nx <= cx + searchRadius; ++nx )
 				{
 					m_ballGrid.ForEachInCell( nx, ny, nz, visit );
 				}
@@ -149,20 +165,26 @@ void PhysicsScene::ApplyGravity()
 
 void PhysicsScene::ApplyFloorCollision()
 {
-	const float restHeight = TileSize * Ball::Radius; // Ball center height when resting on the floor
+	const vec3f localTopOffset( 0.0f, 0.0f, m_floor->GetLocalBounds().GetMax()[ 2 ] * m_floor->GetScale()[ 2 ] );
+	const vec3f floorPoint = m_floor->GetOrigin() + ( m_floor->GetRotation() * vec4f( localTopOffset, 0.0f ) ).xyz;
+	const vec3f floorNormal = Normalize( ( m_floor->GetRotation() * vec4f( 0.0f, 0.0f, 1.0f, 0.0f ) ).xyz );
+	const Plane floorPlane = Plane::FromPointNormal( floorPoint, floorNormal );
+
+	const float ballRadius = TileSize * Ball::Radius;
 
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
 		Ball& ball = m_ballPool[ i ];
 
-		if ( ball.particle->position.z >= restHeight ) {
+		if ( floorPlane.SignedDistance( ball.particle->position ) >= ballRadius ) {
 			continue;
 		}
 
-		ball.particle->position.z = restHeight;
+		ball.particle->position = floorPlane.ClosestPoint( ball.particle->position ) + ( ballRadius * floorPlane.normal );
 
-		if ( ball.particle->velocity.z < 0.0f ) {
-			ball.particle->velocity.z *= -FloorRestitution; // Reflect and lose energy on impact
+		const float normalVelocity = Dot( ball.particle->velocity, floorPlane.normal );
+		if ( normalVelocity < 0.0f ) {
+			ball.particle->velocity -= ( 1.0f + FloorRestitution ) * normalVelocity * floorPlane.normal;
 		}
 
 		ball.SetOrigin( ball.particle->position );
@@ -218,19 +240,6 @@ void PhysicsScene::Update()
 		return;
 	}
 
-	// Build ball grid once. It will lag behind actual update positions, but that's ok since movement is still small relative to the grid cell size
-	{
-		const float ballRadius = TileSize * Ball::Radius;
-		const vec3f gridOrigin = vec3f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize, 0.0f );
-		const int32_t cellsZ = static_cast<int32_t>( DropHeightMax + ( 2.0f * ballRadius ) ) + 1;
-
-		m_ballGrid.Build( BallCount, TileSize, GridWidth, GridHeight, cellsZ, gridOrigin,
-			[ this ]( const int32_t i, vec3f& outPoint, Ball*& outItem )
-			{
-				outPoint = m_ballPool[ i ].GetOrigin();
-				outItem = &m_ballPool[ i ];
-			} );
-	}
 
 	for( int32_t step = 0; step < PhysicsSteps; ++step )
 	{

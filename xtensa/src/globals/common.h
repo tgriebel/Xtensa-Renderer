@@ -47,7 +47,7 @@
 #include <GfxCore/math/vector.h>
 #include <GfxCore/image/color.h>
 #include <GfxCore/primitives/geom.h>
-#include <GfxCore/acceleration/aabb.h>
+#include <GfxCore/primitives/aabb.h>
 
 #include <SysCore/handle.h>
 #include <SysCore/common.h>

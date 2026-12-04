@@ -12,6 +12,7 @@
 #include <GfxCore/core/util.h>
 #include <GfxCore/math/samplerGen.h>
 #include <GfxCore/acceleration/spatialGrid.h>
+#include <GfxCore/primitives/plane.h>
 #include <vector>
 #include <cmath>
 
@@ -22,7 +23,7 @@ static constexpr int32_t	GridHeight		= 100;
 class Ball : public Entity
 {
 public:
-	static constexpr float Radius = 0.4f;		// For collision, assumes spherical bounds
+	static constexpr float Radius = 1.0f;		// For collision, assumes spherical bounds
 
 	particle_t* particle = nullptr;
 };
@@ -56,7 +57,8 @@ private:
 	ParticleSystem					m_ballParticleSystem{ BallCount };	// Sized to actual need -- default capacity is 100000
 	Ball							m_ballPool[ BallCount ];
 	SpatialGrid<Ball*>				m_ballGrid;
-	bool							m_started = false;	
+	Entity*							m_floor = nullptr;
+	bool							m_started = false;
 
 	// Semi-implicit-euler isn't stable at large steps, this is used to take sub-frame delta steps
 	inline float GetPhysicsStepDeltaTime( const float dt ) const

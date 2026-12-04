@@ -1,7 +1,7 @@
 #pragma once
 
 #include <GfxCore/math/matrix.h>
-#include <GfxCore/acceleration/aabb.h>
+#include <GfxCore/primitives/aabb.h>
 #include <SysCore/handle.h>
 
 enum entityFlags_t
