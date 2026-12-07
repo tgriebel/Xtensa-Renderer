@@ -50,6 +50,12 @@ struct Ray;
 
 extern AssetManager g_assets;
 
+
+// Filters scene-level ray queries
+using traceFilter_t = bool ( * )( const Entity* ent );
+bool FilterSelectable( const Entity* ent );
+
+
 class Scene
 {
 private:
@@ -58,6 +64,7 @@ private:
 	std::chrono::nanoseconds	dt;
 	std::chrono::nanoseconds	totalTime;
 	uint64_t					frameNumber;
+
 public:
 	Camera*						mainCamera;
 	Camera						camera2D;
@@ -74,6 +81,8 @@ public:
 	virtual void Update() {}
 	virtual void Init() {}
 	virtual void Shutdown() {}
+
+	void Tick();
 
 	inline void AdvanceFrame()
 	{
@@ -129,7 +138,8 @@ public:
 	}
 
 	void			CreateEntityBounds( const hdl_t modelHdl, Entity& entity );
-	Entity*			GetTracedEntity( const Ray& ray );
+
+	Entity*			GetTracedEntity( const Ray& ray, traceFilter_t filter = nullptr );
 
 	// Thread-safe, globally unique, monotonically increasing handle
 	static hdl_t	GenerateUniqueHandle();

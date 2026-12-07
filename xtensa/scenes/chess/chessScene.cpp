@@ -147,7 +147,11 @@ void ChessScene::Update()
 	if ( ( mouse.IsCentered() == false ) && mouse.LeftClicked() )
 	{
 		Ray ray = mainCamera->GetViewRay( vec2f( 0.5f * mouse.XNormalized() + 0.5f, 0.5f * mouse.YNormalized() + 0.5f ) );
-		selectedEntity = GetTracedEntity( ray );
+		selectedEntity = GetTracedEntity( ray, &FilterSelectable );
+
+		if( selectedEntity->HasFlag( ENT_FLAG_SELECTABLE ) == false ) {
+			selectedEntity = nullptr;
+		}
 
 		if ( selectedEntity != nullptr )
 		{
@@ -198,12 +202,6 @@ void ChessScene::Update()
 	{
 		const uint32_t pieceIx = pieceEntities[ entityIx ];
 		PieceEntity* ent = reinterpret_cast<PieceEntity*>( entities[ pieceIx ] );
-		if ( ent == selectedEntity ) {
-			ent->outline = true;
-		}
-		else {
-			ent->outline = false;
-		}
 
 		const pieceInfo_t info = chessEngine.GetInfo( ent->handle );
 		num_t x, y;

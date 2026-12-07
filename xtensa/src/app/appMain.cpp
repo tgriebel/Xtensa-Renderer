@@ -91,6 +91,7 @@ MakeCVar( BOOL,		r_dof, true );
 MakeCVar( BOOL,		r_rtReflection, true );
 MakeCVar( BOOL,		c_imgui, true );
 MakeCVar( BOOL,		c_editorMode, true );
+MakeCVar( BOOL,		c_freeCamera, true );
 MakeCVar( INT,		r_fullscreenMode, 0 );
 MakeCVar( INT,		r_windowWidth, -1 );
 MakeCVar( INT,		r_windowHeight, -1 );

@@ -5,11 +5,28 @@
 #include "entity.h"
 #include <SysCore/log.h>
 #include "../globals/assetDefs.h"
+#include "../app/cvar.h"
+
+extern CVar c_editorMode;
+
+bool FilterSelectable( const Entity* ent )
+{
+	return ent->HasFlag( ENT_FLAG_SELECTABLE );
+}
+
 
 hdl_t Scene::GenerateUniqueHandle()
 {
 	static std::atomic<uint64_t> nextHandle{ 1 };
 	return hdl_t( nextHandle.fetch_add( 1, std::memory_order_relaxed ) );
+}
+
+
+void Scene::Tick()
+{
+	if ( !c_editorMode.GetBool() ) {
+		Update();
+	}
 }
 
 
@@ -27,7 +44,7 @@ void Scene::CreateEntityBounds( const hdl_t modelHdl, Entity& entity )
 }
 
 
-Entity* Scene::GetTracedEntity( const Ray& ray )
+Entity* Scene::GetTracedEntity( const Ray& ray, traceFilter_t filter )
 {
 	Entity* closestEnt = nullptr;
 	float closestT = FLT_MAX;
@@ -35,18 +52,21 @@ Entity* Scene::GetTracedEntity( const Ray& ray )
 	for ( uint32_t i = 0; i < entityNum; ++i )
 	{
 		Entity* ent = entities[ i ];
-		if ( !ent->HasFlag( ENT_FLAG_SELECTABLE ) ) {
+		if ( ( filter != nullptr ) && !filter( ent ) ) {
 			continue;
 		}
+
 		float t0, t1;
-		
+
 		const vec3f min = ( ent->GetMatrix() * vec4f( ent->GetLocalBounds().GetMin(), 1.0f ) ).xyz;
 		const vec3f max = ( ent->GetMatrix() * vec4f( ent->GetLocalBounds().GetMax(), 1.0f ) ).xyz;
 
 		const AABB bounds = AABB( min, max );
 
-		if ( bounds.Intersect( ray, t0, t1 ) ) {
-			if ( t0 < closestT ) {
+		if ( bounds.Intersect( ray, t0, t1 ) )
+		{
+			if ( t0 < closestT )
+			{
 				closestT = t0;
 				closestEnt = ent;
 			}

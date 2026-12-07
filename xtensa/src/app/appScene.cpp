@@ -24,6 +24,7 @@
 extern Scene*	g_scene;
 extern Renderer	g_renderer;
 extern CVar	c_editorMode;
+extern CVar	c_freeCamera;
 
 #if defined( USE_IMGUI )
 extern imguiControls_t g_imguiControls;
@@ -38,6 +39,7 @@ void DrawEntityDebugMenu();
 void DrawOutlinerDebugMenu();
 void DrawDrawGroupDebugMenu();
 void DeviceDebugMenu();
+
 
 void InitScene( Scene* scene )
 {
@@ -81,6 +83,22 @@ void InitScene( Scene* scene )
 		scene->CreateEntityBounds( ModelLib().RetrieveHdl( "_skybox" ), *ent );
 		ent->name = "_sky";
 		ent->SetFlag( ENT_FLAG_CAMERA_LOCKED );
+		scene->entities.push_back( ent );
+	}
+
+	{
+		ModelLoader* loader = new ModelLoader();
+		loader->SetModelPath( ModelPath );
+		loader->SetTexturePath( TexturePath );
+		loader->SetModelName( "models/axis/axis.obj" );
+		loader->SetAssetRef( &g_assets );
+		hdl_t axisHdl = ModelLib().AddDeferred( "_axisGizmo", loader_t( loader ) );
+		ModelLib().Find( axisHdl )->Load();
+
+		Entity* ent = new Entity();
+		scene->CreateEntityBounds( axisHdl, *ent );
+		ent->name = "_axisGizmo";
+		ent->SetFlag( ENT_FLAG_NO_DRAW );
 		scene->entities.push_back( ent );
 	}
 
@@ -169,8 +187,10 @@ void UpdateScene( Scene* scene )
 	static float smoothDeltaTime = 0.0f;
 	smoothDeltaTime = 0.9f * smoothDeltaTime + 0.1f * dt;
 
-	// Key controls
-	if( c_editorMode.GetBool() )
+	const Mouse& mouse = g_window.input.GetMouse();
+
+	// Mouse & Keyboard controls
+	if( c_freeCamera.GetBool() )
 	{
 		if ( g_window.input.IsKeyReleased( KEY_LEFT_ALT ) ) {
 			g_window.ToggleMouseLocked();
@@ -224,22 +244,40 @@ void UpdateScene( Scene* scene )
 		if ( g_window.input.IsKeyPressed( KEY_SUB ) ) {
 			scene->mainCamera->SetFov( scene->mainCamera->GetFov() - Radians( 0.1f ), g_window.QueryWindowFrameBufferAspect() );
 		}
+
+		if( mouse.IsCentered() )
+		{
+			const float maxSpeed = mouse.Speed() * smoothDeltaTime;
+			const float yawDelta = -maxSpeed * mouse.DX();
+			const float pitchDelta = maxSpeed * mouse.DY();
+			scene->mainCamera->Pan( yawDelta );
+			scene->mainCamera->Tilt( pitchDelta );
+		}
 	}
+	
+	// Apply the aspect ratio
 	scene->mainCamera->SetFov( scene->mainCamera->GetFov(), g_window.QueryWindowFrameBufferAspect() );
 
-	const Mouse& mouse = g_window.input.GetMouse();
-	if ( c_editorMode.GetBool() && mouse.IsCentered() )
-	{
-		const float maxSpeed = mouse.Speed() * smoothDeltaTime;
-		const float yawDelta = -maxSpeed * mouse.DX();
-		const float pitchDelta = maxSpeed * mouse.DY();
-		scene->mainCamera->Pan( yawDelta );
-		scene->mainCamera->Tilt( pitchDelta );
-	}
-	else if ( mouse.LeftClicked() )
+	if ( ( mouse.IsCentered() == false ) && mouse.LeftClicked() )
 	{
 		Ray ray = scene->mainCamera->GetViewRay( vec2f( 0.5f * mouse.XNormalized() + 0.5f, 0.5f * mouse.YNormalized() + 0.5f ) );
-		scene->selectedEntity = scene->GetTracedEntity( ray );
+		scene->selectedEntity = scene->GetTracedEntity( ray, nullptr );
+
+		if ( c_editorMode.GetBool() )
+		{
+			Entity* axisGizmo = scene->FindEntity( "_axisGizmo" );
+			//if ( axisGizmo != nullptr )
+			//{
+			//	if ( scene->selectedEntity != nullptr )
+			//	{
+			//		axisGizmo->SetOrigin( scene->selectedEntity->GetOrigin() );
+			//		axisGizmo->ClearFlag( ENT_FLAG_NO_DRAW );
+			//	}
+			//	else {
+			//		axisGizmo->SetFlag( ENT_FLAG_NO_DRAW );
+			//	}
+			//}
+		}
 	}
 
 	scene->camera2D.SetAngles( vec3f( 0.0f, 0.0f, 0.0f ) );
@@ -250,6 +288,8 @@ void UpdateScene( Scene* scene )
 	{
 		scene->entities[ i ]->envMap = ImageLib().RetrieveHdl( scene->specIblMap.c_str() );
 		scene->entities[ i ]->diffuseIblMap = ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() );
+
+		scene->entities[ i ]->outline = ( c_editorMode.GetBool() && ( scene->entities[ i ] == scene->selectedEntity ) );
 	}
 
 	{
@@ -329,7 +369,7 @@ void UpdateScene( Scene* scene )
 	ImGui::End();
 #endif
 
-	scene->Update();
+	scene->Tick();
 }
 
 
