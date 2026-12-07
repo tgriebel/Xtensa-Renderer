@@ -121,6 +121,7 @@ void GpuBuffer::Create( const char* name, const swapBuffering_t swapBuffering, c
 			{
 				usage |= VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
 				usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
+				usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 			}
 		}
 		else if ( type == bufferType_t::INDEX )
@@ -131,6 +132,7 @@ void GpuBuffer::Create( const char* name, const swapBuffering_t swapBuffering, c
 			{
 				usage |= VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
 				usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
+				usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 			}
 		}
 		else if ( type == bufferType_t::STAGING )
