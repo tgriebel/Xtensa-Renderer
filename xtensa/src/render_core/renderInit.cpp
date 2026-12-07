@@ -583,6 +583,17 @@ void Renderer::ShutdownShaderResources()
 }
 
 
+#if defined( USE_IMGUI )
+static void ImGuiCheckVkResult( VkResult err )
+{
+	if ( err == VK_SUCCESS ) {
+		return;
+	}
+	THROW_ERROR( "ImGui Vulkan backend error: VkResult = " + std::to_string( static_cast<int>( err ) ) );
+}
+#endif
+
+
 void Renderer::InitImGui( const FrameBuffer* fb )
 {
 #if defined( USE_IMGUI )
@@ -610,7 +621,7 @@ void Renderer::InitImGui( const FrameBuffer* fb )
 	vkInfo.Allocator = nullptr;
 	vkInfo.MinImageCount = MaxFrameStates;
 	vkInfo.ImageCount = MaxFrameStates;
-	vkInfo.CheckVkResultFn = nullptr;
+	vkInfo.CheckVkResultFn = ImGuiCheckVkResult;
 	vkInfo.UseDynamicRendering = true;
 #ifdef USE_VULKAN
 #ifdef IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
