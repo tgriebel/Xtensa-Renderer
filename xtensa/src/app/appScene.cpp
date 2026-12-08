@@ -98,7 +98,7 @@ void InitScene( Scene* scene )
 		Entity* ent = new Entity();
 		scene->CreateEntityBounds( axisHdl, *ent );
 		ent->name = "_axisGizmo";
-		ent->SetFlag( ENT_FLAG_NO_DRAW );
+		//ent->SetFlag( ENT_FLAG_NO_DRAW );
 		scene->entities.push_back( ent );
 	}
 
@@ -266,17 +266,19 @@ void UpdateScene( Scene* scene )
 		if ( c_editorMode.GetBool() )
 		{
 			Entity* axisGizmo = scene->FindEntity( "_axisGizmo" );
-			//if ( axisGizmo != nullptr )
-			//{
-			//	if ( scene->selectedEntity != nullptr )
-			//	{
-			//		axisGizmo->SetOrigin( scene->selectedEntity->GetOrigin() );
-			//		axisGizmo->ClearFlag( ENT_FLAG_NO_DRAW );
-			//	}
-			//	else {
-			//		axisGizmo->SetFlag( ENT_FLAG_NO_DRAW );
-			//	}
-			//}
+
+			if ( axisGizmo != nullptr )
+			{
+				if ( scene->selectedEntity != nullptr )
+				{
+					axisGizmo->SetOrigin( scene->selectedEntity->GetOrigin() );
+					axisGizmo->ClearFlag( ENT_FLAG_NO_DRAW );
+				}
+				else
+				{
+					axisGizmo->SetFlag( ENT_FLAG_NO_DRAW );
+				}
+			}
 		}
 	}
 
