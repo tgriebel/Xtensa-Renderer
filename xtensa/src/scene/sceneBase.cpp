@@ -5,9 +5,10 @@
 #include "entity.h"
 #include <SysCore/log.h>
 #include "../globals/assetDefs.h"
+#ifdef RENDERER
 #include "../app/cvar.h"
-
 extern CVar c_editorMode;
+#endif
 
 bool FilterSelectable( const Entity* ent )
 {
@@ -15,18 +16,22 @@ bool FilterSelectable( const Entity* ent )
 }
 
 
-hdl_t Scene::GenerateUniqueHandle()
+hdl32_t Scene::GenerateUniqueHandle()
 {
-	static std::atomic<uint64_t> nextHandle{ 1 };
-	return hdl_t( nextHandle.fetch_add( 1, std::memory_order_relaxed ) );
+	static std::atomic<uint32_t> nextHandle{ 1 };
+	return hdl32_t( nextHandle.fetch_add( 1, std::memory_order_relaxed ) );
 }
 
 
 void Scene::Tick()
 {
+#ifdef RENDERER
 	if ( !c_editorMode.GetBool() ) {
 		Update();
 	}
+#else
+	Update();
+#endif
 }
 
 

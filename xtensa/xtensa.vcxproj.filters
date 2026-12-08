@@ -35,6 +35,9 @@
     <ClCompile Include="src\render_core\renderer.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\render_core\committedModel.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="src\render_core\renderInit.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -277,6 +280,9 @@
       <Filter>external\tinyfiledialogs</Filter>
     </ClInclude>
     <ClInclude Include="src\render_core\renderer.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render_core\committedModel.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="src\render_core\swapChain.h">

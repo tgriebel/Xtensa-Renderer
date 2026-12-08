@@ -142,7 +142,7 @@ public:
 	Entity*			GetTracedEntity( const Ray& ray, traceFilter_t filter = nullptr );
 
 	// Thread-safe, globally unique, monotonically increasing handle
-	static hdl_t	GenerateUniqueHandle();
+	static hdl32_t	GenerateUniqueHandle();
 
 	uint32_t		EntityCount() const;
 	Entity*			FindEntity( const uint32_t entityIx );

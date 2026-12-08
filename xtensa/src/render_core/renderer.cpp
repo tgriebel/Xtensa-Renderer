@@ -78,8 +78,7 @@ void Renderer::Commit( const Scene* scene )
 		uint32_t drawGroupOffset = 0;
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
-			view.drawGroup[ passIx ].Sort();
-			view.drawGroup[ passIx ].Merge();
+			view.drawGroup[ passIx ].Pack();
 			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
@@ -106,6 +105,8 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
 	Model& model = modelAsset->Get();
+
+	const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
@@ -149,6 +150,8 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 		uploader.QueueMaterialUpload( *materialAsset );
 
+		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
+
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
 			surf.pipelineObject = INVALID_HDL;
@@ -176,7 +179,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 			}
 			assert( surf.pipelineObject != INVALID_HDL );
 
-			view.drawGroup[ passIx ].Add( 0, surf, instance );
+			view.drawGroup[ passIx ].Add( resolvedSlot, surf, instance );
 		}
 	}
 }

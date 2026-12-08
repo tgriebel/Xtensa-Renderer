@@ -30,7 +30,7 @@ public:
 	hdl_t			diffuseIblMap;
 	float			alpha; // Per-surface opacity multiplier -- independent of the (possibly shared) material
 
-	hdl_t			GetHash() const { return hash; }
+	hdl32_t			GetUniqueId() const { return uniqueId; }
 
 	AABB			GetLocalBounds() const;
 	void			ClearBounds();
@@ -49,7 +49,7 @@ public:
 	bool			HasFlag( const entityFlags_t flag ) const;
 
 private:
-	hdl_t			hash;
+	hdl32_t			uniqueId;
 	entityFlags_t	flags;
 	mat4x4f			orientation;
 	mat4x4f			scale;

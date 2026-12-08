@@ -5,6 +5,7 @@
 #include "../globals/common.h"
 #include "../globals/renderConstants.h"
 #include "../globals/renderConfig.h"
+#include "committedModel.h"
 
 #include "../render_state/cmdContext.h"
 #include "../render_resources/imageSampler.h"
@@ -99,9 +100,10 @@ private:
 	// Monotonic GPU semaphore inserted between frames
 	GpuTimelineSemaphore				frameCompleteSemaphore;
 
-	// Shader resources
+	// Resources
 	ResourceContext						resources;
 	committedLightsArray_t				committedLights;
+	CommittedModelRegistry				committedModelRegistry;
 
 	uint32_t							shadowCount = 0;
 

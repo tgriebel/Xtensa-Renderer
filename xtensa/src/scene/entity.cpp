@@ -18,7 +18,7 @@ Entity::Entity()
 	diffuseIblMap = INVALID_HDL;
 	alpha = 1.0f;
 
-	hash = Scene::GenerateUniqueHandle();
+	uniqueId = Scene::GenerateUniqueHandle();
 }
 
 
@@ -35,7 +35,7 @@ Entity::Entity( const Entity& ent )
 	diffuseIblMap = ent.diffuseIblMap;
 	alpha = ent.alpha;
 
-	hash = Scene::GenerateUniqueHandle();
+	uniqueId = Scene::GenerateUniqueHandle();
 }
 
 
