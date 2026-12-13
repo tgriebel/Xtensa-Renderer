@@ -184,19 +184,6 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 		}
 	}
 
-	// Per-surface data
-	for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
-	{
-		assert( drawGroup[ passIx ].InstanceCount() < MaxSurfaces );
-
-		if( drawGroup[ passIx ].InstanceCount() == 0 )
-		{
-			continue;
-		}
-
-		drawGroup[ passIx ].UpdateSurfaceBuffer( currentFrame );
-	}
-
 	// Bindings
 	if( m_lastUpdateFrame != currentFrame )
 	{

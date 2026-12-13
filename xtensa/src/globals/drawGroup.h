@@ -53,19 +53,6 @@ struct drawSurf_t
 static_assert( sizeof( drawSurf_t ) == 56, "Informative" );
 
 
-// Surface + transform. Render state that can change *within* a draw call
-struct drawSurfInstance_t
-{
-	mat4x4f		modelMatrix;
-	mat4x4f		previousModelMatrix;
-	uint16_t	surfId;
-	uint16_t	envMapId;
-	uint16_t	diffuseIblId;
-	uint16_t	id;
-};
-static_assert( sizeof( drawSurfInstance_t ) == 136, "Informative" );
-
-
 inline bool operator==( const drawSurf_t& lhs, const drawSurf_t& rhs )
 {
 	bool isEqual = true;
@@ -115,11 +102,10 @@ private:
 	drawSurf_t					surfaces[ MaxSurfaces ];
 	drawSurf_t					merged[ MaxSurfaces ];
 	surfaceUpload_t				uploads[ MaxSurfaces ];
-	drawSurfInstance_t			instances[ MaxSurfaces ];
-	drawSurfInstance_t			sortedInstances[ MaxSurfaces ];
+	slotIndex_t					sortedSlots[ MaxSurfaces ];
 
 	GpuBufferView				surfaceBuffer;					// Suballocated from the RenderView owning this DrawGroup
-	gpuSurface_t				surfaceStaging[ MaxSurfaces ];	// Persists frame-to-frame so UpdateSurfaceBuffer() can read back last frame's model matrix for prevModel
+	gpuSurface_t				surfaceStaging[ MaxSurfaces ];	// This pass's dense, sorted-order copy of the registry's data -- assembled by Renderer::Commit(), see SurfaceStaging()/UploadSurfaceStaging()
 
 public:
 
@@ -133,14 +119,12 @@ public:
 		memset( surfaces,			0, MaxSurfaces );
 		memset( merged,				0, MaxSurfaces );
 		memset( uploads,			0, MaxSurfaces );
-		memset( sortedInstances,	0, MaxSurfaces );
-		memset( instances,			0, MaxSurfaces );
+		memset( sortedSlots,		0, MaxSurfaces );
 		memset( instanceCounts,		0, MaxSurfaces );
 		memset( surfaceStaging,		0, sizeof( surfaceStaging ) );
 	}
 
 	void			Pack();
-	void			UpdateSurfaceBuffer( const uint64_t currentFrame );
 
 
 	inline void	Reset()
@@ -162,25 +146,10 @@ public:
 	}
 
 
-	inline const drawSurfInstance_t* Instances() const
-	{
-		assert( instanceCount > 0 );
-		return &sortedInstances[ 0 ];
-	}
-
-
 	inline const GeometryContext* Geometry() const
 	{
 		assert( geo != nullptr );
 		return geo;
-	}
-
-
-	inline uint32_t InstanceId( const uint32_t instanceIx ) const
-	{
-		const drawSurf_t& surf = merged[ sortedInstances[ instanceIx ].surfId ];
-		const uint32_t objectId = ( sortedInstances[ instanceIx ].id + surf.objectOffset );
-		return objectId;
 	}
 
 
@@ -202,6 +171,25 @@ public:
 	}
 
 
+	inline const slotIndex_t* SortedSlots() const
+	{
+		return &sortedSlots[ 0 ];
+	}
+
+
+	inline gpuSurface_t* SurfaceStaging()
+	{
+		return &surfaceStaging[ 0 ];
+	}
+
+
+	inline void UploadSurfaceStaging()
+	{
+		surfaceBuffer.SetPos( 0 );
+		surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * instanceCount );
+	}
+
+
 	inline const GpuBufferView* SurfaceBuffer() const
 	{
 		return &surfaceBuffer;
@@ -212,14 +200,13 @@ public:
 	{
 		surfaceBuffer = view;
 	}
-	
 
-	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf, const drawSurfInstance_t& instance )
+
+	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf )
 	{
 		assert( instanceCount < MaxSurfaces );
 
 		surfaces[ instanceCount ] = surf;
-		instances[ instanceCount ] = instance;
 		surfaceId[ instanceCount ] = resolvedSlot;
 
 		++instanceCount;

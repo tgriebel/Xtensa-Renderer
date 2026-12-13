@@ -84,6 +84,15 @@ void Renderer::Commit( const Scene* scene )
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
 			if ( instanceCount > 0 ) {
 				view.drawGroup[ passIx ].AssignSurfaceBuffer( view.AllocateSurfaceBufferView( resources.surfParms, drawGroupOffset, instanceCount ) );
+
+				// TODO: Remove once bind data is moved out of the draw pass
+				gpuSurface_t* staging = view.drawGroup[ passIx ].SurfaceStaging();
+				const slotIndex_t* slots = view.drawGroup[ passIx ].SortedSlots();
+				const gpuSurface_t* registryData = committedModelRegistry.SurfaceData();
+				for ( uint32_t i = 0; i < instanceCount; ++i ) {
+					staging[ i ] = registryData[ slots[ i ] ];
+				}
+				view.drawGroup[ passIx ].UploadSurfaceStaging();
 			}
 			drawGroupOffset += instanceCount;
 		}
@@ -126,14 +135,11 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 			continue;
 		}
 
-		drawSurfInstance_t instance = {};
 		drawSurf_t surf = {};
 
-		instance.modelMatrix = ent.GetMatrix();
-		instance.surfId = 0;
-		instance.id = 0;
-		instance.envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
-		instance.diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+		const mat4x4f modelMatrix = ent.GetMatrix();
+		const uint16_t envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
+		const uint16_t diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
 
 		surf.uploadId = ( model.uploadId + i );
 
@@ -152,7 +158,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
 
-		committedModelRegistry.SetSurfaceTransform( resolvedSlot, instance.modelMatrix, instance.envMapId, instance.diffuseIblId, static_cast<uint32_t>( surf.sortKey.materialId ) );
+		committedModelRegistry.SetSurfaceTransform( resolvedSlot, modelMatrix, envMapId, diffuseIblId, static_cast<uint32_t>( surf.sortKey.materialId ) );
 
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
@@ -181,7 +187,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 			}
 			assert( surf.pipelineObject != INVALID_HDL );
 
-			view.drawGroup[ passIx ].Add( resolvedSlot, surf, instance );
+			view.drawGroup[ passIx ].Add( resolvedSlot, surf );
 		}
 	}
 }

@@ -33,7 +33,7 @@ void DrawGroup::Pack()
 
 	// 2. Merge surfaces into instances
 	// Pack a tight array of unique surfaces
-	// Create an expanded array of surface instances that reference the unique surfaces
+	// Create an expanded array of stable slots, in the same order the GPU will see instances
 	{
 		surfaceCount = 0;
 
@@ -45,12 +45,7 @@ void DrawGroup::Pack()
 			const drawSurf_t& surface = surfaces[ surfaceIx ];
 
 			merged[ surfaceCount ] = surface;
-
-			drawSurfInstance_t& instance = sortedInstances[ sortedIx ];
-			instance = instances[ surfaceIx ];
-
-			instance.id = 0;
-			instance.surfId = surfaceCount;
+			sortedSlots[ sortedIx ] = surfaceId[ surfaceIx ];
 
 			instanceCounts[ surfaceCount ] = 1;
 			surfaceOffsets[ surfaceCount ] = totalCount;
@@ -63,10 +58,8 @@ void DrawGroup::Pack()
 					break;
 				}
 
-				drawSurfInstance_t& scannedInstance = sortedInstances[ scanIx ];
-				scannedInstance = instances[ scanSurfaceIx ];
-				scannedInstance.id = instanceCounts[ surfaceCount ]++;
-				scannedInstance.surfId = surfaceCount;
+				sortedSlots[ scanIx ] = surfaceId[ scanSurfaceIx ];
+				++instanceCounts[ surfaceCount ];
 			}
 
 			merged[ surfaceCount ].objectOffset += totalCount;
@@ -96,25 +89,3 @@ void DrawGroup::AssignGeometryResources( const GeometryContext* context, Committ
 }
 
 
-void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
-{
-	for ( uint32_t surfIx = 0; surfIx < instanceCount; ++surfIx )
-	{
-		const uint32_t instanceId = InstanceId( surfIx );
-		const drawSurfInstance_t& instance = sortedInstances[ surfIx ];
-
-		surfaceStaging[ instanceId ].prevModel = ( currentFrame > 0 ) ? surfaceStaging[ instanceId ].model : instance.modelMatrix.Transpose();
-		surfaceStaging[ instanceId ].model = instance.modelMatrix.Transpose();
-		surfaceStaging[ instanceId ].diffuseIblCubeId = instance.diffuseIblId;
-		surfaceStaging[ instanceId ].envCubeId = instance.envMapId;
-
-		const surfaceUpload_t& upload = SurfUpload( instance.surfId );
-		const drawSurf_t& surf = DrawSurf( instance.surfId );
-		surfaceStaging[ instanceId ].vertexOffset = upload.vertexOffset;
-		surfaceStaging[ instanceId ].firstIndex = upload.firstIndex;
-		surfaceStaging[ instanceId ].materialId = static_cast<uint32_t>( surf.sortKey.materialId );
-	}
-
-	surfaceBuffer.SetPos( 0 );
-	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * instanceCount );
-}
