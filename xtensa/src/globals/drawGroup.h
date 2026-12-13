@@ -105,11 +105,10 @@ class DrawGroup
 private:
 	const GeometryContext*		geo;
 
-	uint32_t					committedModelCount;
+	uint32_t					surfaceCount;
 	uint32_t					mergedModelCount;
 
-	slotIndex_t					committedSlots[ MaxSurfaces ];
-	uint32_t					sortIndices[ MaxSurfaces ];
+	slotIndex_t					surfaceId[ MaxSurfaces ]; // // Unique identifiers for surfaces across frames
 
 	uint32_t					instanceCounts[ MaxSurfaces ];
 	drawSurf_t					surfaces[ MaxSurfaces ];
@@ -125,7 +124,7 @@ public:
 
 	DrawGroup()
 	{
-		committedModelCount = 0;
+		surfaceCount = 0;
 		mergedModelCount = 0;
 
 		geo = nullptr;
@@ -145,14 +144,14 @@ public:
 
 	inline void	Reset()
 	{
-		committedModelCount = 0;
+		surfaceCount = 0;
 		mergedModelCount = 0;
 	}
 
 
 	inline uint32_t	InstanceCount() const
 	{
-		return committedModelCount;
+		return surfaceCount;
 	}
 
 
@@ -164,7 +163,7 @@ public:
 
 	inline const drawSurfInstance_t* Instances() const
 	{
-		assert( committedModelCount > 0 );
+		assert( surfaceCount > 0 );
 		return &sortedInstances[ 0 ];
 	}
 
@@ -216,13 +215,13 @@ public:
 
 	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf, const drawSurfInstance_t& instance )
 	{
-		assert( committedModelCount < MaxSurfaces );
+		assert( surfaceCount < MaxSurfaces );
 
-		surfaces[ committedModelCount ] = surf;
-		instances[ committedModelCount ] = instance;
-		committedSlots[ committedModelCount ] = resolvedSlot;
+		surfaces[ surfaceCount ] = surf;
+		instances[ surfaceCount ] = instance;
+		surfaceId[ surfaceCount ] = resolvedSlot;
 
-		++committedModelCount;
+		++surfaceCount;
 	}
 
 	void AssignGeometryResources( const GeometryContext* context );

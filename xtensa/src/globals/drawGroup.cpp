@@ -4,6 +4,8 @@
 
 void DrawGroup::Pack()
 {
+	uint32_t sortIndices[ MaxSurfaces ];
+
 	// 1. Sort
 	{
 		class Comparator
@@ -25,8 +27,8 @@ void DrawGroup::Pack()
 			}
 		};
 
-		std::iota( sortIndices, sortIndices + committedModelCount, 0 );
-		std::sort( sortIndices, sortIndices + committedModelCount, Comparator( this ) );
+		std::iota( sortIndices, sortIndices + surfaceCount, 0 );
+		std::sort( sortIndices, sortIndices + surfaceCount, Comparator( this ) );
 	}
 
 	// 2. Merge surfaces into instances
@@ -37,7 +39,7 @@ void DrawGroup::Pack()
 
 		uint32_t sortedIx = 0;
 		uint32_t totalCount = 0;
-		while( sortedIx < committedModelCount )
+		while( sortedIx < surfaceCount )
 		{
 			const uint32_t surfaceIx = sortIndices[ sortedIx ];
 			const drawSurf_t& surface = surfaces[ surfaceIx ];
@@ -52,7 +54,7 @@ void DrawGroup::Pack()
 
 			instanceCounts[ mergedModelCount ] = 1;
 
-			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < committedModelCount; ++scanIx )
+			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < surfaceCount; ++scanIx )
 			{
 				const uint32_t scanSurfaceIx = sortIndices[ scanIx ];
 
@@ -90,7 +92,7 @@ void DrawGroup::AssignGeometryResources( const GeometryContext* context )
 
 void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
 {
-	for ( uint32_t surfIx = 0; surfIx < committedModelCount; ++surfIx )
+	for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx )
 	{
 		const uint32_t instanceId = InstanceId( surfIx );
 		const drawSurfInstance_t& instance = sortedInstances[ surfIx ];
@@ -108,5 +110,5 @@ void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
 	}
 
 	surfaceBuffer.SetPos( 0 );
-	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * committedModelCount );
+	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * surfaceCount );
 }
