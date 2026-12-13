@@ -220,15 +220,16 @@ struct gpuPass_t
 };
 
 
+// An instance of a surface (raw geometry/vertices)
 struct gpuSurface_t
 {
-	float4x4	model;
-	float4x4	prevModel;
-	uint		diffuseIblCubeId;
-	uint		envCubeId;
-	uint		vertexOffset;
-	uint		firstIndex;
-	uint		materialId;
+	float4x4	model;				// Current frame's model matrix for world transform
+	float4x4	prevModel;			// Previous frame's model matrix for motion vectors
+	uint		diffuseIblCubeId;	// Diffuse IBL cube map for ambient lighting
+	uint		envCubeId;			// Environment cube map for reflections
+	uint		vertexOffset;		// First vertex within a vertex buffer
+	uint		firstIndex;			// First index within an index buffer
+	uint		materialId;			// Material applied to this surface (consistent across passes since materials contain per-pass data)
 	uint		pad[ 11 ];
 };
 

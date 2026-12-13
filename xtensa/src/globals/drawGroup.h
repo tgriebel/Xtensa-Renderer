@@ -35,6 +35,7 @@ union sortKey_t
 
 
 // Pure surface. Render state coherent within a draw call (not placed in the scene)
+// The same model might have a set of different `drawSurf_t`s usedfor different passes (prepass, opaque)
 struct drawSurf_t
 {
 	sortKey_t			sortKey;
