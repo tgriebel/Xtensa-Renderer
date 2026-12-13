@@ -79,7 +79,7 @@ void Renderer::Commit( const Scene* scene )
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
 			view.drawGroup[ passIx ].Pack();
-			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
+			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry(), committedModelRegistry );
 
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
 			if ( instanceCount > 0 ) {
@@ -151,6 +151,8 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 		uploader.QueueMaterialUpload( *materialAsset );
 
 		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
+
+		committedModelRegistry.SetSurfaceTransform( resolvedSlot, instance.modelMatrix, instance.envMapId, instance.diffuseIblId, static_cast<uint32_t>( surf.sortKey.materialId ) );
 
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{

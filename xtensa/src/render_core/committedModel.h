@@ -6,11 +6,12 @@
 #include <GfxCore/math/matrix.h>
 
 #define SHADER_STRUCTS_CPP
-#include "../../shaders/gpuShared.h" // Only needed for `MaxSurfaces`
+#include "../../shaders/gpuShared.h" // MaxSurfaces, gpuSurface_t
 
 using slotIndex_t = int32_t;
 const static slotIndex_t	UnusedSlot = -1;
 
+// Ensures stable indexing for models/surfaces across frames
 class CommittedModelRegistry
 {
 private:
@@ -26,6 +27,9 @@ private:
 	committedModelSlot_t		slotMap[ SlotMapCapacity ];
 
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
+	SysCore::BitArray			initializedSlots{ MaxSurfaces };
+
+	gpuSurface_t				surfaceData[ MaxSurfaces ];
 
 	slotIndex_t AllocateBlock( const uint32_t count );
 
@@ -33,4 +37,12 @@ public:
 	CommittedModelRegistry();
 
 	slotIndex_t AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush = false );
+
+	void SetSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix, const uint16_t envMapId, const uint16_t diffuseIblId, const uint32_t materialId );
+	void SetSurfaceUpload( const slotIndex_t slot, const uint32_t vertexOffset, const uint32_t firstIndex );
+
+	inline const gpuSurface_t* SurfaceData() const
+	{
+		return &surfaceData[ 0 ];
+	}
 };

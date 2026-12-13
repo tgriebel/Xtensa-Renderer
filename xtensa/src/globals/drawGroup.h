@@ -105,12 +105,13 @@ class DrawGroup
 private:
 	const GeometryContext*		geo;
 
+	uint32_t					instanceCount;
 	uint32_t					surfaceCount;
-	uint32_t					mergedModelCount;
 
-	slotIndex_t					surfaceId[ MaxSurfaces ]; // // Unique identifiers for surfaces across frames
+	slotIndex_t					surfaceId[ MaxSurfaces ]; // Unique identifiers for surfaces across frames
 
 	uint32_t					instanceCounts[ MaxSurfaces ];
+	uint32_t					surfaceOffsets[ MaxSurfaces ];
 	drawSurf_t					surfaces[ MaxSurfaces ];
 	drawSurf_t					merged[ MaxSurfaces ];
 	surfaceUpload_t				uploads[ MaxSurfaces ];
@@ -124,8 +125,8 @@ public:
 
 	DrawGroup()
 	{
+		instanceCount = 0;
 		surfaceCount = 0;
-		mergedModelCount = 0;
 
 		geo = nullptr;
 
@@ -144,26 +145,26 @@ public:
 
 	inline void	Reset()
 	{
+		instanceCount = 0;
 		surfaceCount = 0;
-		mergedModelCount = 0;
 	}
 
 
 	inline uint32_t	InstanceCount() const
 	{
-		return surfaceCount;
+		return instanceCount;
 	}
 
 
 	inline uint32_t	Count() const
 	{
-		return mergedModelCount;
+		return surfaceCount;
 	}
 
 
 	inline const drawSurfInstance_t* Instances() const
 	{
-		assert( surfaceCount > 0 );
+		assert( instanceCount > 0 );
 		return &sortedInstances[ 0 ];
 	}
 
@@ -215,16 +216,16 @@ public:
 
 	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf, const drawSurfInstance_t& instance )
 	{
-		assert( surfaceCount < MaxSurfaces );
+		assert( instanceCount < MaxSurfaces );
 
-		surfaces[ surfaceCount ] = surf;
-		instances[ surfaceCount ] = instance;
-		surfaceId[ surfaceCount ] = resolvedSlot;
+		surfaces[ instanceCount ] = surf;
+		instances[ instanceCount ] = instance;
+		surfaceId[ instanceCount ] = resolvedSlot;
 
-		++surfaceCount;
+		++instanceCount;
 	}
 
-	void AssignGeometryResources( const GeometryContext* context );
+	void AssignGeometryResources( const GeometryContext* context, CommittedModelRegistry& registry );
 
 	//ShaderBindParms*		parms;	// A draw group has coherent raster state so share parms. Anything that doesn't goes to a new group
 };

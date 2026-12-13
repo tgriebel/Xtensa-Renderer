@@ -27,34 +27,35 @@ void DrawGroup::Pack()
 			}
 		};
 
-		std::iota( sortIndices, sortIndices + surfaceCount, 0 );
-		std::sort( sortIndices, sortIndices + surfaceCount, Comparator( this ) );
+		std::iota( sortIndices, sortIndices + instanceCount, 0 );
+		std::sort( sortIndices, sortIndices + instanceCount, Comparator( this ) );
 	}
 
 	// 2. Merge surfaces into instances
 	// Pack a tight array of unique surfaces
 	// Create an expanded array of surface instances that reference the unique surfaces
 	{
-		mergedModelCount = 0;
+		surfaceCount = 0;
 
 		uint32_t sortedIx = 0;
 		uint32_t totalCount = 0;
-		while( sortedIx < surfaceCount )
+		while( sortedIx < instanceCount )
 		{
 			const uint32_t surfaceIx = sortIndices[ sortedIx ];
 			const drawSurf_t& surface = surfaces[ surfaceIx ];
 
-			merged[ mergedModelCount ] = surface;
+			merged[ surfaceCount ] = surface;
 
 			drawSurfInstance_t& instance = sortedInstances[ sortedIx ];
 			instance = instances[ surfaceIx ];
 
 			instance.id = 0;
-			instance.surfId = mergedModelCount;
+			instance.surfId = surfaceCount;
 
-			instanceCounts[ mergedModelCount ] = 1;
+			instanceCounts[ surfaceCount ] = 1;
+			surfaceOffsets[ surfaceCount ] = totalCount;
 
-			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < surfaceCount; ++scanIx )
+			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < instanceCount; ++scanIx )
 			{
 				const uint32_t scanSurfaceIx = sortIndices[ scanIx ];
 
@@ -64,35 +65,40 @@ void DrawGroup::Pack()
 
 				drawSurfInstance_t& scannedInstance = sortedInstances[ scanIx ];
 				scannedInstance = instances[ scanSurfaceIx ];
-				scannedInstance.id = instanceCounts[ mergedModelCount ]++;
-				scannedInstance.surfId = mergedModelCount;
+				scannedInstance.id = instanceCounts[ surfaceCount ]++;
+				scannedInstance.surfId = surfaceCount;
 			}
 
-			merged[ mergedModelCount ].objectOffset += totalCount;
-			totalCount += instanceCounts[ mergedModelCount ];
+			merged[ surfaceCount ].objectOffset += totalCount;
+			totalCount += instanceCounts[ surfaceCount ];
 
 			// Jump ahead to the next unique surface
-			sortedIx += instanceCounts[ mergedModelCount ];
-			++mergedModelCount;
+			sortedIx += instanceCounts[ surfaceCount ];
+			++surfaceCount;
 		}
 	}
 }
 
 
-void DrawGroup::AssignGeometryResources( const GeometryContext* context )
+void DrawGroup::AssignGeometryResources( const GeometryContext* context, CommittedModelRegistry& registry )
 {
 	geo = context;
 
-	// Cache upload records
-	for ( uint32_t i = 0; i < mergedModelCount; ++i ) {
-		uploads[ i ] = geo->surfUploads[ merged[ i ].uploadId ];
+	for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx ) {
+		uploads[ surfIx ] = geo->surfUploads[ merged[ surfIx ].uploadId ];
+	}
+
+	for ( uint32_t instanceIx = 0; instanceIx < instanceCount; ++instanceIx )
+	{
+		const surfaceUpload_t& upload = geo->surfUploads[ surfaces[ instanceIx ].uploadId ];
+		registry.SetSurfaceUpload( surfaceId[ instanceIx ], upload.vertexOffset, upload.firstIndex );
 	}
 }
 
 
 void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
 {
-	for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx )
+	for ( uint32_t surfIx = 0; surfIx < instanceCount; ++surfIx )
 	{
 		const uint32_t instanceId = InstanceId( surfIx );
 		const drawSurfInstance_t& instance = sortedInstances[ surfIx ];
@@ -110,5 +116,5 @@ void DrawGroup::UpdateSurfaceBuffer( const uint64_t currentFrame )
 	}
 
 	surfaceBuffer.SetPos( 0 );
-	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * surfaceCount );
+	surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * instanceCount );
 }
