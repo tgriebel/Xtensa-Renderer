@@ -11,8 +11,7 @@
 using slotIndex_t = int32_t;
 const static slotIndex_t	UnusedSlot = -1;
 
-// Pure parameter bundle for CommitSurface() -- not stored anywhere, just saves that call
-// from carrying six loose arguments.
+
 struct drawSurfInstance_t
 {
 	mat4x4f		modelMatrix;
@@ -23,11 +22,11 @@ struct drawSurfInstance_t
 	uint32_t	firstIndex;
 };
 
-// Ensures stable indexing for models/surfaces across frames
-class CommittedModelRegistry
+
+class CommittedEntityRegistry
 {
 private:
-	struct committedModelSlot_t
+	struct committedEntitySlot_t
 	{
 		uint64_t	key;
 		slotIndex_t	baseSlot;
@@ -36,7 +35,7 @@ private:
 
 	const static uint32_t		SlotMapCapacity = ( MaxSurfaces * 4 );
 	static_assert( SlotMapCapacity > MaxSurfaces, "SlotMapCapacity must stay comfortably above MaxSurfaces for a usable load factor" );
-	committedModelSlot_t		slotMap[ SlotMapCapacity ];
+	committedEntitySlot_t		slotMap[ SlotMapCapacity ];
 
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
 	SysCore::BitArray			initializedSlots{ MaxSurfaces };
@@ -46,7 +45,7 @@ private:
 	slotIndex_t AllocateBlock( const uint32_t count );
 
 public:
-	CommittedModelRegistry();
+	CommittedEntityRegistry();
 
 	slotIndex_t AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush = false );
 
@@ -55,5 +54,10 @@ public:
 	inline const gpuSurface_t* SurfaceData() const
 	{
 		return &surfaceData[ 0 ];
+	}
+
+	inline uint32_t AllocatedSlotCount() const
+	{
+		return allocatedSlots.Count();
 	}
 };

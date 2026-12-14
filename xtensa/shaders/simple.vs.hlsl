@@ -11,7 +11,7 @@ vsToPsInterpolators VSMain( vsInput_t input, uint vertexId : SV_VertexID, uint i
 	const uint viewlId = pushConstants.viewId;
 
 	const gpuView_t view = views[viewlId];
-	const float4x4 modelMatrix = surfaces[ output.objectId ].model;
+	const float4x4 modelMatrix = surfaces[ surfaceIds[ output.objectId ] ].model;
 
     const float3 position = input.inPosition.xyz;
     const float4 wsPosition = mul( modelMatrix, float4( position.xyz, 1.0f ) );

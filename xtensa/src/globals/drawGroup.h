@@ -5,7 +5,7 @@
 #include <SysCore/bitArray.h>
 #include "../scene/sceneBase.h"
 #include "common.h"
-#include "../render_core/committedModel.h"
+#include "../render_core/committedEntity.h"
 #include "../render_core/renderUploader.h"
 
 class GpuBuffer;
@@ -104,8 +104,7 @@ private:
 	drawSurf_t					merged[ MaxSurfaces ];
 	slotIndex_t					sortedSlots[ MaxSurfaces ];
 
-	GpuBufferView				surfaceBuffer;					// Suballocated from the RenderView owning this DrawGroup
-	gpuSurface_t				surfaceStaging[ MaxSurfaces ];	// This pass's dense, sorted-order copy of the registry's data -- assembled by Renderer::Commit(), see SurfaceStaging()/UploadSurfaceStaging()
+	GpuBufferView				surfaceIdBuffer;				// Suballocated from the RenderView owning this DrawGroup -- holds sortedSlots[], verbatim
 
 public:
 
@@ -120,7 +119,6 @@ public:
 		memset( merged,				0, MaxSurfaces );
 		memset( sortedSlots,		0, MaxSurfaces );
 		memset( instanceCounts,		0, MaxSurfaces );
-		memset( surfaceStaging,		0, sizeof( surfaceStaging ) );
 	}
 
 	void			Pack();
@@ -170,34 +168,22 @@ public:
 	}
 
 
-	inline const slotIndex_t* SortedSlots() const
+	inline void UploadSurfaceIds()
 	{
-		return &sortedSlots[ 0 ];
+		surfaceIdBuffer.SetPos( 0 );
+		surfaceIdBuffer.CopyData( sortedSlots, sizeof( slotIndex_t ) * instanceCount );
 	}
 
 
-	inline gpuSurface_t* SurfaceStaging()
+	inline const GpuBufferView* SurfaceIdBuffer() const
 	{
-		return &surfaceStaging[ 0 ];
+		return &surfaceIdBuffer;
 	}
 
 
-	inline void UploadSurfaceStaging()
+	inline void AssignSurfaceIdBuffer( const GpuBufferView& view )
 	{
-		surfaceBuffer.SetPos( 0 );
-		surfaceBuffer.CopyData( surfaceStaging, sizeof( gpuSurface_t ) * instanceCount );
-	}
-
-
-	inline const GpuBufferView* SurfaceBuffer() const
-	{
-		return &surfaceBuffer;
-	}
-
-
-	inline void AssignSurfaceBuffer( const GpuBufferView& view )
-	{
-		surfaceBuffer = view;
+		surfaceIdBuffer = view;
 	}
 
 

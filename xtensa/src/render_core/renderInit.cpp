@@ -509,12 +509,20 @@ void Renderer::InitShaderResources()
 			sizeof( gpuView_t ),
 			bufferType_t::STORAGE
 		);
-		resources.surfParms.Create(
-			"Surf",
+		resources.surfaceParms.Create(
+			"Surface",
+			swapBuffering_t::MULTI_FRAME,
+			resourceLifeTime_t::REBOOT,
+			MaxSurfaces,
+			sizeof( gpuSurface_t ),
+			bufferType_t::STORAGE
+		);
+		resources.surfaceIdParms.Create(
+			"SurfaceId",
 			swapBuffering_t::MULTI_FRAME,
 			resourceLifeTime_t::REBOOT,
 			MaxViews * MaxSurfaces,
-			sizeof( gpuSurface_t ),
+			sizeof( uint32_t ),
 			bufferType_t::STORAGE
 		);
 		resources.materialBuffers.Create(

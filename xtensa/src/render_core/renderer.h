@@ -5,7 +5,7 @@
 #include "../globals/common.h"
 #include "../globals/renderConstants.h"
 #include "../globals/renderConfig.h"
-#include "committedModel.h"
+#include "committedEntity.h"
 
 #include "../render_state/cmdContext.h"
 #include "../render_resources/imageSampler.h"
@@ -103,7 +103,7 @@ private:
 	// Resources
 	ResourceContext						resources;
 	committedLightsArray_t				committedLights;
-	CommittedModelRegistry				committedModelRegistry;
+	CommittedEntityRegistry				committedEntityRegistry;
 
 	uint32_t							shadowCount = 0;
 
@@ -124,7 +124,7 @@ private:
 
 	// Draw Frame
 	void								CommitSurfaces( const Entity& ent );
-	void								CommitModel( RenderView& view, const Entity& ent );
+	void								CommitViewSurfaces( RenderView& view, const Entity& ent );
 	void								CommitRayTraceInstances( const Scene* scene );
 	void								WaitForEndFrame();
 	void								SubmitFrame();

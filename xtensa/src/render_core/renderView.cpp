@@ -196,7 +196,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 				{
 					continue;
 				}
-				pass->parms->Bind( BINDING_NAME( modelBuffer ), drawGroup[ passIx ].SurfaceBuffer() );
+				pass->parms->Bind( BINDING_NAME( surfaceIdBuffer ), drawGroup[ passIx ].SurfaceIdBuffer() );
 			}
 		}
 

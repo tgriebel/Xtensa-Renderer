@@ -30,7 +30,9 @@
 
 #define CONSTANT_LAYOUT( S, N, TYPE, NAME )				BIND_SET( S, N ) cbuffer _ShaderConstants { TYPE NAME; };
 
-#define MODEL_LAYOUT( S, N )                            BIND_SET( S, N ) StructuredBuffer<gpuSurface_t> surfaces;
+#define SURFACE_LAYOUT( S, N )                          BIND_SET( S, N ) StructuredBuffer<gpuSurface_t> surfaces;
+
+#define SURFACE_ID_LAYOUT( S, N )                       BIND_SET( S, N ) StructuredBuffer<uint> surfaceIds;
 
 #define GLOBALS_LAYOUT( S, N )                          BIND_SET( S, N ) ConstantBuffer<gpuGlobals_t> globals;
 
@@ -82,18 +84,19 @@
                                                         SAMPLER_2D_LAYOUT( SET, 2 )                                 \
                                                         SAMPLER_CUBE_LAYOUT( SET, 3 )                               \
                                                         MATERIAL_LAYOUT( SET, 4 )									\
-                                                        SAMPLER( SET, 5, nearestSampler )							\
-                                                        SAMPLER( SET, 6, bilinearSamplerWrap )						\
-														SAMPLER( SET, 7, bilinearSamplerClampEdge )					\
-                                                        SAMPLER( SET, 7, bilinearSamplerClampBorder );				\
-                                                        SAMPLER_COMP( SET, 9, depthShadowSampler );
+                                                        SURFACE_LAYOUT( SET, 5 )									\
+                                                        SAMPLER( SET, 6, nearestSampler )							\
+                                                        SAMPLER( SET, 7, bilinearSamplerWrap )						\
+														SAMPLER( SET, 8, bilinearSamplerClampEdge )					\
+                                                        SAMPLER( SET, 9, bilinearSamplerClampBorder );				\
+                                                        SAMPLER_COMP( SET, 10, depthShadowSampler );
 
 #define PASS_BINDS( SET, TEXTYPE )                                                                                  \
                                                         LIGHT_LAYOUT( SET, 0 )                                      \
                                                         CODE_IMAGE_LAYOUT( SET, 1, TEXTYPE )                        \
                                                         CODE_IMAGE_CUBE_LAYOUT( SET, 2 )                            \
                                                         STENCIL_LAYOUT( SET, 3, TEXTYPE )                           \
-                                                        MODEL_LAYOUT( SET, 4 )
+                                                        SURFACE_ID_LAYOUT( SET, 4 )
 
 // ============================================================
 // Vertex shader I/O

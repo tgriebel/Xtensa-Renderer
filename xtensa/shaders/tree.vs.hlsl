@@ -14,7 +14,7 @@ vsToPsInterpolators VSMain( vsInput_t input, uint vertexId : SV_VertexID, uint i
 
     float3 position = input.inPosition.xyz;
 	output.objectPosition = position;
-	output.worldPosition = mul( surfaces[ output.objectId ].model, float4( position, 1.0f ) );
+	output.worldPosition = mul( surfaces[ surfaceIds[ output.objectId ] ].model, float4( position, 1.0f ) );
 	output.pos = mul( view.projMat, mul( view.viewMat, output.worldPosition ) );
 	output.color = input.inColor;
     output.uv0 = input.uv0.xy;

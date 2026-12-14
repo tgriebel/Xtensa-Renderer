@@ -25,10 +25,11 @@ private:
 	}
 
 public:
-	GpuBuffer				globalConstants;
-	GpuBuffer				surfParms;
-	GpuBuffer				materialBuffers;
-	GpuBuffer				lightParms;
+	GpuBuffer				globalConstants;	// Global
+	GpuBuffer				surfaceParms;		// Global
+	GpuBuffer				surfaceIdParms;		// Per-pass (suballocated)
+	GpuBuffer				materialBuffers;	// Global
+	GpuBuffer				lightParms;			// View-specific (suballocated)
 	GpuBuffer				particleBuffer;
 	GpuAccelerationStructure* tlas = nullptr;
 

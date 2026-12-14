@@ -19,9 +19,10 @@ WRITE_IMAGE_LAYOUT( 0, 4, RWTexture2D<float4>, outWorldPosition )
 SAMPLER_2D_LAYOUT( 0, 5 )
 SAMPLER( 0, 6, bilinearSamplerWrap )
 SAMPLER( 0, 7, bilinearSamplerClampEdge )
-MODEL_LAYOUT( 0, 8 )
-VERTEX_BUFFER_LAYOUT( 0, 9, vtxBuf )
-INDEX_BUFFER_LAYOUT( 0, 10, idxBuf )
+SURFACE_LAYOUT( 0, 8 )
+SURFACE_ID_LAYOUT( 0, 9 )
+VERTEX_BUFFER_LAYOUT( 0, 10, vtxBuf )
+INDEX_BUFFER_LAYOUT( 0, 11, idxBuf )
 
 BIND_INLINE visToGBufferParms_t visToGBufferParms;
 
@@ -42,7 +43,7 @@ void CSMain( uint3 dtid : SV_DispatchThreadID )
 
     const visibilitySample_t packedIds = DecodeVisibility( visBufferImage.Load( int3( x, y, 0 ) ) );
     
-    gpuSurface_t surf = surfaces[ packedIds.objectId ];
+    gpuSurface_t surf = surfaces[ surfaceIds[ packedIds.objectId ] ];
 
     const uint triBase = ( surf.firstIndex + surf.firstIndex );
     

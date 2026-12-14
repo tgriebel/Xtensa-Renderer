@@ -53,8 +53,9 @@ psOutput_t PSMain( vsToPsInterpolators input )
 	const gpuView_t view = views[ viewlId ];
 	const gpuMaterial_t material = materials[ materialId ];
 
-    const uint diffuseIBL = surfaces[ input.objectId ].diffuseIblCubeId;
-    const uint specularIBL = surfaces[ input.objectId ].envCubeId;
+    const uint surfaceSlot = surfaceIds[ input.objectId ];
+    const uint diffuseIBL = surfaces[ surfaceSlot ].diffuseIblCubeId;
+    const uint specularIBL = surfaces[ surfaceSlot ].envCubeId;
     const uint brdfLutId = globals.brdfLutId;
 
     const surfaceInput_t surfaceInput = CalculateSurfaceInput( globals, view, material, input );

@@ -45,13 +45,15 @@ vsToPsInterpolators VSMain( vsInput_t input, uint vertexId : SV_VertexID, uint i
     float3 position = input.inPosition.xyz;
 	position.z += maxHeight * heightMapValue;
     output.objectPosition = position.xyz;
-	output.worldPosition = mul( surfaces[ output.objectId ].model, float4( position, 1.0f ) );
+	const uint surfaceSlot = surfaceIds[ output.objectId ];
+
+	output.worldPosition = mul( surfaces[ surfaceSlot ].model, float4( position, 1.0f ) );
 	output.pos = mul( view.projMat, mul( view.viewMat, output.worldPosition ) );
 	output.color = input.inColor;
     output.uv0 = input.uv0.xy;
     output.uv1 = input.uv1.xy;
 
-	float3x3 modelMat3 = (float3x3)surfaces[ output.objectId ].model;
+	float3x3 modelMat3 = (float3x3)surfaces[ surfaceSlot ].model;
 	float3x3 tangentMat = GetTerrainTangent( input.uv0.xy );
 	float3 wt0 = mul( modelMat3, tangentMat[0] );
 	float3 wt1 = mul( modelMat3, tangentMat[1] );

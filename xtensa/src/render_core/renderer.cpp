@@ -65,6 +65,12 @@ void Renderer::Commit( const Scene* scene )
 		CommitSurfaces( *scene->entities[ entIx ] );
 	}
 
+	{
+		const uint32_t allocatedCount = committedEntityRegistry.AllocatedSlotCount();
+		resources.surfaceParms.SetPos( 0 );
+		resources.surfaceParms.CopyData( committedEntityRegistry.SurfaceData(), sizeof( gpuSurface_t ) * allocatedCount );
+	}
+
 	for ( uint32_t viewIx = 0; viewIx < MaxViews; ++viewIx )
 	{
 		RenderView& view = views[ viewIx ];
@@ -77,7 +83,7 @@ void Renderer::Commit( const Scene* scene )
 		}
 
 		for ( uint32_t entIx = 0; entIx < entCount; ++entIx ) {
-			CommitModel( view, *scene->entities[ entIx ] );
+			CommitViewSurfaces( view, *scene->entities[ entIx ] );
 		}
 
 		uint32_t drawGroupOffset = 0;
@@ -89,16 +95,8 @@ void Renderer::Commit( const Scene* scene )
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
 			if ( instanceCount > 0 )
 			{
-				view.drawGroup[ passIx ].AssignSurfaceBuffer( view.AllocateSurfaceBufferView( resources.surfParms, drawGroupOffset, instanceCount ) );
-
-				// TODO: Remove once bind data is moved out of the draw pass
-				gpuSurface_t* staging = view.drawGroup[ passIx ].SurfaceStaging();
-				const slotIndex_t* slots = view.drawGroup[ passIx ].SortedSlots();
-				const gpuSurface_t* registryData = committedModelRegistry.SurfaceData();
-				for ( uint32_t i = 0; i < instanceCount; ++i ) {
-					staging[ i ] = registryData[ slots[ i ] ];
-				}
-				view.drawGroup[ passIx ].UploadSurfaceStaging();
+				view.drawGroup[ passIx ].AssignSurfaceIdBuffer( view.AllocateSurfaceBufferView( resources.surfaceIdParms, drawGroupOffset, instanceCount ) );
+				view.drawGroup[ passIx ].UploadSurfaceIds();
 			}
 			drawGroupOffset += instanceCount;
 		}
@@ -119,7 +117,7 @@ void Renderer::CommitSurfaces( const Entity& ent )
 	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
 	Model& model = modelAsset->Get();
 
-	const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
+	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
 	drawSurfInstance_t instance = {};
 	instance.modelMatrix = ent.GetMatrix();
@@ -145,12 +143,12 @@ void Renderer::CommitSurfaces( const Entity& ent )
 		instance.vertexOffset = upload.vertexOffset;
 		instance.firstIndex = upload.firstIndex;
 
-		committedModelRegistry.CommitSurface( resolvedSlot, instance );
+		committedEntityRegistry.CommitSurface( resolvedSlot, instance );
 	}
 }
 
 
-void Renderer::CommitModel( RenderView& view, const Entity& ent )
+void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 {
 	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
 		return;
@@ -161,7 +159,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
 	Model& model = modelAsset->Get();
 
-	const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
+	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
@@ -529,6 +527,7 @@ void Renderer::UpdateBindSets()
 	globalParms->Bind( BINDING_NAME( image2DArray ),				&resources.gpuImages2D );
 	globalParms->Bind( BINDING_NAME( imageCubeArray ),				&resources.gpuImagesCube );
 	globalParms->Bind( BINDING_NAME( materialBuffer ),				&resources.materialBuffers );
+	globalParms->Bind( BINDING_NAME( surfaceBuffer ),				&resources.surfaceParms );
 	globalParms->Bind( BINDING_NAME( nearestSampler ),				&resources.nearestSampler );
 	globalParms->Bind( BINDING_NAME( bilinearSamplerWrap ),			&resources.bilinearSamplers[ samplerAddress_t::SAMPLER_ADDRESS_WRAP ] );
 	globalParms->Bind( BINDING_NAME( bilinearSamplerClampEdge ),	&resources.bilinearSamplers[ samplerAddress_t::SAMPLER_ADDRESS_CLAMP_EDGE ] );

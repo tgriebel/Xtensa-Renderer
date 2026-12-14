@@ -10,7 +10,7 @@ psOutput_t PSMain(vsToPsInterpolators input)
 	const gpuView_t view = views[viewlId];
 	const gpuMaterial_t material = materials[materialId];
 
-	const float4x4 modelMat = surfaces[input.objectId].model;
+	const float4x4 modelMat = surfaces[surfaceIds[input.objectId]].model;
 	const float4x4 viewMat = view.viewMat;
 	const float3 cameraOrigin = view.viewOrigin;
 	const float3 modelOrigin = float3(modelMat[0][3], modelMat[1][3], modelMat[2][3]);

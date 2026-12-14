@@ -158,10 +158,10 @@ public:
 	const mat4x4f&			GetPreviousViewProjMatrix( const uint32_t multiViewIndex = 0 ) const;
 	int32_t					GetViewBufferUploadId( const int multiViewIndex = 0 ) const;
 
-	inline GpuBufferView	AllocateSurfaceBufferView( const GpuBuffer& surfParms, const uint32_t localElementOffset, const uint32_t elementCount ) const
+	inline GpuBufferView	AllocateSurfaceBufferView( const GpuBuffer& surfaceIdParms, const uint32_t localElementOffset, const uint32_t elementCount ) const
 	{
 		assert( ( localElementOffset + elementCount ) <= MaxSurfaces );
-		return surfParms.GetBufferView( m_surfaceBufferId * MaxSurfaces + localElementOffset, elementCount );
+		return surfaceIdParms.GetBufferView( m_surfaceBufferId * MaxSurfaces + localElementOffset, elementCount );
 	}
 
 	uint32_t				GetMultiViewCount() const;

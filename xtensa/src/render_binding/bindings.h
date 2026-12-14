@@ -31,7 +31,8 @@ BINDING( sourceCubeImages,		IMAGE_CUBE,			1,						BIND_STATE_PS );
 
 // Raster Resources
 BINDING( viewBuffer,					READ_BUFFER,		1,						BIND_STATE_ALL );
-BINDING( modelBuffer,					READ_BUFFER,		1,						BIND_STATE_ALL_GFX );
+BINDING( surfaceBuffer,					READ_BUFFER,		1,						BIND_STATE_ALL_GFX );
+BINDING( surfaceIdBuffer,				READ_BUFFER,		1,						BIND_STATE_ALL_GFX );
 BINDING( image2DArray,					IMAGE_2D_ARRAY,		MaxImageDescriptors,	BIND_STATE_ALL );
 BINDING( imageCubeArray,				IMAGE_CUBE_ARRAY,	MaxImageDescriptors,	BIND_STATE_ALL );
 BINDING( materialBuffer,				READ_BUFFER,		1,						BIND_STATE_ALL );
@@ -61,6 +62,7 @@ static const ShaderBinding g_globalBindings[] =
 	BINDING_NAME( image2DArray ),
 	BINDING_NAME( imageCubeArray ),
 	BINDING_NAME( materialBuffer ),
+	BINDING_NAME( surfaceBuffer ),
 	BINDING_NAME( nearestSampler ),
 	BINDING_NAME( bilinearSamplerWrap ),
 	BINDING_NAME( bilinearSamplerClampEdge ),
@@ -76,7 +78,7 @@ static const ShaderBinding g_passBindings[] =
 	BINDING_NAME( imageCodeArray ),
 	BINDING_NAME( imageCodeCubeArray ),
 	BINDING_NAME( imageStencil ),
-	BINDING_NAME( modelBuffer ),
+	BINDING_NAME( surfaceIdBuffer ),
 };
 const uint64_t bindset_pass = Hash( "bindset_pass" );
 
@@ -110,7 +112,8 @@ static const ShaderBinding g_computeGBufferBindings[] =
 	BINDING_NAME( image2DArray ),
 	BINDING_NAME( bilinearSamplerWrap ),
 	BINDING_NAME( bilinearSamplerClampEdge ),
-	BINDING_NAME( modelBuffer ),
+	BINDING_NAME( surfaceBuffer ),
+	BINDING_NAME( surfaceIdBuffer ),
 	BINDING_NAME( vertexBuffer ),
 	BINDING_NAME( indexBuffer ),
 };

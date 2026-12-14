@@ -1,7 +1,7 @@
 #include <cstring>
-#include "committedModel.h"
+#include "committedEntity.h"
 
-CommittedModelRegistry::CommittedModelRegistry()
+CommittedEntityRegistry::CommittedEntityRegistry()
 {
 	for( uint32_t i = 0; i < SlotMapCapacity; ++i ) {
 		slotMap[ i ].baseSlot = UnusedSlot;
@@ -10,7 +10,7 @@ CommittedModelRegistry::CommittedModelRegistry()
 }
 
 
-slotIndex_t CommittedModelRegistry::AllocateBlock( const uint32_t count )
+slotIndex_t CommittedEntityRegistry::AllocateBlock( const uint32_t count )
 {
 	const slotIndex_t base = static_cast<slotIndex_t>( allocatedSlots.Count() );
 	assert( ( static_cast<uint32_t>( base ) + count ) <= MaxSurfaces );
@@ -22,12 +22,12 @@ slotIndex_t CommittedModelRegistry::AllocateBlock( const uint32_t count )
 }
 
 
-slotIndex_t CommittedModelRegistry::AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush )
+slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush )
 {
 	uint32_t index = static_cast<uint32_t>( entityId % SlotMapCapacity );
 	for( uint32_t probe = 0; probe < SlotMapCapacity; ++probe )
 	{
-		committedModelSlot_t& entry = slotMap[ index ];
+		committedEntitySlot_t& entry = slotMap[ index ];
 		if( ( entry.baseSlot != UnusedSlot ) && ( entry.key == entityId ) )
 		{
 			if( forceFlush || ( surfCount > entry.surfCount ) )
@@ -51,7 +51,7 @@ slotIndex_t CommittedModelRegistry::AssignSlotBlock( const uint64_t entityId, co
 }
 
 
-void CommittedModelRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
+void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
 {
 	gpuSurface_t& surface = surfaceData[ slot ];
 
