@@ -61,7 +61,10 @@ void Renderer::Commit( const Scene* scene )
 {
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 
-	// 1. Prepare Render Resources
+	// 1. Commit views (cameras, lights, active view list) before surfaces are committed to them
+	CommitViews( scene );
+
+	// 2. Prepare Render Resources
 	for( uint32_t entIx = 0; entIx < entCount; ++entIx )
 	{
 		const Entity* entity = scene->entities[ entIx ];
@@ -88,14 +91,14 @@ void Renderer::Commit( const Scene* scene )
 		}
 	}
 
-	// 2. Upload the surface data to the GPU
+	// 3. Upload the surface data to the GPU
 	{
 		const uint32_t allocatedCount = committedEntityRegistry.AllocatedSlotCount();
 		resources.surfaceParms.SetPos( 0 );
 		resources.surfaceParms.CopyData( committedEntityRegistry.SurfaceData(), sizeof( gpuSurface_t ) * allocatedCount );
 	}
 
-	// 3. Add surfaces to views and draw passes
+	// 4. Add surfaces to views and draw passes
 	for ( uint32_t viewIx = 0; viewIx < MaxViews; ++viewIx )
 	{
 		RenderView& view = views[ viewIx ];
@@ -118,20 +121,14 @@ void Renderer::Commit( const Scene* scene )
 			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
-			if ( instanceCount > 0 )
-			{
-				view.drawGroup[ passIx ].AssignSurfaceIdBuffer( view.AllocateSurfaceBufferView( resources.surfaceIdParms, drawGroupOffset, instanceCount ) );
-				view.drawGroup[ passIx ].UploadSurfaceIds();
-			}
+			view.drawGroup[ passIx ].AssignSurfaceIdBuffer( view.AllocateSurfaceBufferView( resources.surfaceIdParms, drawGroupOffset, instanceCount ) );
+			view.drawGroup[ passIx ].UploadSurfaceIds();
 			drawGroupOffset += instanceCount;
 		}
 	}
 
-	// 4. Add to RT Accerlation Structure
+	// 5. Add to RT Accerlation Structure
 	CommitRayTraceInstances( scene );
-
-	// 5. Commit Views (TODO: should do this earlier in this function)
-	CommitViews( scene );
 }
 
 
