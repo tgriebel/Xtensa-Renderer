@@ -383,6 +383,7 @@ bool LoadRawModelModelObj( AssetManager& assets, const std::string& fileName, co
 			model.surfs[ model.surfCount ].centroid += vec3f( vertex.pos.xyz );
 
 			model.bounds.Expand( vec3f( vertex.pos[ 0 ], vertex.pos[ 1 ], vertex.pos[ 2 ] ) );
+			model.surfs[ model.surfCount ].bounds.Expand( vec3f( vertex.pos[ 0 ], vertex.pos[ 1 ], vertex.pos[ 2 ] ) );
 
 			vertex.uv0[ 0 ] = 0.0f;
 			vertex.uv0[ 1 ] = 0.0f;
@@ -885,6 +886,7 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 					surf.vertices[ i ].pos = vec4f( tmp[ i * 3 + 0 ], tmp[ i * 3 + 1 ], tmp[ i * 3 + 2 ], 1.0f );
 					surf.centroid += vec3f( surf.vertices[ i ].pos.xyz );
 					model.bounds.Expand( vec3f( surf.vertices[ i ].pos[ 0 ], surf.vertices[ i ].pos[ 1 ], surf.vertices[ i ].pos[ 2 ] ) );
+					surf.bounds.Expand( vec3f( surf.vertices[ i ].pos[ 0 ], surf.vertices[ i ].pos[ 1 ], surf.vertices[ i ].pos[ 2 ] ) );
 				}
 			}
 

@@ -16,6 +16,7 @@ public:
 	std::vector<vertex_t>		vertices;
 	std::vector<uint32_t>		indices;
 	vec3f						centroid;
+	AABB						bounds;
 
 	void Serialize( Serializer* serializer );
 };
@@ -23,7 +24,7 @@ public:
 
 class Model
 {
-	static const uint32_t Version = 1;
+	static const uint32_t Version = 2;
 public:
 	Model() : surfCount( 0 ), uploadId( -1 )
 	{

@@ -212,6 +212,8 @@ void Surface::Serialize( Serializer* s )
 	uint64_t hash = materialHdl.Get();
 	s->Next( hash );
 	materialHdl = hdl_t( hash );
+
+	bounds.Serialize( s );
 }
 
 
