@@ -149,7 +149,7 @@ void ChessScene::Update()
 		Ray ray = mainCamera->GetViewRay( vec2f( 0.5f * mouse.XNormalized() + 0.5f, 0.5f * mouse.YNormalized() + 0.5f ) );
 		selectedEntity = GetTracedEntity( ray, &FilterSelectable );
 
-		if( selectedEntity->HasFlag( ENT_FLAG_SELECTABLE ) == false ) {
+		if( ( selectedEntity != nullptr ) && selectedEntity->HasFlag( ENT_FLAG_SELECTABLE ) == false ) {
 			selectedEntity = nullptr;
 		}
 
