@@ -23,12 +23,6 @@ public:
 
 	std::string		name;
 	bool			outline;
-	hdl_t			modelHdl;
-	hdl_t			materialHdl;
-
-	hdl_t			envMap;
-	hdl_t			diffuseIblMap;
-	float			alpha; // Per-surface opacity multiplier -- independent of the (possibly shared) material
 
 	hdl32_t			GetUniqueId() const { return uniqueId; }
 
@@ -48,6 +42,16 @@ public:
 	void			ClearFlag( const entityFlags_t flag );
 	bool			HasFlag( const entityFlags_t flag ) const;
 
+	hdl_t			GetModelHandle() const { return modelHdl; }
+	void			SetModelHandle( const hdl_t hdl );
+	hdl_t			GetMaterialHandle() const { return materialHdl; }
+	void			SetMaterialHandle( const hdl_t hdl );
+	void			GetIblMaps( hdl_t& outEnv, hdl_t& outDiffuseIbl ) const { outEnv = envMap; outDiffuseIbl = diffuseIblMap; }
+	void			SetIblMaps( const hdl_t env, const hdl_t diffuseIbl );
+
+	bool			NeedsRenderUpdate() const { return renderDataDirty; }
+	void			MarkRenderUpdate() const { renderDataDirty = false; }
+
 private:
 	hdl32_t			uniqueId;
 	entityFlags_t	flags;
@@ -56,4 +60,11 @@ private:
 	vec4f			translation;
 	AABB			bounds;
 	int8_t			sortOrder;
+
+	hdl_t			modelHdl;
+	hdl_t			materialHdl;
+	hdl_t			envMap;
+	hdl_t			diffuseIblMap;
+
+	mutable bool	renderDataDirty = true;
 };

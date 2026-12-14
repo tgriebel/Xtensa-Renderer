@@ -109,11 +109,11 @@ void ChessScene::Init()
 			pieceEnt->SetFlag( ENT_FLAG_SELECTABLE );
 
 			if ( pieceInfo.team == teamCode_t::WHITE ) {
-				pieceEnt->materialHdl = MaterialLib().RetrieveHdl( "models/chess_materials/ChessWhite.mtl" );
+				pieceEnt->SetMaterialHandle( MaterialLib().RetrieveHdl( "models/chess_materials/ChessWhite.mtl" ) );
 			}
 			else {
 				pieceEnt->SetRotation( vec3f( 0.0f, 0.0f, 180.0f ) );
-				pieceEnt->materialHdl = MaterialLib().RetrieveHdl( "models/chess_materials/ChessBlack.mtl" );
+				pieceEnt->SetMaterialHandle( MaterialLib().RetrieveHdl( "models/chess_materials/ChessBlack.mtl" ) );
 			}
 
 			pieceEnt->name = GetName( pieceInfo ).c_str();
@@ -129,7 +129,7 @@ void ChessScene::Init()
 	{
 		Entity* ent = new Entity();
 		CreateEntityBounds( diamondHdl, *ent );
-		ent->materialHdl = MaterialLib().RetrieveHdl( "DEBUG_WIRE" );
+		ent->SetMaterialHandle( MaterialLib().RetrieveHdl( "DEBUG_WIRE" ) );
 		ent->SetFlag( ENT_FLAG_WIREFRAME );
 		ent->name = ( "light" + std::to_string( i ) + "_dbg" ).c_str();
 		entities.push_back( ent );

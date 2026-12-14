@@ -46,10 +46,9 @@ void InitScene( Scene* scene )
 	// FIXME: weird left-over stuff from refactors
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 	for ( uint32_t i = 0; i < entCount; ++i ) {
-		scene->CreateEntityBounds( scene->entities[ i ]->modelHdl, *scene->entities[ i ] );
+		scene->CreateEntityBounds( scene->entities[ i ]->GetModelHandle(), *scene->entities[ i ] );
 
-		scene->entities[ i ]->envMap = ImageLib().RetrieveHdl( scene->envMap.c_str() );
-		scene->entities[ i ]->diffuseIblMap = ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() );
+		scene->entities[ i ]->SetIblMaps( ImageLib().RetrieveHdl( scene->envMap.c_str() ), ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() ) );
 	}
 
 	scene->Init();
@@ -288,8 +287,7 @@ void UpdateScene( Scene* scene )
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 	for ( uint32_t i = 0; i < entCount; ++i )
 	{
-		scene->entities[ i ]->envMap = ImageLib().RetrieveHdl( scene->specIblMap.c_str() );
-		scene->entities[ i ]->diffuseIblMap = ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() );
+		scene->entities[ i ]->SetIblMaps( ImageLib().RetrieveHdl( scene->specIblMap.c_str() ), ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() ) );
 
 		scene->entities[ i ]->outline = ( c_editorMode.GetBool() && ( scene->entities[ i ] == scene->selectedEntity ) );
 	}
@@ -350,7 +348,7 @@ void UpdateScene( Scene* scene )
 
 	char entityName[ 256 ];
 	if ( g_imguiControls.selectedEntityId >= 0 ) {
-		sprintf_s( entityName, "%i: %s", g_imguiControls.selectedEntityId, ModelLib().FindName( g_scene->entities[ g_imguiControls.selectedEntityId ]->modelHdl ) );
+		sprintf_s( entityName, "%i: %s", g_imguiControls.selectedEntityId, ModelLib().FindName( g_scene->entities[ g_imguiControls.selectedEntityId ]->GetModelHandle() ) );
 	}
 	else {
 		memset( &entityName[ 0 ], 0, 256 );
@@ -682,7 +680,7 @@ void DrawManipDebugMenu()
 				Entity* boundEnt = new Entity( *ent );
 				boundEnt->name = ent->name + "_bounds";
 				boundEnt->SetFlag( ENT_FLAG_WIREFRAME );
-				boundEnt->materialHdl = MaterialLib().RetrieveHdl( "DEBUG_WIRE" );
+				boundEnt->SetMaterialHandle( MaterialLib().RetrieveHdl( "DEBUG_WIRE" ) );
 				boundEnt->SetOrigin( boundCenter );
 				boundEnt->SetScale( Multiply( vec3f( scale ), vec3f( boundScale[ 0 ], boundScale[ 1 ], boundScale[ 2 ] ) ) );
 				boundEnt->SetRotation( rotation );
@@ -694,7 +692,7 @@ void DrawManipDebugMenu()
 			ImGui::SameLine();
 			if ( ImGui::Button( "Export Model" ) )
 			{
-				Asset<Model>* asset = ModelLib().Find( ent->modelHdl );
+				Asset<Model>* asset = ModelLib().Find( ent->GetModelHandle() );
 				WriteModel( asset, BakePath + asset->GetName() + BakedModelExtension );
 			}
 			ImGui::SameLine();

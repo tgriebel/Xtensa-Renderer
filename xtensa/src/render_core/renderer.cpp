@@ -114,26 +114,36 @@ void Renderer::CommitSurfaces( const Entity& ent )
 		return;
 	}
 
-	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
+	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
 	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
+	if ( ent.NeedsRenderUpdate() == false ) {
+		return;
+	}
+
 	drawSurfInstance_t instance = {};
 	instance.modelMatrix = ent.GetMatrix();
-	instance.envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
-	instance.diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+	hdl_t envMapHdl, diffuseIblHdl;
+	ent.GetIblMaps( envMapHdl, diffuseIblHdl );
+	instance.envMapId = ImageLib().Find( envMapHdl )->Get().gpuImage->GetId();
+	instance.diffuseIblId = ImageLib().Find( diffuseIblHdl )->Get().gpuImage->GetId();
 
 	const GeometryContext* geo = uploader.GetGeometry();
+
+	bool allUploaded = modelAsset->IsUploaded();
 
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
 		uploader.QueueModelUpload( *modelAsset );
 
-		hdl_t materialHdl = ent.materialHdl.IsValid() ? ent.materialHdl : model.surfs[ i ].materialHdl;
+		hdl_t materialHdl = ent.GetMaterialHandle().IsValid() ? ent.GetMaterialHandle() : model.surfs[ i ].materialHdl;
 		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
 		const Material& material = materialAsset->Get();
 		uploader.QueueMaterialUpload( *materialAsset );
+
+		allUploaded = allUploaded && materialAsset->IsUploaded();
 
 		const uint32_t uploadId = ( model.uploadId + i );
 		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
@@ -144,6 +154,10 @@ void Renderer::CommitSurfaces( const Entity& ent )
 		instance.firstIndex = upload.firstIndex;
 
 		committedEntityRegistry.CommitSurface( resolvedSlot, instance );
+	}
+
+	if ( allUploaded ) {
+		ent.MarkRenderUpdate();
 	}
 }
 
@@ -156,14 +170,14 @@ void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 
 	assert( DRAWPASS_COUNT <= Material::MaxMaterialShaders );
 
-	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
+	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
 	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
-		hdl_t materialHdl = ent.materialHdl.IsValid() ? ent.materialHdl : model.surfs[ i ].materialHdl;
+		hdl_t materialHdl = ent.GetMaterialHandle().IsValid() ? ent.GetMaterialHandle() : model.surfs[ i ].materialHdl;
 		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
 		const Material& material = materialAsset->Get();
 
@@ -247,18 +261,20 @@ void Renderer::CommitRayTraceInstances( const Scene* scene )
 			continue;
 		}
 
-		Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
+		Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 		Model& model = modelAsset->Get();
 
 		uploader.QueueModelUpload( *modelAsset );
 
 		const mat4x4f modelMatrix = ent.GetMatrix();
-		const uint32_t envCubeId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
-		const uint32_t diffuseIblCubeId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+		hdl_t envMapHdl, diffuseIblHdl;
+		ent.GetIblMaps( envMapHdl, diffuseIblHdl );
+		const uint32_t envCubeId = ImageLib().Find( envMapHdl )->Get().gpuImage->GetId();
+		const uint32_t diffuseIblCubeId = ImageLib().Find( diffuseIblHdl )->Get().gpuImage->GetId();
 
 		for ( uint32_t i = 0; i < model.surfCount; ++i )
 		{
-			const hdl_t materialHdl = ent.materialHdl.IsValid() ? ent.materialHdl : model.surfs[ i ].materialHdl;
+			const hdl_t materialHdl = ent.GetMaterialHandle().IsValid() ? ent.GetMaterialHandle() : model.surfs[ i ].materialHdl;
 			Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
 			uploader.QueueMaterialUpload( *materialAsset );
 

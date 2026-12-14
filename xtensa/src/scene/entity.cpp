@@ -16,7 +16,6 @@ Entity::Entity()
 
 	envMap = INVALID_HDL;
 	diffuseIblMap = INVALID_HDL;
-	alpha = 1.0f;
 
 	uniqueId = Scene::GenerateUniqueHandle();
 }
@@ -30,10 +29,9 @@ Entity::Entity( const Entity& ent )
 	modelHdl = ent.modelHdl;
 	materialHdl = ent.materialHdl;
 	flags = ent.flags;
-	outline = ent.flags;
+	outline = ent.outline;
 	envMap = ent.envMap;
 	diffuseIblMap = ent.diffuseIblMap;
-	alpha = ent.alpha;
 
 	uniqueId = Scene::GenerateUniqueHandle();
 }
@@ -72,18 +70,26 @@ vec3f Entity::GetScale() const
 
 void Entity::SetOrigin( const vec3f& origin )
 {
+	if ( GetOrigin() == origin ) {
+		return;
+	}
 	translation[0] = origin[ 0 ];
 	translation[1] = origin[ 1 ];
 	translation[2] = origin[ 2 ];
+	renderDataDirty = true;
 }
 
 
 void Entity::SetScale( const vec3f& s )
 {
+	if ( GetScale() == s ) {
+		return;
+	}
 	scale[ 0 ][ 0 ] = s[ 0 ];
 	scale[ 1 ][ 1 ] = s[ 1 ];
 	scale[ 2 ][ 2 ] = s[ 2 ];
 	scale[ 3 ][ 3 ] = 1.0f;
+	renderDataDirty = true;
 }
 
 
@@ -95,7 +101,13 @@ mat4x4f Entity::GetRotation() const
 
 void Entity::SetRotation( const vec3f& xyzDegrees )
 {
-	orientation = ComputeRotationZYX( xyzDegrees[ 0 ], xyzDegrees[ 1 ], xyzDegrees[ 2 ] );
+	const mat4x4f newOrientation = ComputeRotationZYX( xyzDegrees[ 0 ], xyzDegrees[ 1 ], xyzDegrees[ 2 ] );
+	if ( ( orientation[0] == newOrientation[0] ) && ( orientation[1] == newOrientation[1] ) &&
+		( orientation[2] == newOrientation[2] ) && ( orientation[3] == newOrientation[3] ) ) {
+		return;
+	}
+	orientation = newOrientation;
+	renderDataDirty = true;
 }
 
 
@@ -113,13 +125,23 @@ mat4x4f Entity::GetMatrix() const
 
 void Entity::SetFlag( const entityFlags_t flag )
 {
-	flags = static_cast<entityFlags_t>( flags | flag );
+	const entityFlags_t newFlags = static_cast<entityFlags_t>( flags | flag );
+	if ( newFlags == flags ) {
+		return;
+	}
+	flags = newFlags;
+	renderDataDirty = true;
 }
 
 
 void Entity::ClearFlag( const entityFlags_t flag )
 {
-	flags = static_cast<entityFlags_t>( flags & ~flag );
+	const entityFlags_t newFlags = static_cast<entityFlags_t>( flags & ~flag );
+	if ( newFlags == flags ) {
+		return;
+	}
+	flags = newFlags;
+	renderDataDirty = true;
 }
 
 
@@ -138,4 +160,35 @@ void Entity::SetSortOrder( const int8_t order )
 int8_t Entity::GetSortOrder() const
 {
 	return sortOrder;
+}
+
+
+void Entity::SetModelHandle( const hdl_t hdl )
+{
+	if ( hdl == modelHdl ) {
+		return;
+	}
+	modelHdl = hdl;
+	renderDataDirty = true;
+}
+
+
+void Entity::SetMaterialHandle( const hdl_t hdl )
+{
+	if ( hdl == materialHdl ) {
+		return;
+	}
+	materialHdl = hdl;
+	renderDataDirty = true;
+}
+
+
+void Entity::SetIblMaps( const hdl_t env, const hdl_t diffuseIbl )
+{
+	if ( ( env == envMap ) && ( diffuseIbl == diffuseIblMap ) ) {
+		return;
+	}
+	envMap = env;
+	diffuseIblMap = diffuseIbl;
+	renderDataDirty = true;
 }

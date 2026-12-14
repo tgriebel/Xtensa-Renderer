@@ -711,7 +711,7 @@ void DebugMenuEntityEdit( Scene* scene )
 			ent->SetScale( scale );
 			ent->SetRotation( rotation );
 
-			const char* currentModelName = ModelLib().FindName( ent->modelHdl );
+			const char* currentModelName = ModelLib().FindName( ent->GetModelHandle() );
 			ImGui::TableNextColumn();
 			ImGui::Text( "Model" );
 			ImGui::TableNextColumn();
@@ -722,11 +722,11 @@ void DebugMenuEntityEdit( Scene* scene )
 				{
 					const char* modelName = ModelLib().FindName( m );
 					const hdl_t modelHdl  = ModelLib().RetrieveHdl( modelName );
-					const bool selected   = ( modelHdl == ent->modelHdl );
+					const bool selected   = ( modelHdl == ent->GetModelHandle() );
 
 					if ( ImGui::Selectable( modelName, selected ) && !selected )
 					{
-						ent->modelHdl = modelHdl;
+						ent->SetModelHandle( modelHdl );
 						scene->CreateEntityBounds( modelHdl, *ent );
 					}
 

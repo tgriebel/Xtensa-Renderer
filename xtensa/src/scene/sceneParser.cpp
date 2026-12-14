@@ -563,25 +563,25 @@ int ParseEntityObject( parseState_t& st, void* object, uint32_t offset )
 
 	Entity* ent = new Entity();
 	ent->name = name;
-	ent->modelHdl = AssetLib<Model>::Handle( modelName );
-	
+	ent->SetModelHandle( AssetLib<Model>::Handle( modelName ) );
+
 	if ( strcmp( modelName, "_skybox" ) == 0 ) {
-		ent->modelHdl = st.assets->GetLib<Model>()->AddDeferred( modelName, loader_t( new SkyBoxLoader() ) );
+		ent->SetModelHandle( st.assets->GetLib<Model>()->AddDeferred( modelName, loader_t( new SkyBoxLoader() ) ) );
 	}
-	else if( st.assets->GetLib<Model>()->Find( ent->modelHdl ) == st.assets->GetLib<Model>()->GetDefault() )
+	else if( st.assets->GetLib<Model>()->Find( ent->GetModelHandle() ) == st.assets->GetLib<Model>()->GetDefault() )
 	{
 		ModelLoader* loader = new ModelLoader();
 		loader->SetModelPath( ModelPath );
 		loader->SetTexturePath( TexturePath );
 		loader->SetModelName( modelName );
 		loader->SetAssetRef( st.assets );
-		ent->modelHdl = st.assets->GetLib<Model>()->AddDeferred( modelName, loader_t( loader ) );
+		ent->SetModelHandle( st.assets->GetLib<Model>()->AddDeferred( modelName, loader_t( loader ) ) );
 	}
 	ent->SetOrigin( xyz.v );
 	ent->SetRotation( rotation.v );
 	ent->SetScale( scale.v );
 	if ( strcmp( materialName, "" ) != 0 ) {
-		ent->materialHdl = AssetLib<Material>::Handle( materialName );
+		ent->SetMaterialHandle( AssetLib<Material>::Handle( materialName ) );
 	}
 	if ( hidden ) {
 		ent->SetFlag( ENT_FLAG_NO_DRAW );

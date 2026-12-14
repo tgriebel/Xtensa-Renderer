@@ -32,7 +32,7 @@ void PhysicsScene::Init()
 		Entity* floor = new Entity();
 		floor->name = "floor";
 		CreateEntityBounds( unitFloorHdl, *floor );
-		floor->materialHdl = MaterialLib().RetrieveHdl( "Floor" );
+		floor->SetMaterialHandle( MaterialLib().RetrieveHdl( "Floor" ) );
 		floor->SetScale( vec3f( GridWidth * TileSize, GridHeight * TileSize, FloorThickness ) );
 		floor->SetOrigin( vec3f( 0.0f, 0.0f, -0.5f * FloorThickness ) ); // Top face sits at z = 0, where balls rest
 		floor->SetFlag( ENT_FLAG_NO_SHADOWS );
@@ -59,7 +59,7 @@ void PhysicsScene::Init()
 
 		ball.name = "ball_" + std::to_string( i );
 		CreateEntityBounds( unitSphereHdl, ball );
-		ball.materialHdl = MaterialLib().RetrieveHdl( "ShinyBall" );
+		ball.SetMaterialHandle( MaterialLib().RetrieveHdl( "ShinyBall" ) );
 		ball.SetScale( vec3f( TileSize * Ball::Radius ) );
 		ball.SetFlag( ENT_FLAG_NO_SHADOWS );
 		ball.SetSortOrder( 1 );
