@@ -52,6 +52,9 @@ public:
 	bool			NeedsRenderUpdate() const { return renderDataDirty; }
 	void			MarkRenderUpdate() const { renderDataDirty = false; }
 
+	bool			NeedsTransformUpdate() const { return transformDirty; }
+	void			MarkTransformUpdate() const { transformDirty = false; }
+
 private:
 	hdl32_t			uniqueId;
 	entityFlags_t	flags;
@@ -67,4 +70,5 @@ private:
 	hdl_t			diffuseIblMap;
 
 	mutable bool	renderDataDirty = true;
+	mutable bool	transformDirty = true;
 };

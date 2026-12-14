@@ -51,13 +51,23 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const uint64_t entityId, c
 }
 
 
-void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
+void CommittedEntityRegistry::UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix )
 {
 	gpuSurface_t& surface = surfaceData[ slot ];
 
-	const mat4x4f transposed = instance.modelMatrix.Transpose(); // GPU expects column-major order
+	const mat4x4f transposed = modelMatrix.Transpose(); // GPU expects column-major order
 	surface.prevModel = initializedSlots.IsSet( slot ) ? surface.model : transposed;
 	surface.model = transposed;
+
+	initializedSlots.Set( slot );
+}
+
+
+void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
+{
+	UpdateSurfaceTransform( slot, instance.modelMatrix );
+
+	gpuSurface_t& surface = surfaceData[ slot ];
 	surface.envCubeId = instance.envMapId;
 	surface.diffuseIblCubeId = instance.diffuseIblId;
 	surface.materialId = instance.materialId;

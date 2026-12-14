@@ -51,6 +51,8 @@ public:
 
 	void CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 
+	void UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix );
+
 	inline const gpuSurface_t* SurfaceData() const
 	{
 		return &surfaceData[ 0 ];

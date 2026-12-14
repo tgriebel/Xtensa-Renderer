@@ -61,16 +61,41 @@ void Renderer::Commit( const Scene* scene )
 {
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 
-	for ( uint32_t entIx = 0; entIx < entCount; ++entIx ) {
-		CommitSurfaces( *scene->entities[ entIx ] );
+	// 1. Prepare Render Resources
+	for( uint32_t entIx = 0; entIx < entCount; ++entIx )
+	{
+		const Entity* entity = scene->entities[ entIx ];
+		if( entity->HasFlag( ENT_FLAG_NO_DRAW ) ) {
+			continue;
+		}
+
+		if( entity->NeedsRenderUpdate() )
+		{
+			CommitSurfaces( *entity );
+		}
+		else if( entity->NeedsTransformUpdate() )
+		{
+			Asset<Model>* modelAsset = ModelLib().Find( entity->GetModelHandle() );
+			Model& model = modelAsset->Get();
+
+			const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( entity->GetUniqueId().Get(), model.surfCount );
+
+			const mat4x4f modelMatrix = entity->GetMatrix();
+			for( uint32_t i = 0; i < model.surfCount; ++i ) {
+				committedEntityRegistry.UpdateSurfaceTransform( entityBaseSlot + static_cast<slotIndex_t>( i ), modelMatrix );
+			}
+			entity->MarkTransformUpdate();
+		}
 	}
 
+	// 2. Upload the surface data to the GPU
 	{
 		const uint32_t allocatedCount = committedEntityRegistry.AllocatedSlotCount();
 		resources.surfaceParms.SetPos( 0 );
 		resources.surfaceParms.CopyData( committedEntityRegistry.SurfaceData(), sizeof( gpuSurface_t ) * allocatedCount );
 	}
 
+	// 3. Add surfaces to views and draw passes
 	for ( uint32_t viewIx = 0; viewIx < MaxViews; ++viewIx )
 	{
 		RenderView& view = views[ viewIx ];
@@ -102,15 +127,17 @@ void Renderer::Commit( const Scene* scene )
 		}
 	}
 
+	// 4. Add to RT Accerlation Structure
 	CommitRayTraceInstances( scene );
 
+	// 5. Commit Views (TODO: should do this earlier in this function)
 	CommitViews( scene );
 }
 
 
 void Renderer::CommitSurfaces( const Entity& ent )
 {
-	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
+	if ( ent.NeedsRenderUpdate() == false ) {
 		return;
 	}
 
@@ -118,10 +145,6 @@ void Renderer::CommitSurfaces( const Entity& ent )
 	Model& model = modelAsset->Get();
 
 	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
-
-	if ( ent.NeedsRenderUpdate() == false ) {
-		return;
-	}
 
 	drawSurfInstance_t instance = {};
 	instance.modelMatrix = ent.GetMatrix();
@@ -156,8 +179,10 @@ void Renderer::CommitSurfaces( const Entity& ent )
 		committedEntityRegistry.CommitSurface( resolvedSlot, instance );
 	}
 
-	if ( allUploaded ) {
+	if ( allUploaded )
+	{
 		ent.MarkRenderUpdate();
+		ent.MarkTransformUpdate(); // the write above already includes the current matrix
 	}
 }
 

@@ -76,7 +76,7 @@ void Entity::SetOrigin( const vec3f& origin )
 	translation[0] = origin[ 0 ];
 	translation[1] = origin[ 1 ];
 	translation[2] = origin[ 2 ];
-	renderDataDirty = true;
+	transformDirty = true;
 }
 
 
@@ -89,7 +89,7 @@ void Entity::SetScale( const vec3f& s )
 	scale[ 1 ][ 1 ] = s[ 1 ];
 	scale[ 2 ][ 2 ] = s[ 2 ];
 	scale[ 3 ][ 3 ] = 1.0f;
-	renderDataDirty = true;
+	transformDirty = true;
 }
 
 
@@ -107,7 +107,7 @@ void Entity::SetRotation( const vec3f& xyzDegrees )
 		return;
 	}
 	orientation = newOrientation;
-	renderDataDirty = true;
+	transformDirty = true;
 }
 
 
