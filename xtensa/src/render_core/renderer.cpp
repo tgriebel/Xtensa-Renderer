@@ -60,6 +60,11 @@ static ImGui_ImplVulkanH_Window imguiMainWindowData;
 void Renderer::Commit( const Scene* scene )
 {
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
+
+	for ( uint32_t entIx = 0; entIx < entCount; ++entIx ) {
+		CommitSurfaces( *scene->entities[ entIx ] );
+	}
+
 	for ( uint32_t viewIx = 0; viewIx < MaxViews; ++viewIx )
 	{
 		RenderView& view = views[ viewIx ];
@@ -79,10 +84,11 @@ void Renderer::Commit( const Scene* scene )
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
 			view.drawGroup[ passIx ].Pack();
-			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry(), committedModelRegistry );
+			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
-			if ( instanceCount > 0 ) {
+			if ( instanceCount > 0 )
+			{
 				view.drawGroup[ passIx ].AssignSurfaceBuffer( view.AllocateSurfaceBufferView( resources.surfParms, drawGroupOffset, instanceCount ) );
 
 				// TODO: Remove once bind data is moved out of the draw pass
@@ -104,6 +110,46 @@ void Renderer::Commit( const Scene* scene )
 }
 
 
+void Renderer::CommitSurfaces( const Entity& ent )
+{
+	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
+		return;
+	}
+
+	Asset<Model>* modelAsset = ModelLib().Find( ent.modelHdl );
+	Model& model = modelAsset->Get();
+
+	const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
+
+	drawSurfInstance_t instance = {};
+	instance.modelMatrix = ent.GetMatrix();
+	instance.envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
+	instance.diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
+
+	const GeometryContext* geo = uploader.GetGeometry();
+
+	for ( uint32_t i = 0; i < model.surfCount; ++i )
+	{
+		uploader.QueueModelUpload( *modelAsset );
+
+		hdl_t materialHdl = ent.materialHdl.IsValid() ? ent.materialHdl : model.surfs[ i ].materialHdl;
+		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
+		const Material& material = materialAsset->Get();
+		uploader.QueueMaterialUpload( *materialAsset );
+
+		const uint32_t uploadId = ( model.uploadId + i );
+		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
+
+		const surfaceUpload_t& upload = geo->surfUploads[ uploadId ];
+		instance.materialId = static_cast<uint32_t>( material.uploadId );
+		instance.vertexOffset = upload.vertexOffset;
+		instance.firstIndex = upload.firstIndex;
+
+		committedModelRegistry.CommitSurface( resolvedSlot, instance );
+	}
+}
+
+
 void Renderer::CommitModel( RenderView& view, const Entity& ent )
 {
 	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
@@ -119,8 +165,6 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
-		uploader.QueueModelUpload( *modelAsset );
-
 		hdl_t materialHdl = ent.materialHdl.IsValid() ? ent.materialHdl : model.surfs[ i ].materialHdl;
 		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
 		const Material& material = materialAsset->Get();
@@ -137,16 +181,12 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 		drawSurf_t surf = {};
 
-		const mat4x4f modelMatrix = ent.GetMatrix();
-		const uint16_t envMapId = ImageLib().Find( ent.envMap )->Get().gpuImage->GetId();
-		const uint16_t diffuseIblId = ImageLib().Find( ent.diffuseIblMap )->Get().gpuImage->GetId();
-
 		surf.uploadId = ( model.uploadId + i );
 
 		surf.stencilBit = ent.outline ? OutlineStencilBit : 0;
 		surf.objectOffset = 0;
-		surf.flags = renderFlags;	
-		
+		surf.flags = renderFlags;
+
 		surf.sortKey = {};
 		surf.sortKey.materialId = material.uploadId;
 		surf.sortKey.stencilBit = surf.stencilBit;
@@ -154,11 +194,7 @@ void Renderer::CommitModel( RenderView& view, const Entity& ent )
 
 		surf.dbgName = materialAsset->GetName().c_str();
 
-		uploader.QueueMaterialUpload( *materialAsset );
-
 		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
-
-		committedModelRegistry.SetSurfaceTransform( resolvedSlot, modelMatrix, envMapId, diffuseIblId, static_cast<uint32_t>( surf.sortKey.materialId ) );
 
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{

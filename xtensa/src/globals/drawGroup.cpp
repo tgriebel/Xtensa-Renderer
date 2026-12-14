@@ -73,19 +73,9 @@ void DrawGroup::Pack()
 }
 
 
-void DrawGroup::AssignGeometryResources( const GeometryContext* context, CommittedModelRegistry& registry )
+void DrawGroup::AssignGeometryResources( const GeometryContext* context )
 {
 	geo = context;
-
-	for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx ) {
-		uploads[ surfIx ] = geo->surfUploads[ merged[ surfIx ].uploadId ];
-	}
-
-	for ( uint32_t instanceIx = 0; instanceIx < instanceCount; ++instanceIx )
-	{
-		const surfaceUpload_t& upload = geo->surfUploads[ surfaces[ instanceIx ].uploadId ];
-		registry.SetSurfaceUpload( surfaceId[ instanceIx ], upload.vertexOffset, upload.firstIndex );
-	}
 }
 
 

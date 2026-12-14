@@ -102,7 +102,6 @@ private:
 	uint32_t					surfaceOffsets[ MaxSurfaces ];
 	drawSurf_t					surfaces[ MaxSurfaces ];
 	drawSurf_t					merged[ MaxSurfaces ];
-	surfaceUpload_t				uploads[ MaxSurfaces ];
 	slotIndex_t					sortedSlots[ MaxSurfaces ];
 
 	GpuBufferView				surfaceBuffer;					// Suballocated from the RenderView owning this DrawGroup
@@ -119,7 +118,6 @@ public:
 
 		memset( surfaces,			0, MaxSurfaces );
 		memset( merged,				0, MaxSurfaces );
-		memset( uploads,			0, MaxSurfaces );
 		memset( sortedSlots,		0, MaxSurfaces );
 		memset( instanceCounts,		0, MaxSurfaces );
 		memset( surfaceStaging,		0, sizeof( surfaceStaging ) );
@@ -162,7 +160,7 @@ public:
 
 	inline const surfaceUpload_t& SurfUpload( const uint32_t surfIx ) const
 	{
-		return uploads[ surfIx ];
+		return geo->surfUploads[ merged[ surfIx ].uploadId ];
 	}
 
 
@@ -213,7 +211,7 @@ public:
 		++instanceCount;
 	}
 
-	void AssignGeometryResources( const GeometryContext* context, CommittedModelRegistry& registry );
+	void AssignGeometryResources( const GeometryContext* context );
 
 	//ShaderBindParms*		parms;	// A draw group has coherent raster state so share parms. Anything that doesn't goes to a new group
 };

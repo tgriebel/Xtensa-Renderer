@@ -11,6 +11,18 @@
 using slotIndex_t = int32_t;
 const static slotIndex_t	UnusedSlot = -1;
 
+// Pure parameter bundle for CommitSurface() -- not stored anywhere, just saves that call
+// from carrying six loose arguments.
+struct drawSurfInstance_t
+{
+	mat4x4f		modelMatrix;
+	uint16_t	envMapId;
+	uint16_t	diffuseIblId;
+	uint32_t	materialId;
+	uint32_t	vertexOffset;
+	uint32_t	firstIndex;
+};
+
 // Ensures stable indexing for models/surfaces across frames
 class CommittedModelRegistry
 {
@@ -38,8 +50,7 @@ public:
 
 	slotIndex_t AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush = false );
 
-	void SetSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix, const uint16_t envMapId, const uint16_t diffuseIblId, const uint32_t materialId );
-	void SetSurfaceUpload( const slotIndex_t slot, const uint32_t vertexOffset, const uint32_t firstIndex );
+	void CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 
 	inline const gpuSurface_t* SurfaceData() const
 	{
