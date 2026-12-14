@@ -192,7 +192,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 			for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 			{
 				DrawPass* pass = passes[ multiViewIndex ][ passIx ];
-				if( pass == nullptr || drawGroup[ passIx ].InstanceCount() == 0 )
+				if( pass == nullptr )
 				{
 					continue;
 				}
