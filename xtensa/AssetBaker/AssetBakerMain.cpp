@@ -18,6 +18,7 @@
 #include "../src/asset_types/material.h"
 #include "../src/asset_types/image.h"
 #include "../src/asset_types/gpuProgram.h"
+#include "../src/asset_types/binaryFile.h"
 #include "../src/scene/sceneParser.h"
 #include <SysCore/log.h>
 
@@ -53,6 +54,7 @@ int main( int argc, char* argv[] )
 	g_assets.RegisterLib<Image>( "Image" );
 	g_assets.RegisterLib<Material>( "Material" );
 	g_assets.RegisterLib<GpuProgram>( "Gpu Program" );
+	g_assets.RegisterLib<BinaryFile>( "Binary File" );
 
 	CreateCodeAssets();
 
