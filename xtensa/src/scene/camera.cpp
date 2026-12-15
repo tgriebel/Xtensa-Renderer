@@ -163,11 +163,20 @@ mat4x4f Camera::GetInversePerspectiveMatrix( const bool reverseZ ) const
 
 	if( reverseZ )
 	{
-		const float a = -n / ( f - n );
-		const float b = ( f * n ) / ( f - n );
+		const bool invFarPlane = ( f >= FLT_MAX );
+		if( invFarPlane )
+		{
+			invProj[ 2 ][ 3 ] = ( 1.0f / n );
+			invProj[ 3 ][ 3 ] = 0.0f;
+		}
+		else
+		{
+			const float a = -n / ( f - n );
+			const float b = ( f * n ) / ( f - n );
 
-		invProj[ 2 ][ 3 ] = ( 1.0f / b );
-		invProj[ 3 ][ 3 ] = ( a / b );
+			invProj[ 2 ][ 3 ] = ( 1.0f / b );
+			invProj[ 3 ][ 3 ] = ( a / b );
+		}
 	}
 	else
 	{
