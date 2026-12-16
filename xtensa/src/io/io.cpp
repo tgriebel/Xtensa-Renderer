@@ -422,8 +422,8 @@ bool LoadRawModelModelObj( AssetManager& assets, const std::string& fileName, co
 				uniqueVertices[ vertex ] = static_cast< uint32_t >( model.surfs[ model.surfCount ].vertices.size() - 1 );
 			}
 
-			const uint32_t index = uniqueVertices[ vertex ];
-			model.surfs[ model.surfCount ].indices.push_back( index );
+			const uint32_t vertexIndex = uniqueVertices[ vertex ];
+			model.surfs[ model.surfCount ].indices.push_back( vertexIndex );
 			indexFaceCount[ uniqueVertices[ vertex ] ]++;
 		}
 
