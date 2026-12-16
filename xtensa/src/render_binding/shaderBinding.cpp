@@ -4,6 +4,38 @@
 #include "../render_state/rhi.h"
 #include "../render_resources/gpuImage.h"
 #include "../render_resources/imageArray.h"
+#include "../render_resources/gpuAccelerationStructure.h"
+
+ShaderAttachment::ShaderAttachment( const Image* image )
+{
+	u.image = image;
+	semantic = bindSemantic_t::IMAGE;
+	generation = image ? image->GetGeneration() : 0;
+}
+
+
+ShaderAttachment::ShaderAttachment( const ImageSampler* imageSampler )
+{
+	u.imageSampler = imageSampler;
+	semantic = bindSemantic_t::IMAGE_SAMPLER;
+	generation = imageSampler ? imageSampler->GetGeneration() : 0;
+}
+
+
+ShaderAttachment::ShaderAttachment( const GpuAccelerationStructure* accelStruct )
+{
+	u.accelerationStruction = accelStruct;
+	semantic = bindSemantic_t::ACCELERATION_STRUCTURE;
+	generation = accelStruct ? accelStruct->GetGeneration() : 0;
+}
+
+ShaderAttachment::ShaderAttachment( const ImageArray* imageArray )
+{
+	u.imageArray = imageArray;
+	semantic = bindSemantic_t::IMAGE_ARRAY;
+	generation = 0;
+}
+
 
 ShaderBinding::ShaderBinding( const char* name, const bindType_t type, const uint32_t descriptorCount, const bindStateFlag_t flags )
 {
@@ -266,7 +298,10 @@ void ShaderBindParms::Bind( const ShaderBinding& binding, const ShaderAttachment
 		assert( isCompatible );
 
 		const uint32_t hash = binding.GetHash();
-		m_dirty[ context.bufferId ][ hash ] = ( m_attachments[ context.bufferId ][ hash ] != attachment );
+
+		const bool attachmentChanged = ( m_attachments[ context.bufferId ][ hash ] != attachment );
+
+		m_dirty[ context.bufferId ][ hash ] = attachmentChanged;
 		m_attachments[ context.bufferId ][ hash ] = attachment;
 	}
 	else

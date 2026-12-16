@@ -175,7 +175,8 @@ private:
 		const GpuAccelerationStructure*	accelerationStruction;
 		const void*						ptr;
 	} u;
-	bindSemantic_t semantic;
+	bindSemantic_t	semantic;
+	uint32_t		generation = 0;	// Used to track internal changes to bound resource
 
 public:
 
@@ -190,44 +191,24 @@ public:
 	{
 		u.buffer = buffer;
 		semantic = bindSemantic_t::BUFFER;
+		generation = buffer->GetGeneration();
 	}
 
 	ShaderAttachment( const GpuBufferView* view )
 	{
 		u.bufferView = view;
 		semantic = bindSemantic_t::BUFFER_VIEW;
+		generation = view->GetGeneration();
 	}
 
-	ShaderAttachment( const Image* image )
-	{
-		u.image = image;
-		semantic = bindSemantic_t::IMAGE;
-	}
-
-	ShaderAttachment( const ImageArray* imageArray )
-	{
-		u.imageArray = imageArray;
-		semantic = bindSemantic_t::IMAGE_ARRAY;
-	}
-
-	ShaderAttachment( const ImageSampler* imageSampler )
-	{
-		u.imageSampler = imageSampler;
-		semantic = bindSemantic_t::IMAGE_SAMPLER;
-	}
-
-	ShaderAttachment( const GpuAccelerationStructure* accelStruct )
-	{
-		u.accelerationStruction = accelStruct;
-		semantic = bindSemantic_t::ACCELERATION_STRUCTURE;
-	}
+	ShaderAttachment( const Image* image );
+	ShaderAttachment( const ImageSampler* imageSampler );
+	ShaderAttachment( const GpuAccelerationStructure* accelStruct );
+	ShaderAttachment( const ImageArray* imageArray );
 
 	inline bool operator==( const ShaderAttachment& rhs ) const
 	{
-		if ( semantic != rhs.semantic ) {
-			return false;
-		}
-		return ( u.ptr == rhs.u.ptr );
+		return ( semantic == rhs.semantic ) && ( u.ptr == rhs.u.ptr ) && ( generation == rhs.generation );
 	}
 
 	inline bool operator!=( const ShaderAttachment& rhs ) const

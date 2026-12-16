@@ -371,6 +371,12 @@ GpuBufferView GpuBuffer::GetBufferView( const uint64_t baseElementIx, const uint
 {
 	GpuBufferView view;
 
+	view.RenderResource::m_type = resourceType_t::BUFFER_VIEW;
+	view.m_lifetime = m_lifetime;
+	view.m_priority = m_priority;
+	view.m_resourceMemoryRegion = m_resourceMemoryRegion;
+	view.m_resourceByteCount = m_resourceByteCount;
+
 	const uint64_t maxSize = GetMaxSize();
 
 	for ( uint32_t bufferId = 0; bufferId < m_bufferCount; ++bufferId )
@@ -386,6 +392,43 @@ GpuBufferView GpuBuffer::GetBufferView( const uint64_t baseElementIx, const uint
 	view.m_bufferCount = m_bufferCount;
 	view.m_type = m_type;
 	view.m_swapBuffering = m_swapBuffering;
+	view.m_name = m_name;
 
 	return view;
+}
+
+
+GpuBufferView& GpuBufferView::operator=( const GpuBufferView& rhs )
+{
+	// Attributes that define a `GpuBufferView`
+	const bool viewChanged =	( GetVkObject() != rhs.GetVkObject() )
+							||	( GetBaseOffset() != rhs.GetBaseOffset() )
+							||	( GetSize() != rhs.GetSize() );
+
+	if ( viewChanged ) {
+		++m_generation;
+	}
+
+	// Assign `RenderResource` attributes
+	RenderResource::m_type = rhs.RenderResource::m_type;
+	m_lifetime = rhs.m_lifetime;
+	m_priority = rhs.m_priority;
+	m_resourceMemoryRegion = rhs.m_resourceMemoryRegion;
+	m_resourceByteCount = rhs.m_resourceByteCount;
+
+	// Attributes that define a `GpuBuffer`
+	for ( uint32_t bufferId = 0; bufferId < rhs.m_bufferCount; ++bufferId )
+	{
+		m_buffer[ bufferId ] = rhs.m_buffer[ bufferId ];
+	}
+
+	m_end = rhs.m_end;
+	m_elementSize = rhs.m_elementSize;
+	m_elementPadding = rhs.m_elementPadding;
+	m_bufferCount = rhs.m_bufferCount;
+	m_type = rhs.m_type;
+	m_swapBuffering = rhs.m_swapBuffering;
+	m_name = rhs.m_name;
+
+	return *this;
 }

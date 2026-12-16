@@ -53,6 +53,10 @@ public:
 	uint64_t		GetBaseOffset() const;
 	uint64_t		GetElementSize() const;
 	uint64_t		GetElementSizeAligned() const;
+
+	bool			operator==( const GpuBuffer& ) const = delete;
+	bool			operator!=( const GpuBuffer& ) const = delete;
+	GpuBuffer&		operator=( const GpuBuffer& ) = delete;
 #ifdef USE_VULKAN
 	VkBuffer&		VkObject();
 	VkBuffer		GetVkObject() const;
@@ -98,6 +102,10 @@ protected:
 
 class GpuBufferView : public GpuBuffer
 {
+public:
+	GpuBufferView() = default;
+	GpuBufferView( const GpuBufferView& ) = default;
+	GpuBufferView&	operator=( const GpuBufferView& rhs );
 private:
 	using GpuBuffer::Create;
 	using GpuBuffer::Destroy;

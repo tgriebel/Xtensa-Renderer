@@ -29,6 +29,7 @@ enum class resourceType_t : uint8_t
 	UNKNOWN,
 	MEMORY,
 	BUFFER,
+	BUFFER_VIEW,
 	IMAGE,
 	GPU_IMAGE,
 	SWAPCHAIN,

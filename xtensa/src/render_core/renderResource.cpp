@@ -123,6 +123,7 @@ static resourcePriority_t GetPriorityForType( const resourceType_t type )
 	{
 	case resourceType_t::MEMORY:		return resourcePriority_t::HIGHEST; break;
 	case resourceType_t::BUFFER:		return resourcePriority_t::HIGHEST; break;
+	case resourceType_t::BUFFER_VIEW:	return resourcePriority_t::HIGHEST; break;
 	case resourceType_t::IMAGE:			return resourcePriority_t::HIGHEST; break;	// Needs to resize first, deleted last
 	case resourceType_t::GPU_IMAGE:		return resourcePriority_t::MEDIUM; break;
 	case resourceType_t::SWAPCHAIN:		return resourcePriority_t::MEDIUM; break;
