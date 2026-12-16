@@ -15,8 +15,6 @@ void SkyboxPass::Init( RenderContext* renderContext, FrameBuffer* frameBuffer )
 	m_stateBits |= GFX_STATE_DEPTH_WRITE;
 	m_stateBits |= GFX_STATE_CULL_MODE_BACK;
 
-	codeImages.SetRenderContext( renderContext );
-	codeCubeImages.SetRenderContext( renderContext );
 
 	SetFrameBuffer( frameBuffer );
 }

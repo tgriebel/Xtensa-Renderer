@@ -37,8 +37,6 @@ void Renderer::Init( const renderConfig_t& initConfig )
 
 	g_gpuTimerPool.Create();
 
-	resources.gpuImages2D.SetRenderContext( &renderContext );
-	resources.gpuImagesCube.SetRenderContext( &renderContext );
 
 	resources.gpuImages2D.Resize( MaxImageDescriptors );
 	resources.gpuImagesCube.Resize( MaxImageDescriptors );
@@ -465,11 +463,9 @@ void Renderer::InitShaderResources()
 		rc.defaultImage = &ImageLib().Find( "_default" )->Get();
 		rc.defaultImageCube = &ImageLib().Find( "_defaultCube" )->Get();
 
-		rc.defaultImageArray.SetRenderContext( &renderContext );
 		rc.defaultImageArray.Resize( 1 );
 		rc.defaultImageArray.BindIndex( 0, rc.defaultImage );
 
-		rc.defaultImageCubeArray.SetRenderContext( &renderContext );
 		rc.defaultImageCubeArray.Resize( 1 );
 		rc.defaultImageCubeArray.BindIndex( 0, rc.defaultImageCube );
 

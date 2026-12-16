@@ -151,8 +151,6 @@ void ImguiTask::Init( RenderContext* renderContext, ResourceContext* resourceCon
 
 	m_imagePass->parms = m_context->RegisterBindParm( "ImguiBindParms", bindset_imageShader);
 
-	m_imagePass->codeImages.SetRenderContext( m_context );
-	m_imagePass->codeCubeImages.SetRenderContext( m_context );
 
 	m_imagePass->codeImages.Resize( 1 );
 	m_imagePass->codeCubeImages.Resize( 1 );
@@ -180,7 +178,6 @@ void ImguiTask::Init( RenderContext* renderContext, ResourceContext* resourceCon
 		sizeof( imageStatParms_t ),
 		bufferType_t::UNIFORM );
 
-	m_imageStatImages.SetRenderContext( m_context );
 	m_imageStatImages.Resize( 1 );
 	m_imageStatImages.BindIndex( 0, rc.defaultImage );
 

@@ -29,7 +29,6 @@ void RayTracingTask::Init( const rayTracingTaskCreateInfo_t& info )
 	m_rtOutputImage = info.rtOutputImage;
 	m_viewId = info.viewId;
 
-	m_codeImages.SetRenderContext( m_context );
 	m_codeImages.Resize( MaxRtCodeImages );
 	for ( uint32_t i = 0; i < MaxRtCodeImages; ++i ) {
 		m_codeImages.BindIndex( i, info.codeImages[ i ] != nullptr ? info.codeImages[ i ] : rc.defaultImage );

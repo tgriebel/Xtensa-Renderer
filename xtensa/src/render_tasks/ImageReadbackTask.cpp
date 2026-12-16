@@ -30,7 +30,6 @@ void ImageReadbackTask::Init( const imageReadBackCreateInfo_t& info )
 	m_hasWriteback = false;
 	m_readbackImage = info.img;
 
-	m_imageArray.SetRenderContext( m_context );
 
 	if ( HasFlags( info.flags, CUBEMAP ) == false )
 	{

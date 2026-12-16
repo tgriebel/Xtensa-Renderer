@@ -180,8 +180,6 @@ void ImageShaderTask::Init( const imageShaderCreateInfo_t& info )
 
 	for ( uint32_t passIndex = 0; passIndex < m_passCount; ++passIndex )
 	{		
-		m_passes[ passIndex ]->codeImages.SetRenderContext( m_context );
-		m_passes[ passIndex ]->codeCubeImages.SetRenderContext( m_context );
 
 		m_passes[ passIndex ]->codeImages.Resize( MaxImageShaderSampleImages + multiPassImageCount );
 		m_passes[ passIndex ]->codeCubeImages.Resize( MaxImageShaderSampleImages );

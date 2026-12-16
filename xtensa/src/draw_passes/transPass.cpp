@@ -16,8 +16,6 @@ void TransPass::Init( RenderContext* renderContext, FrameBuffer* frameBuffer )
 	m_stateBits |= GFX_STATE_BLEND_ENABLE;
 	m_stateBits |= GFX_STATE_MRT_ENABLE;
 
-	codeImages.SetRenderContext( renderContext );
-	codeCubeImages.SetRenderContext( renderContext );
 
 	codeImages.Resize( 5 );
 

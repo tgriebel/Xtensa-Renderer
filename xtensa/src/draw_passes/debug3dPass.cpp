@@ -14,8 +14,6 @@ void Debug3dPass::Init( RenderContext* renderContext, FrameBuffer* frameBuffer )
 	m_stateBits |= GFX_STATE_CULL_MODE_BACK;
 	m_stateBits |= GFX_STATE_BLEND_ENABLE;
 
-	codeImages.SetRenderContext( renderContext );
-	codeCubeImages.SetRenderContext( renderContext );
 
 	SetFrameBuffer( frameBuffer );
 }
