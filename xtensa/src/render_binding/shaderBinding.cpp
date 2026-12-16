@@ -61,13 +61,7 @@ ShaderBinding::ShaderBinding( const char* name, const bindType_t type, const uin
 	m_state.maxDescriptorCount = descriptorCount;
 	m_state.flags = flags;
 
-	const uint32_t bufSize = 128;
-
 	const uint32_t sizeBytes = static_cast<uint32_t>( strlen( name ) );
-	assert( sizeBytes <= bufSize );
-
-	uint8_t hashBytes[ bufSize ];
-	memcpy( hashBytes, &m_state, sizeBytes );
 
 	m_hash = Hash( reinterpret_cast<const uint8_t*>( name ), sizeBytes );
 	m_name = name;
