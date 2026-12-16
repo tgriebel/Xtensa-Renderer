@@ -251,12 +251,26 @@ void ShaderBindParms::Bind( const ShaderBinding& binding, const ShaderAttachment
 		if( binding.IsArrayType() ) {
 			assert( attachment.GetImageArray()->Count() <= binding.GetMaxDescriptorCount() );
 		}
-		assert( GetBindSemantic( binding.GetType() ) == attachment.GetSemantic() );
+
+		const bindSemantic_t expectedSemantic = GetBindSemantic( binding.GetType() );
+		const bindSemantic_t actualSemantic = attachment.GetSemantic();
+
+		bool isCompatible = ( expectedSemantic == actualSemantic );
+
+		if( expectedSemantic == bindSemantic_t::BUFFER )
+		{
+			if( actualSemantic == bindSemantic_t::BUFFER_VIEW ) {
+				isCompatible = true;
+			}
+		}
+		assert( isCompatible );
 
 		const uint32_t hash = binding.GetHash();
 		m_dirty[ context.bufferId ][ hash ] = ( m_attachments[ context.bufferId ][ hash ] != attachment );
 		m_attachments[ context.bufferId ][ hash ] = attachment;
-	} else {
+	}
+	else
+	{
 		assert( 0 );
 	}
 }
@@ -301,6 +315,7 @@ std::string ShaderBindParms::AsString() const
 		switch ( attachment->GetSemantic() )
 		{
 			case bindSemantic_t::BUFFER:
+			case bindSemantic_t::BUFFER_VIEW:
 			{
 				ss << "\"" << attachment->GetBuffer()->GetName() << "\"";
 			}

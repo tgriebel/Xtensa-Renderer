@@ -163,7 +163,7 @@ static void AppendDescriptorWrites( const ShaderBindParms& parms, const uint32_t
 		writeInfo.dstArrayElement = 0;
 		writeInfo.dstBinding = binding->GetSlot();
 
-		if ( attachment->GetSemantic() == bindSemantic_t::BUFFER )
+		if ( attachment->GetSemantic() == bindSemantic_t::BUFFER || attachment->GetSemantic() == bindSemantic_t::BUFFER_VIEW )
 		{
 			const GpuBuffer* buffer = attachment->GetBuffer();
 
@@ -196,11 +196,11 @@ static void AppendDescriptorWrites( const ShaderBindParms& parms, const uint32_t
 				image = rc.whiteImage;
 			}
 
-			const gpuImageStateFlags_t imageFlags = attachment->GetImage()->gpuImage->GetFlags();
+			const gpuImageStateFlags_t imageFlags = image->gpuImage->GetFlags();
 
 			VkDescriptorImageInfo& info = writeBuilder.NextImageInfo();
 			info.sampler = nullptr;
-			info.imageView = attachment->GetImage()->gpuImage->GetVkImageView( currentBuffer );
+			info.imageView = image->gpuImage->GetVkImageView( currentBuffer );
 			assert( info.imageView != nullptr );
 
 			if( HasFlags( imageFlags, gpuImageStateFlags_t::GPU_IMAGE_STORAGE ) ) {

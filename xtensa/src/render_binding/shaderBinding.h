@@ -4,8 +4,8 @@
 #include <unordered_map>
 #include "../globals/common.h"
 #include "../render_core/renderResource.h"
+#include "../render_resources/gpuBuffer.h"
 
-class GpuBuffer;
 class GpuImage;
 class ImageArray;
 class ImageSampler;
@@ -50,6 +50,7 @@ enum class bindSemantic_t
 {
 	UNKNOWN,
 	BUFFER,
+	BUFFER_VIEW,
 	IMAGE,
 	IMAGE_ARRAY,
 	IMAGE_SAMPLER,
@@ -61,6 +62,7 @@ static const char* s_bindSemanticName[]
 {
 	"Unknown",
 	"Buffer",
+	"Buffer View",
 	"Image",
 	"Image Array",
 	"Image Sampler",
@@ -166,6 +168,7 @@ private:
 	union attach_t
 	{
 		const GpuBuffer*				buffer;
+		const GpuBufferView*			bufferView;
 		const Image*					image;
 		const ImageArray*				imageArray;
 		const ImageSampler*				imageSampler;
@@ -173,6 +176,7 @@ private:
 		const void*						ptr;
 	} u;
 	bindSemantic_t semantic;
+
 public:
 
 
@@ -186,6 +190,12 @@ public:
 	{
 		u.buffer = buffer;
 		semantic = bindSemantic_t::BUFFER;
+	}
+
+	ShaderAttachment( const GpuBufferView* view )
+	{
+		u.bufferView = view;
+		semantic = bindSemantic_t::BUFFER_VIEW;
 	}
 
 	ShaderAttachment( const Image* image )
@@ -214,12 +224,15 @@ public:
 
 	inline bool operator==( const ShaderAttachment& rhs ) const
 	{
+		if ( semantic != rhs.semantic ) {
+			return false;
+		}
 		return ( u.ptr == rhs.u.ptr );
 	}
 
 	inline bool operator!=( const ShaderAttachment& rhs ) const
 	{
-		return ( u.ptr != rhs.u.ptr );
+		return !( *this == rhs );
 	}
 
 	inline bindSemantic_t GetSemantic() const
@@ -229,7 +242,13 @@ public:
 
 	inline const GpuBuffer* GetBuffer() const
 	{
-		return ( semantic == bindSemantic_t::BUFFER ) ? u.buffer : nullptr;
+		if ( semantic == bindSemantic_t::BUFFER ) {
+			return u.buffer;
+		}
+		if ( semantic == bindSemantic_t::BUFFER_VIEW ) {
+			return u.bufferView;
+		}
+		return nullptr;
 	}
 
 	inline const Image* GetImage() const
