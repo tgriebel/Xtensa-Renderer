@@ -56,6 +56,7 @@ protected:
 	resourcePriority_t	m_priority;
 	memoryRegion_t		m_resourceMemoryRegion;
 	uint64_t			m_resourceByteCount;
+	uint32_t			m_generation = 0;
 
 public:
 	void Create( const resourceType_t type, const resourceLifeTime_t lifetime );
@@ -88,6 +89,11 @@ public:
 	inline uint64_t GetByteCount() const
 	{
 		return m_resourceByteCount;
+	}
+
+	inline uint32_t GetGeneration() const
+	{
+		return m_generation;
 	}
 
 	// Returns if the resource was recreated on resize

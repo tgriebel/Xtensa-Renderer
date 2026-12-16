@@ -140,6 +140,8 @@ void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t
 	m_resourceMemoryRegion = memoryRegion_t::UNKNOWN;
 	m_resourceByteCount = 0;
 
+	++m_generation;
+
 	switch ( m_lifetime )
 	{
 	case resourceLifeTime_t::TASK:		InsertSorted( m_taskDependentResources,  this ); break;
