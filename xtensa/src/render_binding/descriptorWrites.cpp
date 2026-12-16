@@ -187,6 +187,12 @@ static void AppendDescriptorWrites( const ShaderBindParms& parms, const uint32_t
 				image = rc.whiteImage;
 			}
 
+			if( image->gpuImage == nullptr )
+			{
+				LogMsg( logSeverity_t::Error, "%s", parms.AsString().c_str() );
+				FATAL_ERROR( Shader Binding );
+			}
+
 			const gpuImageStateFlags_t imageFlags = image->gpuImage->GetFlags();
 
 			VkDescriptorImageInfo& info = writeBuilder.NextImageInfo();
