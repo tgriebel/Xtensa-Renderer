@@ -26,5 +26,5 @@ Features:
 * MRT
 
 To Do:
-* Raytraced reflections
+* Raytraced reflections (partially done, but buggy)
 * Visibility Buffer + Deferred Lighting
