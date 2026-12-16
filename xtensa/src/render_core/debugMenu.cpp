@@ -1059,7 +1059,7 @@ void DrawImageViewerDebugMenu()
 	for ( uint32_t i = 0; i < imageCount; ++i )
 	{
 		const Image* img = &ImageLib().Find( i )->Get();
-		if ( img != nullptr ) {
+		if ( img != nullptr && img->gpuImage != nullptr ) {
 			images.push_back( img );
 		}
 	}
