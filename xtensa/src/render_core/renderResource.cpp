@@ -17,6 +17,10 @@ static std::vector<RenderResource*> m_newImages;
 
 static void InsertSorted( std::vector<RenderResource*>& list, RenderResource* resource )
 {
+	if ( std::find( list.begin(), list.end(), resource ) != list.end() ) {
+		return;
+	}
+
 	auto it = std::lower_bound( list.begin(), list.end(), resource,
 		[]( const RenderResource* a, const RenderResource* b )
 		{
@@ -113,7 +117,7 @@ void RenderResource::TransitionNewImages( CommandList* cmdList )
 static resourcePriority_t GetPriorityForType( const resourceType_t type )
 {
 	// Defines a dependency hierachy from most fundamental to least
-	// Destructures should reverse the priority
+	// Destruction should reverse the priority
 	// Resize bascially needs this most since GpuImage, ImageView, and FrameBuffer build off Image class
 	switch( type )
 	{
@@ -144,11 +148,11 @@ void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t
 
 	switch ( m_lifetime )
 	{
-	case resourceLifeTime_t::TASK:		InsertSorted( m_taskDependentResources,  this ); break;
-	case resourceLifeTime_t::FRAME:		InsertSorted( m_frameDependentResources, this ); break;
-	case resourceLifeTime_t::RESIZE:	InsertSorted( m_viewDependentResources,  this ); break;
-	case resourceLifeTime_t::REBOOT:	InsertSorted( m_appDependentResources,   this ); break;
-	case resourceLifeTime_t::UNMANAGED:	InsertSorted( m_unmanagedResources,   this ); break;
+	case resourceLifeTime_t::TASK:		InsertSorted( m_taskDependentResources,  this );	break;
+	case resourceLifeTime_t::FRAME:		InsertSorted( m_frameDependentResources, this );	break;
+	case resourceLifeTime_t::RESIZE:	InsertSorted( m_viewDependentResources, this );		break;
+	case resourceLifeTime_t::REBOOT:	InsertSorted( m_appDependentResources,   this );	break;
+	case resourceLifeTime_t::UNMANAGED:	InsertSorted( m_unmanagedResources,   this );		break;
 	}
 
 	if( type == resourceType_t::GPU_IMAGE )

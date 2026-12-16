@@ -207,6 +207,9 @@ bool Image::OnResize( uint32_t w, uint32_t h )
 				gpuImage->Create( name, info, flags, lifeTime );
 			}
 		}
+
+		RenderResource::Create( resourceType_t::IMAGE, m_lifetime );
+
 		return true;
 	}
 	return false;
