@@ -187,20 +187,8 @@ public:
 		semantic = bindSemantic_t::UNKNOWN;
 	}
 
-	ShaderAttachment( const GpuBuffer* buffer )
-	{
-		u.buffer = buffer;
-		semantic = bindSemantic_t::BUFFER;
-		generation = buffer->GetGeneration();
-	}
-
-	ShaderAttachment( const GpuBufferView* view )
-	{
-		u.bufferView = view;
-		semantic = bindSemantic_t::BUFFER_VIEW;
-		generation = view->GetGeneration();
-	}
-
+	ShaderAttachment( const GpuBuffer* buffer );
+	ShaderAttachment( const GpuBufferView* view );
 	ShaderAttachment( const Image* image );
 	ShaderAttachment( const ImageSampler* imageSampler );
 	ShaderAttachment( const GpuAccelerationStructure* accelStruct );

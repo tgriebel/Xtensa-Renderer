@@ -67,31 +67,37 @@ public:
 	static void ResizeResources( const uint32_t displayWidth, const uint32_t displayHeight );
 	static void TransitionNewImages( CommandList* cmdList );
 
+	[[nodiscard]]
 	inline resourceLifeTime_t GetLifetime() const
 	{
 		return m_lifetime;
 	}
 
+	[[nodiscard]]
 	inline resourceType_t GetType() const
 	{
 		return m_type;
 	}
 
+	[[nodiscard]]
 	inline resourcePriority_t GetPriority() const
 	{
 		return m_priority;
 	}
 
+	[[nodiscard]]
 	inline memoryRegion_t GetMemoryRegion() const
 	{
 		return m_resourceMemoryRegion;
 	}
 
+	[[nodiscard]]
 	inline uint64_t GetByteCount() const
 	{
 		return m_resourceByteCount;
 	}
 
+	[[nodiscard]]
 	inline uint32_t GetGeneration() const
 	{
 		return m_generation;

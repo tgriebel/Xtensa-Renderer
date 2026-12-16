@@ -6,6 +6,23 @@
 #include "../render_resources/imageArray.h"
 #include "../render_resources/gpuAccelerationStructure.h"
 
+ShaderAttachment::ShaderAttachment( const GpuBuffer* buffer )
+{
+	u.buffer = buffer;
+	semantic = bindSemantic_t::BUFFER;
+	generation = buffer ? buffer->GetGeneration() : 0;
+}
+
+
+ShaderAttachment::ShaderAttachment( const GpuBufferView* view )
+{
+	u.bufferView = view;
+	semantic = bindSemantic_t::BUFFER_VIEW;
+	generation = view ? view->GetGeneration() : 0;
+}
+
+
+
 ShaderAttachment::ShaderAttachment( const Image* image )
 {
 	u.image = image;
@@ -33,7 +50,7 @@ ShaderAttachment::ShaderAttachment( const ImageArray* imageArray )
 {
 	u.imageArray = imageArray;
 	semantic = bindSemantic_t::IMAGE_ARRAY;
-	generation = 0;
+	generation = imageArray ? imageArray->GetGeneration() : 0;
 }
 
 

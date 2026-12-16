@@ -12,15 +12,17 @@ using BaseImageArray = Array<const Image*, MaxImageDescriptors>;
 class ImageArray : public BaseImageArray
 {
 private:
-	uint64_t		m_lastFrameUpdate[MaxImageDescriptors];
-	RenderContext* m_context;
+	uint32_t		m_generation = 0;							// Overall generation for the entire ImageArray
+	uint32_t		m_lastGeneration[ MaxImageDescriptors ];	// ImageArray is a compound type and needs to track the generation of each individual Image
+	RenderContext*	m_context;
 
 public:
 	ImageArray()
 	{
 		m_context = nullptr;
+		m_generation = 0;
 
-		memset(m_lastFrameUpdate, 0, MaxImageDescriptors * sizeof(uint64_t));
+		memset( m_lastGeneration, 0, MaxImageDescriptors * sizeof( uint32_t ) );
 	}
 
 	const Image* operator[](uint32_t index) const
@@ -34,5 +36,8 @@ public:
 	void SetRenderContext(RenderContext* context);
 
 	[[nodiscard]]
-	bool HasPossibleUpdates() const;
+	inline uint32_t GetGeneration() const
+	{
+		return m_generation;
+	}
 };
