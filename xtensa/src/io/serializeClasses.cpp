@@ -171,6 +171,8 @@ void Material::Serialize( Serializer* s )
 	s->Next( textureBitSet );
 	s->Next( shaderBitSet );
 	SerializeArray( s, uvTransforms, MaxMaterialTextures );
+	SerializeArray( s, uvOffset, MaxMaterialTextures );
+	SerializeArray( s, uvChannel, MaxMaterialTextures );
 	SerializeArray( s, textures, MaxMaterialTextures );
 	SerializeArray( s, shaders, MaxMaterialShaders );
 }

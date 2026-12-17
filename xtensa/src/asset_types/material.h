@@ -100,7 +100,7 @@ struct materialParms_t
 class Material
 {
 public:
-	static const uint32_t Version = 1;
+	static const uint32_t Version = 2;
 	static const uint32_t MaxMaterialShaders = DRAWPASS_COUNT;
 
 	int32_t					uploadId;
