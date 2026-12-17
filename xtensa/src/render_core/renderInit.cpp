@@ -2,6 +2,7 @@
 #include <iterator>
 #include <map>
 #include "renderer.h"
+#include "cullMethod.h"
 #include "../scene/entity.h"
 #include "../render_state/rhi.h"
 #include "../render_binding/pipeline.h"
@@ -102,6 +103,7 @@ void Renderer::Init( const renderConfig_t& initConfig )
 
 		shadowViews[ i ] = &views[ viewCount ];
 		shadowViews[ i ]->Init( info );
+		shadowViews[ i ]->AddCullMethod( new FrustumCullMethod( *shadowViews[ i ] ) );
 		++viewCount;
 	}
 
@@ -125,7 +127,8 @@ void Renderer::Init( const renderConfig_t& initConfig )
 		}
 
 		renderViews[ 0 ] = &views[ viewCount ];
-		renderViews[ 0 ]->Init( info );	
+		renderViews[ 0 ]->Init( info );
+		renderViews[ 0 ]->AddCullMethod( new FrustumCullMethod( *renderViews[ 0 ] ) );
 		++viewCount;
 	}
 
@@ -184,6 +187,7 @@ void Renderer::Init( const renderConfig_t& initConfig )
 
 		renderViews[ 1 ] = &views[ viewCount ];
 		renderViews[ 1 ]->Init( info );
+		renderViews[ 1 ]->AddCullMethod( new FrustumCullMethod( *renderViews[ 1 ] ) );
 		++viewCount;
 	}
 
@@ -202,6 +206,7 @@ void Renderer::Init( const renderConfig_t& initConfig )
 
 		view2Ds[ 0 ] = &views[ viewCount ];
 		view2Ds[ 0 ]->Init( info );
+		view2Ds[ 0 ]->AddCullMethod( new FrustumCullMethod( *view2Ds[ 0 ] ) );
 
 		++viewCount;
 	}

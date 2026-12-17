@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 #include "../scene/sceneBase.h"
 #include "../globals/common.h"
 #include "../globals/drawGroup.h"
@@ -10,6 +11,8 @@
 
 class ResourceContext;
 class RenderContext;
+class CullMethod;
+class Surface;
 
 static const uint32_t MaxMultiViews = 6; // Max of 6 because of cubemaps
 
@@ -88,49 +91,12 @@ private:
 	bool					m_clearImage;
 	bool					m_finalizeImage;
 
+	std::vector<CullMethod*>	m_cullMethods; // Owned - see AddCullMethod()/~RenderView()
+
 public:
 
-	RenderView()
-	{
-		m_viewport = viewport_t( 0, 0, DefaultDisplayWidth, DefaultDisplayHeight, 0.0f, 1.0f );
-
-		m_multiViewCount = 1;
-
-		m_viewBufferId = -1;
-		m_surfaceBufferId = -1;
-		m_committed = false;
-
-		numLights = 0;
-		skyboxImage = nullptr;
-
-		for( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
-		{
-			m_viewMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
-			m_projMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
-			m_invProjMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
-			m_viewProjMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
-
-			for ( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex ) {
-				passes[ multiViewIndex ][ passIndex ] = nullptr;
-			}
-		}
-		m_region = renderViewMode_t::UNKNOWN;
-	}
-
-	~RenderView()
-	{
-		for ( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
-		{
-			for ( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex )
-			{
-				if ( passes[ multiViewIndex ] != nullptr )
-				{
-					delete passes[ multiViewIndex ][ passIndex ];
-					passes[ multiViewIndex ][ passIndex ] = nullptr;
-				}
-			}
-		}
-	}
+	RenderView();
+	~RenderView();
 
 	void					Init( const renderViewCreateInfo_t& info );
 	void					FrameBegin( const drawPass_t begin, const drawPass_t end );
@@ -166,6 +132,9 @@ public:
 
 	uint32_t				GetMultiViewCount() const;
 
+	inline void				AddCullMethod( CullMethod* method ) { m_cullMethods.push_back( method ); }
+	bool					CullTest( const Surface& surf, const mat4x4f& matrix ) const;
+
 	inline const vec3f&		GetViewOrigin( const uint32_t multiView = 0 ) const { return m_viewOrigin; }
 
 	const char*				GetName() const;
@@ -183,6 +152,6 @@ public:
 	uint32_t				numLights;
 	Image*					skyboxImage;
 	DrawPass*				passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
-	DrawGroup				drawGroup[ DRAWPASS_COUNT ];
+	DrawGroup				drawGroup[ DRAWPASS_COUNT ]; // TODO: Make per-multiView
 	debugMenuArray_t		debugMenus;
 };

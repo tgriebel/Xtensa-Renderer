@@ -121,6 +121,7 @@ void Renderer::Commit( const Scene* scene )
 			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
 
 			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
+
 			view.drawGroup[ passIx ].AssignSurfaceIdBuffer( view.AllocateSurfaceBufferView( resources.surfaceIdParms, drawGroupOffset, instanceCount ) );
 			view.drawGroup[ passIx ].UploadSurfaceIds();
 			drawGroupOffset += instanceCount;
@@ -210,6 +211,10 @@ void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 		renderFlags = static_cast<renderFlags_t>( renderFlags | ( ent.HasFlag( ENT_FLAG_DEBUG ) ? DEBUG_SOLID | SKIP_OPAQUE : NONE ) );
 
 		if( view.CanRenderSurface( ent, material, renderFlags ) == false ) {
+			continue;
+		}
+
+		if ( view.CullTest( model.surfs[ i ], ent.GetMatrix() ) ) {
 			continue;
 		}
 

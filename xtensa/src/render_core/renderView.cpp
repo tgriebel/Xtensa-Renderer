@@ -1,5 +1,6 @@
 #include "../render_core/renderer.h"
 #include "renderview.h"
+#include "cullMethod.h"
 #include "../render_binding/bindings.h"
 #include "../scene/entity.h"
 #include "../render_resources/gpuImage.h"
@@ -39,6 +40,68 @@ void DrawDebugMenu( RenderView& view )
 	}
 	ImGui::End();
 #endif
+}
+
+
+RenderView::RenderView()
+{
+	m_viewport = viewport_t( 0, 0, DefaultDisplayWidth, DefaultDisplayHeight, 0.0f, 1.0f );
+
+	m_multiViewCount = 1;
+
+	m_viewBufferId = -1;
+	m_surfaceBufferId = -1;
+	m_committed = false;
+
+	numLights = 0;
+	skyboxImage = nullptr;
+
+	for( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
+	{
+		m_viewMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
+		m_projMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
+		m_invProjMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
+		m_viewProjMatrices[ multiViewIndex ] = mat4x4f( 1.0f );
+
+		for( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex )
+		{
+			passes[ multiViewIndex ][ passIndex ] = nullptr;
+		}
+	}
+	m_region = renderViewMode_t::UNKNOWN;
+}
+
+
+RenderView::~RenderView()
+{
+	for ( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
+	{
+		for ( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex )
+		{
+			if ( passes[ multiViewIndex ] != nullptr )
+			{
+				delete passes[ multiViewIndex ][ passIndex ];
+				passes[ multiViewIndex ][ passIndex ] = nullptr;
+			}
+		}
+	}
+
+	for ( CullMethod* method : m_cullMethods ) {
+		delete method;
+	}
+	m_cullMethods.clear();
+}
+
+
+bool RenderView::CullTest( const Surface& surf, const mat4x4f& matrix ) const
+{
+	for ( const CullMethod* method : m_cullMethods )
+	{
+		if ( method->Cull( surf, matrix ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -492,6 +555,10 @@ void RenderView::SetCamera( const Camera& camera, const bool reverseZ, const uin
 	m_viewport.far = camera.GetFarClip();
 
 	m_viewOrigin = camera.GetOrigin().xyz;
+
+	for ( CullMethod* method : m_cullMethods ) {
+		method->OnCameraUpdated( camera );
+	}
 }
 
 
