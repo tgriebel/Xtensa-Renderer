@@ -54,8 +54,7 @@ uint64_t GpuBuffer::GetMaxSize() const
 
 void GpuBuffer::Allocate( const uint64_t size )
 {
-	const uint32_t id = ClampId( context.bufferId );
-	SetPos( m_buffer[ id ].offset + size );
+	SetPos( GetSize() + size );
 }
 
 
@@ -347,7 +346,7 @@ void* GpuBuffer::Get() const
 
 	void* mappedData = m_buffer[ id ].alloc.GetPtr();
 	assert( mappedData != nullptr );
-	return mappedData;
+	return (uint8_t*)mappedData + m_buffer[ id ].baseOffset;
 }
 
 
