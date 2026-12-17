@@ -385,8 +385,9 @@ GpuBufferView GpuBuffer::GetBufferView( const uint64_t baseElementIx, const uint
 		view.m_buffer[ bufferId ].baseOffset = baseElementIx * m_elementPadding;
 		assert( view.m_buffer[ bufferId ].baseOffset <= maxSize );
 		view.m_buffer[ bufferId ].baseOffset = Clamp( view.m_buffer[ bufferId ].baseOffset, m_buffer[ bufferId ].baseOffset, maxSize );
+		view.m_buffer[ bufferId ].offset = Min( view.m_buffer[ bufferId ].baseOffset + elementCount * m_elementPadding, maxSize );
 	}
-	view.m_end = Min( view.m_buffer[ 0 ].baseOffset + elementCount * m_elementPadding, maxSize );
+	view.m_end = view.m_buffer[ 0 ].offset;
 	view.m_elementSize = m_elementSize;
 	view.m_elementPadding = m_elementPadding;
 	view.m_bufferCount = m_bufferCount;

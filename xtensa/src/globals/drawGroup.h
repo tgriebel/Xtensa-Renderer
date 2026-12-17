@@ -168,6 +168,13 @@ public:
 	}
 
 
+	// The registry slot actually uploaded to the GPU for the instance at sortedIx (global index across all draw calls)
+	inline slotIndex_t SortedSlot( const uint32_t sortedIx ) const
+	{
+		return sortedSlots[ sortedIx ];
+	}
+
+
 	inline void UploadSurfaceIds()
 	{
 		surfaceIdBuffer.SetPos( 0 );

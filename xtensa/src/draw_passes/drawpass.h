@@ -8,6 +8,8 @@
 #include "../render_resources/imageArray.h"
 #include "../render_state/frameBuffer.h"
 
+const char* DrawPassDebugName( const drawPass_t passIx );
+
 class ResourceContext;
 
 class DrawPass

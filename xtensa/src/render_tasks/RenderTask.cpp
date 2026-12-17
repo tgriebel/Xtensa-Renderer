@@ -5,6 +5,7 @@
 #include "../render_resources/gpuBuffer.h"
 #include "../render_binding/bindings.h"
 #include "../globals/assetDefs.h"
+#include "../draw_passes/drawpass.h"
 
 #if defined( USE_IMGUI )
 #include "../../../external/imgui/imgui.h"
@@ -289,6 +290,63 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 	m_endPass= end;
 
 	m_finishedSemaphore.Create( "Task Finished" );
+
+#if defined( USE_IMGUI )
+	RegisterControls( [ this ]()
+	{
+		for ( uint32_t passIx = m_beginPass; passIx <= m_endPass; ++passIx )
+		{
+			ImGui::PushID( passIx );
+			if ( ImGui::CollapsingHeader( DrawPassDebugName( drawPass_t( passIx ) ) ) )
+			{
+				const DrawGroup& drawGroup = m_renderView->drawGroup[ passIx ];
+				const uint32_t drawCallCount = drawGroup.Count();
+
+				ImGui::Text( "Instance Count: %u", drawGroup.InstanceCount() );
+				ImGui::Text( "Draw Call Count: %u", drawCallCount );
+
+				if ( ImGui::TreeNode( "Draw Calls" ) )
+				{
+					const GpuBufferView* surfaceIdBuffer = drawGroup.SurfaceIdBuffer();
+					ImGui::Text( "Buffer: offset=%llu size=%llu", surfaceIdBuffer->GetBaseOffset(), surfaceIdBuffer->GetSize() );
+
+					static const ImGuiTableFlags tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg;
+					if ( ImGui::BeginTable( "SurfaceIds", 4, tableFlags ) )
+					{
+						ImGui::TableSetupColumn( "Draw Call" );
+						ImGui::TableSetupColumn( "Instance Index" );
+						ImGui::TableSetupColumn( "Object Offset" );
+						ImGui::TableSetupColumn( "Surface Id" );
+						ImGui::TableHeadersRow();
+
+						uint32_t sortedIx = 0;
+						for ( uint32_t surfIx = 0; surfIx < drawCallCount; ++surfIx )
+						{
+							const drawSurf_t& surf = drawGroup.DrawSurf( surfIx );
+							const uint32_t localInstanceCount = drawGroup.InstanceCount( surfIx );
+							for ( uint32_t localIx = 0; localIx < localInstanceCount; ++localIx )
+							{
+								ImGui::TableNextRow();
+								ImGui::TableSetColumnIndex( 0 );
+								ImGui::Text( "%u", surfIx );
+								ImGui::TableSetColumnIndex( 1 );
+								ImGui::Text( "%u", localIx );
+								ImGui::TableSetColumnIndex( 2 );
+								ImGui::Text( "%u", surf.objectOffset );
+								ImGui::TableSetColumnIndex( 3 );
+								ImGui::Text( "%d", drawGroup.SortedSlot( sortedIx ) );
+								++sortedIx;
+							}
+						}
+						ImGui::EndTable();
+					}
+					ImGui::TreePop();
+				}
+			}
+			ImGui::PopID();
+		}
+	} );
+#endif
 }
 
 

@@ -5,6 +5,24 @@
 
 extern renderConstants_t rc;
 
+const char* DrawPassDebugName( const drawPass_t passIx )
+{
+	switch( passIx )
+	{
+		case DRAWPASS_SHADOW:			return "Shadow";
+		case DRAWPASS_PREPASS:			return "Prepass";
+		case DRAWPASS_OPAQUE:			return "Opaque";
+		case DRAWPASS_SKYBOX:			return "Skybox";
+		case DRAWPASS_TRANS:			return "Trans";
+		case DRAWPASS_DEBUG_3D:			return "Debug 3D";
+		case DRAWPASS_DEBUG_WIREFRAME:	return "Debug Wireframe";
+		case DRAWPASS_2D:				return "2D";
+		case DRAWPASS_DEBUG_2D:			return "Debug 2D";
+		default:						return "Unknown";
+	}
+}
+
+
 void DrawPass::InsertResourceBarriers( CommandList& cmdContext )
 {
 	const uint32_t codeImageCount = codeImages.Count();
