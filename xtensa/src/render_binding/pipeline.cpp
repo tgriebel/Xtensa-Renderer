@@ -71,7 +71,7 @@ void DestroyRuntimePipelineCache()
 
 static hdl_t GetPipelineStateHash( const pipelineState_t& state )
 {
-	return Hash( reinterpret_cast<const uint8_t*>( &state ), sizeof( pipelineState_t ) );
+	return SysCore::Hash( reinterpret_cast<const uint8_t*>( &state ), sizeof( pipelineState_t ) );
 }
 
 

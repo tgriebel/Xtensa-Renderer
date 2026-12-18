@@ -137,7 +137,7 @@ private:
 		friend ShaderBinding;
 	};
 	bindState_t		m_state;
-	uint32_t		m_hash;
+	uint64_t		m_hash;
 	const char*		m_name;
 
 	inline void SetSlot( const uint32_t slot )
@@ -155,7 +155,7 @@ public:
 	bool			IsArrayType() const;
 	uint32_t		GetMaxDescriptorCount() const;
 	bindStateFlag_t	GetBindFlags() const;
-	uint32_t		GetHash() const;
+	uint64_t		GetHash() const;
 	const char*		GetName() const;
 
 	friend class ShaderBindSet;
@@ -245,8 +245,8 @@ public:
 class ShaderBindSet : public RenderResource
 {
 private:
-	std::unordered_map<uint32_t, ShaderBinding> m_bindMap;
-	uint32_t									m_hash;
+	std::unordered_map<uint64_t, ShaderBinding> m_bindMap;
+	uint64_t									m_hash;
 	bool										m_valid;
 	std::string									m_name;
 
@@ -269,7 +269,7 @@ public:
 #endif
 
 	const uint32_t			Count() const;
-	const uint32_t			GetHash() const;
+	const uint64_t			GetHash() const;
 	const char*				GetName() const;
 	const ShaderBinding*	GetBinding( const uint32_t id ) const;
 	bool					HasBinding( const uint32_t id ) const;
@@ -282,8 +282,8 @@ class ShaderBindParms
 private:
 	const ShaderBindSet*							m_bindSet;
 	std::string										m_name;
-	std::unordered_map<uint32_t, ShaderAttachment>	m_attachments[ MaxFrameStates ];
-	std::unordered_map<uint32_t, bool>				m_dirty[ MaxFrameStates ];
+	std::unordered_map<uint64_t, ShaderAttachment>	m_attachments[ MaxFrameStates ];
+	std::unordered_map<uint64_t, bool>				m_dirty[ MaxFrameStates ];
 	uint32_t										m_entryId;
 
 #ifdef USE_VULKAN

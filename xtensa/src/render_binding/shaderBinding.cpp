@@ -5,6 +5,7 @@
 #include "../render_resources/gpuImage.h"
 #include "../render_resources/imageArray.h"
 #include "../render_resources/gpuAccelerationStructure.h"
+#include <SysCore/common.h>
 
 ShaderAttachment::ShaderAttachment( const GpuBuffer* buffer )
 {
@@ -63,7 +64,7 @@ ShaderBinding::ShaderBinding( const char* name, const bindType_t type, const uin
 
 	const uint32_t sizeBytes = static_cast<uint32_t>( strlen( name ) );
 
-	m_hash = Hash( reinterpret_cast<const uint8_t*>( name ), sizeBytes );
+	m_hash = SysCore::Hash( reinterpret_cast<const uint8_t*>( name ), sizeBytes );
 	m_name = name;
 }
 
@@ -98,7 +99,7 @@ bindStateFlag_t ShaderBinding::GetBindFlags() const
 }
 
 
-uint32_t ShaderBinding::GetHash() const
+uint64_t ShaderBinding::GetHash() const
 {
 	return m_hash;
 }
@@ -128,7 +129,7 @@ void ShaderBindSet::Create( const char* name, const ShaderBinding bindings[], co
 	{
 		m_bindMap.reserve( bindCount );
 
-		std::vector<uint32_t> hashes;
+		std::vector<uint64_t> hashes;
 		hashes.resize( bindCount );
 
 		for ( uint32_t i = 0; i < bindCount; ++i )
@@ -139,7 +140,7 @@ void ShaderBindSet::Create( const char* name, const ShaderBinding bindings[], co
 			hashes[ i ] = binding.GetHash();
 		}
 
-		m_hash = Hash( reinterpret_cast<const uint8_t*>( hashes.data() ), bindCount * sizeof( hashes[ 0 ] ) );
+		m_hash = SysCore::Hash( reinterpret_cast<const uint8_t*>( hashes.data() ), bindCount * sizeof( hashes[ 0 ] ) );
 		m_valid = false;
 	}
 
@@ -193,7 +194,7 @@ const uint32_t ShaderBindSet::Count() const
 }
 
 
-const uint32_t ShaderBindSet::GetHash() const
+const uint64_t ShaderBindSet::GetHash() const
 {
 	return m_hash;
 }
@@ -225,7 +226,7 @@ bool ShaderBindSet::HasBinding( const uint32_t id ) const
 
 bool ShaderBindSet::HasBinding( const ShaderBinding& binding ) const
 {
-	const uint32_t hash = binding.GetHash();
+	const uint64_t hash = binding.GetHash();
 	auto it = m_bindMap.find( hash );
 	if ( it != m_bindMap.end() ) {
 		return true;
@@ -268,7 +269,7 @@ bool ShaderBindParms::IsValid() const
 
 bool ShaderBindParms::AttachmentChanged( const ShaderBinding& binding ) const
 {
-	const uint32_t hash = binding.GetHash();
+	const uint64_t hash = binding.GetHash();
 	auto it = m_dirty[ context.bufferId ].find( hash );
 	if( it != m_dirty[ context.bufferId ].end() ) {
 		return it->second;
@@ -308,7 +309,7 @@ void ShaderBindParms::Bind( const ShaderBinding& binding, const ShaderAttachment
 		}
 		assert( isCompatible );
 
-		const uint32_t hash = binding.GetHash();
+		const uint64_t hash = binding.GetHash();
 
 		const bool attachmentChanged = ( m_attachments[ context.bufferId ][ hash ] != attachment );
 
@@ -326,7 +327,7 @@ void ShaderBindParms::Unbind( const ShaderBinding& binding )
 {
 	if ( m_bindSet->HasBinding( binding ) )
 	{
-		const uint32_t hash = binding.GetHash();
+		const uint64_t hash = binding.GetHash();
 		m_dirty[ context.bufferId ][ hash ] = true;
 		m_attachments[ context.bufferId ][ hash ] = ShaderAttachment();
 	} else {

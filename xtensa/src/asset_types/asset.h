@@ -126,7 +126,7 @@ public:
 	inline void Rename( const std::string& newName )
 	{
 		m_name = newName;
-		m_handle = Hash( newName );
+		m_handle = SysCore::Hash( newName );
 	}
 
 	inline hdl_t Handle() const

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shaderBinding.h"
+#include <SysCore/common.h>
 
 // ***************************** IMPORTANT ***********************************
 //																			\\
@@ -69,7 +70,7 @@ static const ShaderBinding g_globalBindings[] =
 	BINDING_NAME( bilinearSamplerClampBorder ),
 	BINDING_NAME( depthShadowSampler ),
 };
-const uint64_t bindset_global = Hash( "bindset_global" );
+const uint64_t bindset_global = SysCore::Hash( "bindset_global" );
 
 
 static const ShaderBinding g_passBindings[] =
@@ -80,7 +81,7 @@ static const ShaderBinding g_passBindings[] =
 	BINDING_NAME( imageStencil ),
 	BINDING_NAME( surfaceIdBuffer ),
 };
-const uint64_t bindset_pass = Hash( "bindset_pass" );
+const uint64_t bindset_pass = SysCore::Hash( "bindset_pass" );
 
 
 static const ShaderBinding g_particleBindings[] =
@@ -88,7 +89,7 @@ static const ShaderBinding g_particleBindings[] =
 	BINDING_NAME( globalsBuffer ),
 	BINDING_NAME( particleWriteBuffer ),
 };
-const uint64_t bindset_particle = Hash( "bindset_particle" );
+const uint64_t bindset_particle = SysCore::Hash( "bindset_particle" );
 
 
 // Samples an image and writes results into a CPU-readback buffer (ImageStat, ImageReadback)
@@ -99,7 +100,7 @@ static const ShaderBinding g_computeImageReadbackBindings[] =
 	BINDING_NAME( computeParms ),
 	BINDING_NAME( computeWrite ),
 };
-const uint64_t bindset_computeImageReadback = Hash( "bindset_computeImageReadback" );
+const uint64_t bindset_computeImageReadback = SysCore::Hash( "bindset_computeImageReadback" );
 
 
 static const ShaderBinding g_computeGBufferBindings[] =
@@ -117,7 +118,7 @@ static const ShaderBinding g_computeGBufferBindings[] =
 	BINDING_NAME( vertexBuffer ),
 	BINDING_NAME( indexBuffer ),
 };
-const uint64_t bindset_computeGBuffer = Hash( "bindset_computeGBuffer" );
+const uint64_t bindset_computeGBuffer = SysCore::Hash( "bindset_computeGBuffer" );
 
 
 static const ShaderBinding g_imageProcessBindings[] =
@@ -127,7 +128,7 @@ static const ShaderBinding g_imageProcessBindings[] =
 	BINDING_NAME( imageStencil ),
 	BINDING_NAME( imageProcess ),
 };
-const uint64_t bindset_imageShader = Hash( "bindset_imageShader" );
+const uint64_t bindset_imageShader = SysCore::Hash( "bindset_imageShader" );
 
 
 static const ShaderBinding g_rtBindings[] =
@@ -140,4 +141,4 @@ static const ShaderBinding g_rtBindings[] =
 	BINDING_NAME( lightBuffer ),
 	BINDING_NAME( rtCodeImageArray ),
 };
-const uint64_t bindset_rayTracing = Hash( "bindset_rayTracing" );
+const uint64_t bindset_rayTracing = SysCore::Hash( "bindset_rayTracing" );
