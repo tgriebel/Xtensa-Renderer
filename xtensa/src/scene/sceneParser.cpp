@@ -272,13 +272,13 @@ int ParseImageObject( parseState_t& st, void* object, uint32_t offset )
 
 	ParseObject( st, objectMap, objectCount );
 
-	ImageLoader* loader = new ImageLoader();
+	auto loader = std::make_unique<ImageLoader>();
 	loader->SetBasePath( TexturePath );
 	loader->SetTextureFile( name );
 	loader->LoadAsCubemap( strcmp( type, "CUBE" ) == 0 ? true : false );
 	loader->LoadAsLinear( isLinear );
 
-	textureLib.AddDeferred( name, Asset<Image>::loadHandlerPtr_t( loader ) );
+	textureLib.AddDeferred( name, std::move( loader ) );
 
 	return st.tx;
 }
@@ -514,14 +514,14 @@ int ParseModelObject( parseState_t& st, void* object, uint32_t offset )
 		hdl_t handle = AssetLib<Material>::Handle( od.s[0] );
 		st.assets->GetLib<Model>()->AddDeferred( od.name, loader_t( new TerrainLoader( od.i[0], od.i[1], od.f[0], od.f[1], handle ) ) );
 	}
-	else 
+	else
 	{
-		ModelLoader* loader = new ModelLoader();
+		auto loader = std::make_unique<ModelLoader>();
 		loader->SetModelPath( ModelPath );
 		loader->SetTexturePath( TexturePath );
 		loader->SetModelName( od.modelName );
 		loader->SetAssetRef( st.assets );
-		st.assets->GetLib<Model>()->AddDeferred( od.name, loader_t( loader ) );
+		st.assets->GetLib<Model>()->AddDeferred( od.name, std::move( loader ) );
 	}
 	return st.tx;
 }
@@ -570,12 +570,12 @@ int ParseEntityObject( parseState_t& st, void* object, uint32_t offset )
 	}
 	else if( st.assets->GetLib<Model>()->Find( ent->GetModelHandle() ) == st.assets->GetLib<Model>()->GetDefault() )
 	{
-		ModelLoader* loader = new ModelLoader();
+		auto loader = std::make_unique<ModelLoader>();
 		loader->SetModelPath( ModelPath );
 		loader->SetTexturePath( TexturePath );
 		loader->SetModelName( modelName );
 		loader->SetAssetRef( st.assets );
-		ent->SetModelHandle( st.assets->GetLib<Model>()->AddDeferred( modelName, loader_t( loader ) ) );
+		ent->SetModelHandle( st.assets->GetLib<Model>()->AddDeferred( modelName, std::move( loader ) ) );
 	}
 	ent->SetOrigin( xyz.v );
 	ent->SetRotation( rotation.v );
@@ -658,12 +658,12 @@ int ParseMaterialObject( parseState_t& st, void* object, uint32_t offset )
 	const bool isMtlFile = ( ext == "mtl" );
 	if ( isMtlFile )
 	{
-		MaterialLoader* loader = new MaterialLoader();
+		auto loader = std::make_unique<MaterialLoader>();
 		loader->SetAssetRef( st.assets );
 		loader->SetMaterialPath( ModelPath );
 		loader->SetTexturePath( TexturePath );
 		loader->SetFileName( fullname );
-		materials->AddDeferred( fullname.c_str(), pMatLoader_t( loader ) );
+		materials->AddDeferred( fullname.c_str(), std::move( loader ) );
 	}
 	else
 	{
@@ -714,7 +714,7 @@ int ParseShaderObject( parseState_t& st, void* object, uint32_t offset )
 		shaderFlags |= shaderFlags_t::IMAGE_SHADER;
 	}
 
-	GpuProgramLoader* loader = new GpuProgramLoader();
+	auto loader = std::make_unique<GpuProgramLoader>();
 	loader->SetSourcePath( "shaders/" );
 	loader->SetBinPath( "shaders/bin/" );
 	loader->SetCompilerPath( "scripts/" );
@@ -730,7 +730,7 @@ int ParseShaderObject( parseState_t& st, void* object, uint32_t offset )
 	}
 
 	loader->SetFlags( shaderFlags );
-	shaders->AddDeferred( name, Asset<GpuProgram>::loadHandlerPtr_t( loader ) );
+	shaders->AddDeferred( name, std::move( loader ) );
 
 	return st.tx;
 }
@@ -755,8 +755,8 @@ int ParseBinaryFileObject( parseState_t& st, void* object, uint32_t offset )
 
 	ParseObject( st, objectMap, objectCount );
 
-	BinaryFileLoader* loader = new BinaryFileLoader( path );
-	binaryFiles->AddDeferred( name, pBinaryFileLoader_t( loader ) );
+	pBinaryFileLoader_t loader = std::make_unique<BinaryFileLoader>( path );
+	binaryFiles->AddDeferred( name, std::move( loader ) );
 
 	return st.tx;
 }
