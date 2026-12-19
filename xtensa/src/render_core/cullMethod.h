@@ -4,6 +4,7 @@
 #include <GfxCore/primitives/frustum.h>
 #include "../asset_types/model.h"
 #include "../scene/camera.h"
+#include "../app/cvar.h"
 #include "renderview.h"
 
 // Abstract interface for culling methods
@@ -69,15 +70,16 @@ class DistanceCullMethod : public CullMethod
 {
 private:
 	const RenderView&	m_view;
-	float				m_maxDistance;
+	const CVar&			m_maxDistanceCVar;
 
 public:
-	DistanceCullMethod( const RenderView& view, const float maxDistance ) : m_view( view ), m_maxDistance( maxDistance ) {}
+	DistanceCullMethod( const RenderView& view, const CVar& maxDistanceCVar ) : m_view( view ), m_maxDistanceCVar( maxDistanceCVar ) {}
 
 	bool Cull( const Surface& surf, const mat4x4f& matrix ) const override
 	{
+		const float maxDistance = m_maxDistanceCVar.GetFloat();
 		const vec3f worldCenter = ( matrix * vec4f( surf.bounds.GetCenter(), 1.0f ) ).xyz;
 		const vec3f diff = worldCenter - m_view.GetViewOrigin();
-		return ( Dot( diff, diff ) > ( m_maxDistance * m_maxDistance ) );
+		return ( Dot( diff, diff ) > ( maxDistance * maxDistance ) );
 	}
 };

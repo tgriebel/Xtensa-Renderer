@@ -135,7 +135,7 @@ void Renderer::Init( const renderConfig_t& initConfig )
 		renderViews[ 0 ] = &views[ viewCount ];
 		renderViews[ 0 ]->Init( info );
 		renderViews[ 0 ]->AddCullMethod( new FrustumCullMethod( *renderViews[ 0 ] ) );
-		renderViews[ 0 ]->AddCullMethod( new DistanceCullMethod( *renderViews[ 0 ], r_mainCameraDistanceCull.GetFloat() ) );
+		renderViews[ 0 ]->AddCullMethod( new DistanceCullMethod( *renderViews[ 0 ], r_mainCameraDistanceCull ) );
 		++viewCount;
 	}
 
