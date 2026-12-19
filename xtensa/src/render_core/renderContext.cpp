@@ -1,9 +1,13 @@
 #include "renderer.h"
 #include "../render_binding/bindings.h"
 
+#include <SysCore/timerTree.h>
+
+extern SysCore::TimerTree g_cpuTimerTree;
+
 uint64_t RenderContext::CreateBindSet( const char* name, const ShaderBinding bindings[], const uint32_t bindCount )
 {
-	const uint64_t bindSetId = Hash( name );
+	const uint64_t bindSetId = SysCore::Hash( name );
 	ShaderBindSet* bindset = &bindSets[ bindSetId ];
 	assert( bindset != nullptr );
 	bindset->Create( name, bindings, bindCount );
@@ -32,7 +36,7 @@ ShaderBindParms* RenderContext::RegisterBindParm( const std::string name, const 
 
 ShaderBindParms* RenderContext::RegisterBindParm( const std::string name, const char* setName )
 {
-	return RegisterBindParm( name, &bindSets[ Hash( setName ) ] );
+	return RegisterBindParm( name, &bindSets[ SysCore::Hash( setName ) ] );
 }
 
 
@@ -50,13 +54,13 @@ const ShaderBindSet* RenderContext::LookupBindSet( const uint64_t setId ) const
 
 const ShaderBindSet* RenderContext::LookupBindSet( const char* name ) const
 {
-	return LookupBindSet( Hash( name ) );
+	return LookupBindSet( SysCore::Hash( name ) );
 }
 
 
 void RenderContext::AllocRegisteredBindParms()
 {
-	//SCOPED_TIMER_PRINT( AllocRegisteredBindParms )
+	SCOPED_TREE_TIMER( g_cpuTimerTree, AllocRegisteredBindParms )
 
 	const uint32_t pendingParmCount = pendingIndices.Count();
 	if( pendingParmCount == 0 ) {

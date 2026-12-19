@@ -14,6 +14,8 @@
 #include "../render_tasks/imguiTask.h"
 #include "../render_core/gpuTimerPool.h"
 
+#include <SysCore/timerTree.h>
+
 #include "../draw_passes/drawpass.h"
 #include "swapChain.h"
 
@@ -26,6 +28,8 @@
 #include "../globals/assetDefs.h"
 
 #include "schedule.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 
 void Renderer::Init( const renderConfig_t& initConfig )
@@ -676,6 +680,8 @@ void Renderer::ShutdownImGui()
 
 void Renderer::BuildPipelines()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, BuildPipelines )
+
 	Asset<BinaryFile>* pipelineCacheAsset = BinaryFileLib().Find( "PipelineCache" );
 	if ( pipelineCacheAsset != nullptr ) {
 		CreatePipelineCache( pipelineCacheAsset->Get() );

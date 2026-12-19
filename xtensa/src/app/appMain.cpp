@@ -14,6 +14,7 @@
 #include "../scene/codeAssets.h"
 #include "cvar.h"
 #include <SysCore/log.h>
+#include <SysCore/timerTree.h>
 
 #include "../../scenes/chess/chessScene.h"
 #include "../../scenes/emu/nesScene.h"
@@ -25,6 +26,7 @@ AssetManager						g_assets;
 Scene*								g_scene;
 Renderer							g_renderer;
 Window								g_window;
+SysCore::TimerTree					g_cpuTimerTree;
 
 using namespace SysCore;
 
@@ -277,102 +279,112 @@ int main( int argc, char* argv[] )
 
 		while ( g_window.IsOpen() )
 		{
-			CheckReloadAssets();
-
-			g_window.PumpMessages();
-
-			if( g_window.IsResizeRequested() )
+			g_cpuTimerTree.Begin();
 			{
-				g_renderer.Resize();
-				g_window.CompleteImageResize();
-			}
+				SCOPED_TREE_TIMER( g_cpuTimerTree, Frame )
+
+				CheckReloadAssets();
+
+				g_window.PumpMessages();
+
+				if( g_window.IsResizeRequested() )
+				{
+					g_renderer.Resize();
+					g_window.CompleteImageResize();
+				}
 
 #if defined( USE_IMGUI )
-			if ( g_imguiControls.openModelImportFileDialog )
-			{
-				std::vector<const char*> filters;
-				filters.push_back( "*.obj" );
-				std::string path = g_window.OpenFileDialog( "Import Obj", filters, "Model files (*.obj)" );
-				std::string dir;
-				std::string file;
+				if( g_imguiControls.openModelImportFileDialog )
+				{
+					std::vector<const char*> filters;
+					filters.push_back( "*.obj" );
+					std::string path = g_window.OpenFileDialog( "Import Obj", filters, "Model files (*.obj)" );
+					std::string dir;
+					std::string file;
 
-				SplitPath( path, dir, file );
+					SplitPath( path, dir, file );
 
-				std::string modelName = path;
+					std::string modelName = path;
 
-				ModelLoader* loader = new ModelLoader();
-				loader->SetModelPath( dir );
-				loader->SetTexturePath( dir );
-				loader->SetModelName( file );
-				loader->SetAssetRef( &g_assets );
+					ModelLoader* loader = new ModelLoader();
+					loader->SetModelPath( dir );
+					loader->SetTexturePath( dir );
+					loader->SetModelName( file );
+					loader->SetAssetRef( &g_assets );
 
-				const hdl_t modelHdl = ModelLib().AddDeferred( file.c_str(), loader_t( loader ) );
+					const hdl_t modelHdl = ModelLib().AddDeferred( file.c_str(), loader_t( loader ) );
 
-				Entity* ent = new Entity();
-				ent->name = file;
-				
+					Entity* ent = new Entity();
+					ent->name = file;
 
-				g_assets.RunLoadLoop();
-				//ent->materialHdl = 
-				//ent->SetFlag( ENT_FLAG_DEBUG );
-				g_scene->entities.push_back( ent );
-				g_scene->CreateEntityBounds( modelHdl, *ent );
 
-				g_imguiControls.openModelImportFileDialog = false;
-			}
+					g_assets.RunLoadLoop();
+					//ent->materialHdl = 
+					//ent->SetFlag( ENT_FLAG_DEBUG );
+					g_scene->entities.push_back( ent );
+					g_scene->CreateEntityBounds( modelHdl, *ent );
 
-			if ( g_imguiControls.openSceneFileDialog )
-			{
-				std::vector<const char*> filters;
-				filters.push_back( "*.json" );
-				std::string path = g_window.OpenFileDialog( "Open Scene", filters, "Scene files" );
+					g_imguiControls.openModelImportFileDialog = false;
+				}
 
-				const std::string file = SysCore::MakeRelative( path, ScenePath );
+				if( g_imguiControls.openSceneFileDialog )
+				{
+					std::vector<const char*> filters;
+					filters.push_back( "*.json" );
+					std::string path = g_window.OpenFileDialog( "Open Scene", filters, "Scene files" );
 
-				ShutdownScene( g_scene );
-				delete g_scene;
-				g_scene = nullptr;
-				g_renderer.ShutdownGPU();
-				g_assets.Clear();
+					const std::string file = SysCore::MakeRelative( path, ScenePath );
 
-				CreateCodeAssets();
-				LoadScene( file, &g_scene, &g_assets, InitSceneType );
-				InitScene( g_scene );
-		
-				g_renderer.InitGPU();
+					ShutdownScene( g_scene );
+					delete g_scene;
+					g_scene = nullptr;
+					g_renderer.ShutdownGPU();
+					g_assets.Clear();
 
-				g_imguiControls.openSceneFileDialog = false;
-			}
+					CreateCodeAssets();
+					LoadScene( file, &g_scene, &g_assets, InitSceneType );
+					InitScene( g_scene );
 
-			if( g_imguiControls.reloadScene )
-			{
-				g_imguiControls.reloadScene = true;
-			}
+					g_renderer.InitGPU();
+
+					g_imguiControls.openSceneFileDialog = false;
+				}
+
+				if( g_imguiControls.reloadScene )
+				{
+					g_imguiControls.reloadScene = true;
+				}
 #endif
 
-			UpdateScene( g_scene );
+				UpdateScene( g_scene );
 
 #if defined( USE_IMGUI )
-			if ( g_imguiControls.rebuildRaytraceScene ) {
-			//	BuildRayTraceScene( g_scene );
-			}
+				if( g_imguiControls.rebuildRaytraceScene )
+				{
+					//	BuildRayTraceScene( g_scene );
+				}
 
-			if ( g_imguiControls.raytraceScene ) {
-			//	TraceScene( false );
-			}
+				if( g_imguiControls.raytraceScene )
+				{
+					//	TraceScene( false );
+				}
 
-			if ( g_imguiControls.rasterizeScene ) {
-			//	TraceScene( true );
-			}
+				if( g_imguiControls.rasterizeScene )
+				{
+					//	TraceScene( true );
+				}
 #endif
-			
-			g_window.BeginFrame();
 
-			g_renderer.Commit( g_scene );
-			g_renderer.Render();
+				g_window.BeginFrame();
 
-			g_scene->AdvanceFrame();
-			g_window.EndFrame();
+				g_renderer.Commit( g_scene );
+				g_renderer.Render();
+
+				g_scene->AdvanceFrame();
+				g_window.EndFrame();
+			}
+
+			g_cpuTimerTree.End();
 
 			if( precomputeSkycube && r_exitAfterJobComplete.GetBool() ) {
 				break;

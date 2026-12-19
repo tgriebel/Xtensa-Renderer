@@ -45,6 +45,8 @@
 
 #include "../render_resources/gpuAccelerationStructure.h"
 
+#include <SysCore/timerTree.h>
+
 extern imguiControls_t g_imguiControls;
 
 extern Scene* g_scene;
@@ -57,8 +59,13 @@ static ImGui_ImplVulkanH_Window imguiMainWindowData;
 #endif
 
 
+extern SysCore::TimerTree g_cpuTimerTree;
+
+
 void Renderer::Commit( const Scene* scene )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, Commit )
+
 	const uint32_t entCount = static_cast<uint32_t>( scene->entities.size() );
 
 	// 1. Commit views (cameras, lights, active view list) before surfaces are committed to them
@@ -372,6 +379,8 @@ const Image* Renderer::FindOutputImage( const uint32_t id )
 
 void Renderer::Render()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, Render )
+
 	WaitForEndFrame();
 
 	frameTimer.Start();
@@ -381,6 +390,7 @@ void Renderer::Render()
 	uploader.OnFrameBegin( &frameCompleteSemaphore, renderContext.frameNumber - 1 );
 
 	UpdateBuffers();
+
 	UpdateBindSets();
 
 	SubmitFrame();
@@ -394,10 +404,12 @@ void Renderer::Render()
 
 void Renderer::WaitForEndFrame()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, WaitForEndFrame )
+
 	// Wait for the *oldest* frame to finish, reuse its fence
 	// Fences are inserted at the end of the graphics queue
 	{
-	//	SCOPED_TIMER_PRINT( WaitForFrame );
+		SCOPED_TREE_TIMER( g_cpuTimerTree, FenceWait )
 		gfxContext.frameFence[ context.bufferId ].Wait();
 	}
 
@@ -415,6 +427,8 @@ void Renderer::WaitForEndFrame()
 
 void Renderer::SubmitFrame()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, SubmitFrame )
+
 	assert( schedule != nullptr );
 	schedule->FrameBegin();
 
@@ -563,6 +577,8 @@ void Renderer::CommitViews( const Scene* scene )
 
 void Renderer::UpdateBindSets()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, UpdateBindSets )
+
 	ShaderBindParms* globalParms = renderContext.globalParms;
 
 	globalParms->Bind( BINDING_NAME( globalsBuffer ),				&resources.globalConstants );
@@ -586,6 +602,8 @@ void Renderer::UpdateBindSets()
 
 void Renderer::UpdateBuffers()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, UpdateBuffers )
+
 	resources.globalConstants.SetPos( 0 );
 	{
 		gpuGlobals_t globals = {};

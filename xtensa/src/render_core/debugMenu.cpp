@@ -6,6 +6,8 @@
 #include "../scene/entity.h"
 #include <sstream>
 
+#include <SysCore/timerTree.h>
+
 renderDebugData_t g_renderDebugData;
 
 #include "../globals/render_util.h"
@@ -1493,4 +1495,73 @@ void DrawImageViewerDebugMenu()
 	ImGui::End();
 }
 
+
+static const char* PrecisionSuffix( const SysCore::timerPrecision_t precision )
+{
+	switch( precision )
+	{
+	case SysCore::timerPrecision_t::NANOSECOND:		return "ns";
+	case SysCore::timerPrecision_t::MICROSECOND:	return "us";
+	case SysCore::timerPrecision_t::MILLISECOND:	return "ms";
+	case SysCore::timerPrecision_t::SECOND:			return "s";
+	}
+	return "";
+}
+
+
+static void DrawTimerNode( const SysCore::TimerTree::Node* node, const char* suffix )
+{
+	char text[ 128 ];
+	snprintf( text, sizeof( text ), "%s: %.1f%s (self %.1f%s)",
+		node->label.c_str(),
+		node->averageElapsedInclusive, suffix,
+		node->averageElapsedExclusive, suffix );
+
+	if( node->children.empty() )
+	{
+		ImGui::Text( "%s", text );
+		return;
+	}
+
+	if( ImGui::TreeNode( (void*)(uintptr_t)node->id, "%s", text ) )
+	{
+		for( const auto& child : node->children ) {
+			DrawTimerNode( child.get(), suffix );
+		}
+		ImGui::TreePop();
+	}
+}
+
+
+void DrawTimerDebugMenu( const SysCore::TimerTree* tree )
+{
+	if( ImGui::BeginTabItem( "Timers" ) )
+	{
+		const char* suffix = PrecisionSuffix( tree->GetPrecision() );
+
+		const SysCore::TimerTree::Node* root = tree->GetRoot();
+
+		char text[ 128 ];
+		snprintf( text, sizeof( text ), "%s: %.1f%s (self %.1f%s)",
+			root->label.c_str(),
+			root->averageElapsedInclusive, suffix,
+			root->averageElapsedExclusive, suffix );
+
+		if( root->children.empty() )
+		{
+			ImGui::Text( "%s", text );
+			return;
+		}
+
+		if( ImGui::TreeNode( (void*)(uintptr_t)root->id, "%s", text ) )
+		{
+			for( const auto& child : root->children )
+			{
+				DrawTimerNode( child.get(), suffix );
+			}
+			ImGui::TreePop();
+		}
+		ImGui::EndTabItem();
+	}
+}
 #endif

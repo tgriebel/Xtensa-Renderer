@@ -21,6 +21,8 @@
 #include "../render_core/allocator.h"
 #include "../globals/assetDefs.h"
 
+#include <SysCore/timerTree.h>
+
 extern Scene*	g_scene;
 extern Renderer	g_renderer;
 extern CVar	c_editorMode;
@@ -30,6 +32,7 @@ extern CVar	c_freeCamera;
 extern imguiControls_t g_imguiControls;
 #endif
 extern Window					g_window;
+extern SysCore::TimerTree		g_cpuTimerTree;
 
 void DrawSceneDebugMenu();
 void DrawPostProcessDebugMenu();
@@ -38,6 +41,7 @@ void DrawManipDebugMenu();
 void DrawEntityDebugMenu();
 void DrawOutlinerDebugMenu();
 void DrawDrawGroupDebugMenu();
+void DrawTimerDebugMenu( const SysCore::TimerTree* tree );
 void DeviceDebugMenu();
 
 
@@ -174,6 +178,7 @@ void ShutdownScene( Scene* scene )
 
 void UpdateScene( Scene* scene )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, UpdateScene )
 
 #if defined( USE_IMGUI )
 	ImGui::NewFrame();
@@ -339,9 +344,10 @@ void UpdateScene( Scene* scene )
 		DrawDrawGroupDebugMenu();
 		DeviceDebugMenu();
 		DrawScheduleDebugMenu( g_renderer.GetSchedule() );
+		DrawTimerDebugMenu( &g_cpuTimerTree );
 
 		ImGui::EndTabBar();
-	}
+	}	
 
 	DrawOutlinerDebugMenu();
 	DrawImageViewerDebugMenu();
