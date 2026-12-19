@@ -31,6 +31,8 @@
 
 extern SysCore::TimerTree g_cpuTimerTree;
 
+MakeCVar( FLOAT, r_mainCameraDistanceCull, 10000.0f );
+
 
 void Renderer::Init( const renderConfig_t& initConfig )
 {
@@ -133,7 +135,7 @@ void Renderer::Init( const renderConfig_t& initConfig )
 		renderViews[ 0 ] = &views[ viewCount ];
 		renderViews[ 0 ]->Init( info );
 		renderViews[ 0 ]->AddCullMethod( new FrustumCullMethod( *renderViews[ 0 ] ) );
-		renderViews[ 0 ]->AddCullMethod( new DistanceCullMethod( *renderViews[ 0 ], 10.0f ) ); // Testing
+		renderViews[ 0 ]->AddCullMethod( new DistanceCullMethod( *renderViews[ 0 ], r_mainCameraDistanceCull.GetFloat() ) );
 		++viewCount;
 	}
 
