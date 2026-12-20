@@ -255,34 +255,38 @@ void ImageMipTask::FrameEnd()
 
 void ImageMipTask::Resize()
 {
-	const uint32_t newMipLevels = ( m_requestedMipCount == 0 ) ? m_image->info.mipLevels : Min( m_requestedMipCount, m_image->info.mipLevels );
+	const uint32_t newMipLevels = ( m_requestedMipCount == 0 ) ? m_image->info.mipLevels : Min( m_baseMip + m_requestedMipCount, m_image->info.mipLevels );
 	if ( m_useApi )
 	{
 		m_mipLevels = newMipLevels;
 		return;
 	}
 
-	if( m_mipLevels > m_image->info.mipLevels )
+	for ( uint32_t layerId = 0; layerId < m_layers; ++layerId )
 	{
-		for ( uint32_t layerId = 0; layerId < m_layers; ++layerId )
+		for ( uint32_t mipLevel = m_baseMip; mipLevel < m_mipLevels; ++mipLevel )
 		{
-			for ( uint32_t mipLevel = m_image->info.mipLevels; mipLevel < m_mipLevels; ++mipLevel )
-			{
-				delete m_imgProcesses[ layerId ][ mipLevel ];
-				m_imgProcesses[ layerId ][ mipLevel ] = nullptr;
-			}
+			delete m_imgProcesses[ layerId ][ mipLevel ];
+			m_imgProcesses[ layerId ][ mipLevel ] = nullptr;
 		}
 	}
-	else if ( m_mipLevels < m_image->info.mipLevels )
+
+	for ( uint32_t layerId = 0; layerId < m_layers; ++layerId )
 	{
-		for ( uint32_t layerId = 0; layerId < m_layers; ++layerId )
+		const uint32_t firstSampledMip = m_upsampleProcess ? ( newMipLevels - m_baseMip ) : Max( 0, static_cast<int32_t>( m_baseMip ) - 1 );
+
+		imageSubResourceView_t subView = m_baseViews[ layerId ].subResourceView;
+		subView.baseMip = firstSampledMip;
+
+		m_baseViews[ layerId ].UpdateSubView( subView );
+
+		for ( uint32_t mipLevel = m_baseMip; mipLevel < newMipLevels; ++mipLevel )
 		{
-			for ( uint32_t mipLevel = m_mipLevels; mipLevel < m_image->info.mipLevels; ++mipLevel )
-			{
-				m_imgProcesses[ layerId ][ mipLevel ] = CreateImageShaderTask( layerId, mipLevel );
-			}
+			const uint32_t adjustedMipLevel = m_upsampleProcess ? ( newMipLevels - mipLevel - 1 ) : mipLevel;
+			m_imgProcesses[ layerId ][ mipLevel ] = CreateImageShaderTask( layerId, adjustedMipLevel );
 		}
 	}
+
 	m_mipLevels = newMipLevels;
 
 	for ( uint32_t layerId = 0; layerId < m_layers; ++layerId )

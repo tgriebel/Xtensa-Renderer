@@ -95,7 +95,7 @@ public:
 	}
 
 
-	bool OnResize( const uint32_t w, const uint32_t h ) override
+	void UpdateSubView( const imageSubResourceView_t& range )
 	{
 		Destroy();
 
@@ -103,9 +103,17 @@ public:
 		info.height = m_sourceImage->info.height;
 		info.mipLevels = m_sourceImage->info.mipLevels;
 
+		subResourceView = range;
+
 		subResourceView.baseMip = Min( subResourceView.baseMip, m_sourceImage->info.mipLevels - 1 );
 
 		Init( m_sourceImage, info, subResourceView, m_lifetime );
+	}
+
+
+	bool OnResize( const uint32_t w, const uint32_t h ) override
+	{
+		UpdateSubView( subResourceView );
 
 		return true;
 	}
