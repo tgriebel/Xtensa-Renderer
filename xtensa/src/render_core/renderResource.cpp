@@ -2,6 +2,7 @@
 #include "../render_state/cmdContext.h"
 #include "../render_resources/gpuImage.h"
 #include <algorithm>
+#include <mutex>
 #include "../app/window.h"
 #include <SysCore/log.h>
 #include <SysCore/concurrency.h>
@@ -18,8 +19,12 @@ static std::vector<RenderResource*> m_newImages;
 
 static SysCore::AtomicCounter nextMonotonicId;
 
+static std::mutex m_resourceListMutex;
+
 static void InsertSorted( std::vector<RenderResource*>& list, RenderResource* resource )
 {
+	std::lock_guard<std::mutex> lock( m_resourceListMutex );
+
 	if ( std::find( list.begin(), list.end(), resource ) != list.end() ) {
 		return;
 	}
@@ -55,6 +60,8 @@ RenderResource::~RenderResource()
 	if ( m_type == resourceType_t::UNKNOWN ) {
 		return;
 	}
+
+	std::lock_guard<std::mutex> lock( m_resourceListMutex );
 
 	std::vector<RenderResource*>& list = GetResourceList( m_lifetime );
 	auto it = std::find( list.begin(), list.end(), this );
