@@ -157,7 +157,7 @@ void GpuImage::Destroy()
 
 void GpuImage::CreateAliased( const char* name, const imageInfo_t& info, const gpuImageStateFlags_t flags, const resourceLifeTime_t lifetime, AliasableImageHeap& heap )
 {
-	assert( heap.GetLifetime() == resourceLifeTime_t::REBOOT );
+	assert( heap.GetLifetime() == resourceLifeTime_t::RESIZE );
 
 #ifdef USE_VULKAN
 	RenderResource::Create( resourceType_t::GPU_IMAGE, lifetime );

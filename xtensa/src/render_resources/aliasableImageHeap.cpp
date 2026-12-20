@@ -6,29 +6,33 @@
 
 #ifdef USE_VULKAN
 
-void AliasableImageHeap::Create( const char* name, const imageInfo_t& refInfo, const gpuImageStateFlags_t flags, const resourceLifeTime_t lifetime )
+void AliasableImageHeap::Create( const char* name, const imageInfo_t& info, const gpuImageStateFlags_t flags, const resourceLifeTime_t lifetime )
 {
-	RenderResource::Create( resourceType_t::MEMORY, lifetime );
+	{
+		RenderResource::Create( resourceType_t::MEMORY, lifetime );
+	}
 
-	// Build a VkImageCreateInfo matching the reference image so we can query
-	// the correct memory requirements (type bits, alignment, size) from the driver.
+	m_name = name;
+	m_info = info;
+	m_flags = flags;
+
 	VkImageCreateInfo tempImageInfo{};
 	tempImageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 	tempImageInfo.imageType = VK_IMAGE_TYPE_2D;
-	tempImageInfo.extent.width = refInfo.width;
-	tempImageInfo.extent.height = refInfo.height;
+	tempImageInfo.extent.width = info.width;
+	tempImageInfo.extent.height = info.height;
 	tempImageInfo.extent.depth = 1;
-	tempImageInfo.mipLevels = refInfo.mipLevels;
-	tempImageInfo.arrayLayers = refInfo.layers;
-	tempImageInfo.format = vk_GetTextureFormat( refInfo.fmt );
-	tempImageInfo.tiling = ( refInfo.tiling == IMAGE_TILING_LINEAR ) ? VK_IMAGE_TILING_LINEAR : VK_IMAGE_TILING_OPTIMAL;
+	tempImageInfo.mipLevels = info.mipLevels;
+	tempImageInfo.arrayLayers = info.layers;
+	tempImageInfo.format = vk_GetTextureFormat( info.fmt );
+	tempImageInfo.tiling = ( info.tiling == IMAGE_TILING_LINEAR ) ? VK_IMAGE_TILING_LINEAR : VK_IMAGE_TILING_OPTIMAL;
 	tempImageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	tempImageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	tempImageInfo.samples = vk_GetSampleCount( refInfo.subsamples );
+	tempImageInfo.samples = vk_GetSampleCount( info.subsamples );
 	tempImageInfo.flags = VK_IMAGE_CREATE_ALIAS_BIT;
 
-	// Build usage flags matching the reference creation flags
-	const VkImageAspectFlags aspect = vk_GetColorAspectFlags( refInfo.fmt );
+	// Build flags
+	const VkImageAspectFlags aspect = vk_GetColorAspectFlags( info.fmt );
 	tempImageInfo.usage = 0;
 	if ( ( flags & GPU_IMAGE_WRITE ) != 0 )
 	{
@@ -78,6 +82,20 @@ void AliasableImageHeap::Destroy()
 		m_allocation = VK_NULL_HANDLE;
 		m_sizeBytes = 0;
 	}
+}
+
+
+bool AliasableImageHeap::OnResize( const uint32_t w, const uint32_t h )
+{
+	Destroy();
+
+	m_info.width = w;
+	m_info.height = h;
+	m_info.mipLevels = Min( m_info.mipLevels, MipCount( w, h ) );
+
+	Create( m_name, m_info, m_flags, GetLifetime() );
+
+	return true;
 }
 
 #endif // USE_VULKAN

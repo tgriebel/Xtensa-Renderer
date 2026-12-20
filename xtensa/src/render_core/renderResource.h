@@ -45,6 +45,7 @@ enum class resourceType_t : uint8_t
 enum resourcePriority_t
 {
 	HIGHEST,
+	HIGH,
 	MEDIUM,
 	LOWEST,
 };
@@ -52,14 +53,17 @@ enum resourcePriority_t
 class RenderResource
 {
 protected:
-	resourceLifeTime_t	m_lifetime;
-	resourceType_t		m_type;
-	resourcePriority_t	m_priority;
-	memoryRegion_t		m_resourceMemoryRegion;
-	uint64_t			m_resourceByteCount;
-	uint32_t			m_generation = 0;
+	resourceLifeTime_t	m_lifetime				= resourceLifeTime_t::TASK;
+	resourceType_t		m_type					= resourceType_t::UNKNOWN;
+	resourcePriority_t	m_priority				= resourcePriority_t::HIGHEST;
+	memoryRegion_t		m_resourceMemoryRegion	= { };
+	uint64_t			m_resourceByteCount		= 0;
+	uint32_t			m_id					= 0;
+	uint32_t			m_generation			= 0;
 
 public:
+	virtual ~RenderResource();
+
 	void Create( const resourceType_t type, const resourceLifeTime_t lifetime );
 
 	static std::vector<RenderResource*>& GetResourceList( const resourceLifeTime_t lifetime );

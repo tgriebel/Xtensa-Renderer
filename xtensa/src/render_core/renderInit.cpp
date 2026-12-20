@@ -752,7 +752,7 @@ void Renderer::CreateFramebuffers()
 	resources.RegisterOutputImages();
 
 	// TODO: Force all FrameBuffers to be resize for now
-	// TODO: Need new function or have resize callback/function that adjusts dimentions if marked as RESIZE
+	// TODO: Need new function or have resize callback/function that adjusts dimensions if marked as RESIZE
 	const resourceLifeTime_t lifeTime = resourceLifeTime_t::RESIZE;
 
 	// Shadow images
@@ -922,7 +922,7 @@ void Renderer::CreateFramebuffers()
 		heapRef.type = IMAGE_TYPE_2D;
 		heapRef.tiling = IMAGE_TILING_MORTON;
 
-		resources.tempColorImageHeap.Create( "FB_TempColorHeap", heapRef, GPU_IMAGE_RW, resourceLifeTime_t::REBOOT );
+		resources.tempColorImageHeap.Create( "FB_TempColorHeap", heapRef, GPU_IMAGE_RW, resourceLifeTime_t::RESIZE );
 	}
 
 	// Luminance MIP-chain

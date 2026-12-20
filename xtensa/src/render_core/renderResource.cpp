@@ -4,6 +4,7 @@
 #include <algorithm>
 #include "../app/window.h"
 #include <SysCore/log.h>
+#include <SysCore/concurrency.h>
 
 extern Window g_window;
 
@@ -14,6 +15,8 @@ static std::vector<RenderResource*> m_appDependentResources;
 static std::vector<RenderResource*> m_unmanagedResources;
 
 static std::vector<RenderResource*> m_newImages;
+
+static SysCore::AtomicCounter nextMonotonicId;
 
 static void InsertSorted( std::vector<RenderResource*>& list, RenderResource* resource )
 {
@@ -37,10 +40,35 @@ std::vector<RenderResource*>& RenderResource::GetResourceList( const resourceLif
 	case resourceLifeTime_t::RESIZE:	return m_viewDependentResources;
 	case resourceLifeTime_t::REBOOT:	return m_appDependentResources;
 	case resourceLifeTime_t::TASK:		return m_taskDependentResources;
+	case resourceLifeTime_t::ASSET:		return m_unmanagedResources;
 	case resourceLifeTime_t::UNMANAGED:	return m_unmanagedResources;
 	}
 	assert( 0 );
 	return m_unmanagedResources;
+}
+
+
+RenderResource::~RenderResource()
+{
+	// Not tracked.
+	// TODO: make these resources more explicit since that's the entire point of the class
+	if ( m_type == resourceType_t::UNKNOWN ) {
+		return;
+	}
+
+	std::vector<RenderResource*>& list = GetResourceList( m_lifetime );
+	auto it = std::find( list.begin(), list.end(), this );
+	if ( it != list.end() ) {
+		list.erase( it );
+	}
+
+	if ( m_type == resourceType_t::GPU_IMAGE )
+	{
+		auto newImageIt = std::find( m_newImages.begin(), m_newImages.end(), this );
+		if ( newImageIt != m_newImages.end() ) {
+			m_newImages.erase( newImageIt );
+		}
+	}
 }
 
 
@@ -117,21 +145,21 @@ void RenderResource::TransitionNewImages( CommandList* cmdList )
 static resourcePriority_t GetPriorityForType( const resourceType_t type )
 {
 	// Defines a dependency hierachy from most fundamental to least
-	// Destruction should reverse the priority
-	// Resize bascially needs this most since GpuImage, ImageView, and FrameBuffer build off Image class
+	// Destruction should run in reverse priority order
+	// Example: Resize events 1) set the new dimensions, 2) allocate appropriate memory 3) Rebuilds core resources 4) Rebuilds dependent resources
 	switch( type )
 	{
-	case resourceType_t::MEMORY:		return resourcePriority_t::HIGHEST; break;
-	case resourceType_t::BUFFER:		return resourcePriority_t::HIGHEST; break;
-	case resourceType_t::BUFFER_VIEW:	return resourcePriority_t::HIGHEST; break;
-	case resourceType_t::IMAGE:			return resourcePriority_t::HIGHEST; break;	// Needs to resize first, deleted last
-	case resourceType_t::GPU_IMAGE:		return resourcePriority_t::MEDIUM; break;
-	case resourceType_t::SWAPCHAIN:		return resourcePriority_t::MEDIUM; break;
-	case resourceType_t::IMAGE_VIEW:	return resourcePriority_t::MEDIUM; break;
-	case resourceType_t::FRAMEBUFFER:	return resourcePriority_t::LOWEST; break;
-	case resourceType_t::BINDSET:		return resourcePriority_t::LOWEST; break;
-	case resourceType_t::IMAGE_SAMPLER:	return resourcePriority_t::LOWEST; break;
-	default:							return resourcePriority_t::LOWEST; break;
+	case resourceType_t::MEMORY:		return resourcePriority_t::HIGHEST;	break;
+	case resourceType_t::BUFFER:		return resourcePriority_t::HIGH;	break;
+	case resourceType_t::BUFFER_VIEW:	return resourcePriority_t::HIGH;	break;
+	case resourceType_t::IMAGE:			return resourcePriority_t::HIGH;	break;
+	case resourceType_t::GPU_IMAGE:		return resourcePriority_t::MEDIUM;	break;
+	case resourceType_t::SWAPCHAIN:		return resourcePriority_t::MEDIUM;	break;
+	case resourceType_t::IMAGE_VIEW:	return resourcePriority_t::MEDIUM;	break;
+	case resourceType_t::FRAMEBUFFER:	return resourcePriority_t::LOWEST;	break;
+	case resourceType_t::BINDSET:		return resourcePriority_t::LOWEST;	break;
+	case resourceType_t::IMAGE_SAMPLER:	return resourcePriority_t::LOWEST;	break;
+	default:							return resourcePriority_t::LOWEST;	break;
 	}
 }
 
@@ -147,13 +175,16 @@ void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t
 
 	++m_generation;
 
+	m_id = nextMonotonicId.Increment();
+
 	switch ( m_lifetime )
 	{
-	case resourceLifeTime_t::TASK:		InsertSorted( m_taskDependentResources,  this );	break;
-	case resourceLifeTime_t::FRAME:		InsertSorted( m_frameDependentResources, this );	break;
-	case resourceLifeTime_t::RESIZE:	InsertSorted( m_viewDependentResources, this );		break;
-	case resourceLifeTime_t::REBOOT:	InsertSorted( m_appDependentResources,   this );	break;
-	case resourceLifeTime_t::UNMANAGED:	InsertSorted( m_unmanagedResources,   this );		break;
+	case resourceLifeTime_t::TASK:		InsertSorted( m_taskDependentResources,		this ); break;
+	case resourceLifeTime_t::FRAME:		InsertSorted( m_frameDependentResources,	this ); break;
+	case resourceLifeTime_t::RESIZE:	InsertSorted( m_viewDependentResources,		this ); break;
+	case resourceLifeTime_t::REBOOT:	InsertSorted( m_appDependentResources,		this ); break;
+	case resourceLifeTime_t::UNMANAGED:	InsertSorted( m_unmanagedResources,			this ); break;
+	case resourceLifeTime_t::ASSET:		InsertSorted( m_unmanagedResources,			this ); break;
 	}
 
 	if( type == resourceType_t::GPU_IMAGE )

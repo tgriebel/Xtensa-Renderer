@@ -5,33 +5,27 @@
 #include "../render_core/allocator.h"
 #include "../asset_types/image.h"
 
-// A fixed-size device-local memory block that multiple GpuImages can alias.
-// Each aliased image claims a VkImage bound to this allocation — only one
-// may be in use at a time, but they do not need to share a format.
-//
-// Sized at creation for the largest expected image (e.g. full-res RGBA_16).
-// Because the heap does not resize, it must be large enough for the highest
-// resolution that aliased images will ever be created at.  Typically created
-// at REBOOT lifetime and sized for the maximum supported render resolution.
-
+// Compatible images can alias into this heap
+// Only this class instances own the actual heap. The heap can't be released via normal Image::Destroy()
+// It's a view-dependent resource and lifetime is bound to the resize events
 class AliasableImageHeap : public RenderResource
 {
 private:
+	const char*				m_name;
+	imageInfo_t				m_info;
+	gpuImageStateFlags_t	m_flags;
+
 #ifdef USE_VULKAN
 	VmaAllocation	m_allocation = VK_NULL_HANDLE;
 	VkDeviceSize	m_sizeBytes  = 0;
 #endif
 
 public:
-	// Create the heap by querying memory requirements from a reference image
-	// (refInfo describes the largest image that will ever alias this heap).
-	// All aliased images must fit within the resulting allocation.
+
 	void Create( const char* name, const imageInfo_t& refInfo, gpuImageStateFlags_t flags, resourceLifeTime_t lifetime );
 	void Destroy() override;
 
-	// The heap does not self-resize; callers must ensure the initial size covers
-	// any resolution that aliased images may reach.
-	bool OnResize( const uint32_t /*w*/, const uint32_t /*h*/ ) override { return false; }
+	bool OnResize( const uint32_t w, const uint32_t h );
 
 #ifdef USE_VULKAN
 	VmaAllocation GetAllocation() const { return m_allocation; }
