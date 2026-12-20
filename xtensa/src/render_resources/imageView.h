@@ -103,6 +103,8 @@ public:
 		info.height = m_sourceImage->info.height;
 		info.mipLevels = m_sourceImage->info.mipLevels;
 
+		subResourceView.baseMip = Min( subResourceView.baseMip, m_sourceImage->info.mipLevels - 1 );
+
 		Init( m_sourceImage, info, subResourceView, m_lifetime );
 
 		return true;
