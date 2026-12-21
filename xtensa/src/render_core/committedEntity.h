@@ -12,7 +12,11 @@
 using slotIndex_t = int32_t;
 const static slotIndex_t UnusedSlot = -1;
 
+class Entity;
+
 enum class renderFlags_t : uint32_t;
+
+renderFlags_t GetRenderFlagsFromEntity( const Entity& ent );
 
 // Committed entities are objects that are visible to the renderer
 // Since they update at lower frequency than frame-to-frame, they are retained
@@ -54,7 +58,7 @@ private:
 public:
 	CommittedEntityRegistry();
 
-	slotIndex_t AssignSlotBlock( const uint64_t entityId, const uint32_t surfCount, const bool forceFlush = false );
+	slotIndex_t AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
 
 	void CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 

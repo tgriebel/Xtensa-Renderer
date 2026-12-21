@@ -88,7 +88,7 @@ void Renderer::Commit( const Scene* scene )
 			Asset<Model>* modelAsset = ModelLib().Find( entity->GetModelHandle() );
 			Model& model = modelAsset->Get();
 
-			const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( entity->GetUniqueId().Get(), model.surfCount );
+			const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( *entity );
 
 			const mat4x4f modelMatrix = entity->GetMatrix();
 			for( uint32_t i = 0; i < model.surfCount; ++i ) {
@@ -140,31 +140,6 @@ void Renderer::Commit( const Scene* scene )
 }
 
 
-renderFlags_t Renderer::GetRenderFlagsFromEntity( const Entity& ent )
-{
-	renderFlags_t renderFlags = renderFlags_t::NONE;
-
-	if( ent.HasFlag( ENT_FLAG_NO_SHADOWS ) )
-	{
-		renderFlags |= renderFlags_t::NO_SHADOWS;
-	}
-
-	if( ent.HasFlag( ENT_FLAG_WIREFRAME ) )
-	{
-		renderFlags |= renderFlags_t::WIREFRAME;
-		renderFlags |= renderFlags_t::SKIP_OPAQUE;
-	}
-
-	if( ent.HasFlag( ENT_FLAG_DEBUG ) )
-	{
-		renderFlags |= renderFlags_t::DEBUG_SOLID;
-		renderFlags |= renderFlags_t::SKIP_OPAQUE;
-	}
-
-	return renderFlags;
-}
-
-
 void Renderer::CommitSurfaces( const Entity& ent )
 {
 	if ( ent.NeedsRenderUpdate() == false ) {
@@ -174,7 +149,7 @@ void Renderer::CommitSurfaces( const Entity& ent )
 	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
-	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
+	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent );
 
 	drawSurfInstance_t instance = {};
 	instance.modelMatrix = ent.GetMatrix();
@@ -228,7 +203,7 @@ void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
-	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
+	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent );
 
 	const renderFlags_t renderFlags = GetRenderFlagsFromEntity( ent );
 
