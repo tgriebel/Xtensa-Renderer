@@ -294,7 +294,11 @@ void UpdateScene( Scene* scene )
 	{
 		scene->entities[ i ]->SetIblMaps( ImageLib().RetrieveHdl( scene->specIblMap.c_str() ), ImageLib().RetrieveHdl( scene->diffuseIblMap.c_str() ) );
 
-		scene->entities[ i ]->outline = ( c_editorMode.GetBool() && ( scene->entities[ i ] == scene->selectedEntity ) );
+		if ( c_editorMode.GetBool() && ( scene->entities[ i ] == scene->selectedEntity ) ) {
+			scene->entities[ i ]->SetFlag( ENT_FLAG_OUTLINE );
+		} else {
+			scene->entities[ i ]->ClearFlag( ENT_FLAG_OUTLINE );
+		}
 	}
 
 	{

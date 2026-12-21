@@ -13,6 +13,7 @@ enum entityFlags_t
 	ENT_FLAG_WIREFRAME		= ( 1 << 3 ),
 	ENT_FLAG_DEBUG			= ( 1 << 4 ),
 	ENT_FLAG_CAMERA_LOCKED	= ( 1 << 5 ),
+	ENT_FLAG_OUTLINE		= ( 1 << 6 ),
 };
 
 class Entity
@@ -22,7 +23,6 @@ public:
 	Entity( const Entity& ent );
 
 	std::string		name;
-	bool			outline;
 
 	hdl32_t			GetUniqueId() const { return uniqueId; }
 

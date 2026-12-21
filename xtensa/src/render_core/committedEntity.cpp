@@ -28,6 +28,11 @@ renderFlags_t GetRenderFlagsFromEntity( const Entity& ent )
 		renderFlags |= renderFlags_t::SKIP_OPAQUE;
 	}
 
+	if( ent.HasFlag( ENT_FLAG_OUTLINE ) )
+	{
+		renderFlags |= renderFlags_t::OUTLINE;
+	}
+
 	return renderFlags;
 }
 

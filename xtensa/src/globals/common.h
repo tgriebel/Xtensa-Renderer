@@ -133,6 +133,7 @@ enum class renderFlags_t : uint32_t
 	WIREFRAME	= ( 1 << 2 ),	// FIXME: this needs to make a unique pipeline object if checked
 	DEBUG_SOLID	= ( 1 << 3 ),	// "
 	SKIP_OPAQUE	= ( 1 << 4 ),
+	OUTLINE		= ( 1 << 5 ),
 };
 DEFINE_ENUM_OPERATORS( renderFlags_t, uint32_t )
 

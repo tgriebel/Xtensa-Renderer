@@ -225,7 +225,7 @@ void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 
 		surf.uploadId = ( model.uploadId + i );
 
-		surf.stencilBit = ent.outline ? OutlineStencilBit : 0;
+		surf.stencilBit = HasFlags( renderFlags, renderFlags_t::OUTLINE ) ? OutlineStencilBit : 0;
 		surf.objectOffset = 0;
 		surf.flags = renderFlags;
 

@@ -11,7 +11,6 @@ Entity::Entity()
 	modelHdl = INVALID_HDL;
 	materialHdl = INVALID_HDL;
 	flags = ENT_FLAG_NONE;
-	outline = false;
 	sortOrder = 0;
 
 	envMap = INVALID_HDL;
@@ -29,7 +28,6 @@ Entity::Entity( const Entity& ent )
 	modelHdl = ent.modelHdl;
 	materialHdl = ent.materialHdl;
 	flags = ent.flags;
-	outline = ent.outline;
 	envMap = ent.envMap;
 	diffuseIblMap = ent.diffuseIblMap;
 
