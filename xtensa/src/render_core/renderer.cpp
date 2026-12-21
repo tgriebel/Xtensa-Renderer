@@ -140,6 +140,31 @@ void Renderer::Commit( const Scene* scene )
 }
 
 
+renderFlags_t Renderer::GetRenderFlagsFromEntity( const Entity& ent )
+{
+	renderFlags_t renderFlags = renderFlags_t::NONE;
+
+	if( ent.HasFlag( ENT_FLAG_NO_SHADOWS ) )
+	{
+		renderFlags |= renderFlags_t::NO_SHADOWS;
+	}
+
+	if( ent.HasFlag( ENT_FLAG_WIREFRAME ) )
+	{
+		renderFlags |= renderFlags_t::WIREFRAME;
+		renderFlags |= renderFlags_t::SKIP_OPAQUE;
+	}
+
+	if( ent.HasFlag( ENT_FLAG_DEBUG ) )
+	{
+		renderFlags |= renderFlags_t::DEBUG_SOLID;
+		renderFlags |= renderFlags_t::SKIP_OPAQUE;
+	}
+
+	return renderFlags;
+}
+
+
 void Renderer::CommitSurfaces( const Entity& ent )
 {
 	if ( ent.NeedsRenderUpdate() == false ) {
@@ -205,19 +230,15 @@ void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
 
 	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent.GetUniqueId().Get(), model.surfCount );
 
+	const renderFlags_t renderFlags = GetRenderFlagsFromEntity( ent );
+
 	for ( uint32_t i = 0; i < model.surfCount; ++i )
 	{
 		hdl_t materialHdl = ent.GetMaterialHandle().IsValid() ? ent.GetMaterialHandle() : model.surfs[ i ].materialHdl;
 		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
 		const Material& material = materialAsset->Get();
 
-		renderFlags_t renderFlags = NONE;
-		renderFlags = static_cast<renderFlags_t>( renderFlags | ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ? HIDDEN : NONE ) );
-		renderFlags = static_cast<renderFlags_t>( renderFlags | ( ent.HasFlag( ENT_FLAG_NO_SHADOWS ) ? NO_SHADOWS : NONE ) );
-		renderFlags = static_cast<renderFlags_t>( renderFlags | ( ent.HasFlag( ENT_FLAG_WIREFRAME ) ? WIREFRAME | SKIP_OPAQUE : NONE ) );
-		renderFlags = static_cast<renderFlags_t>( renderFlags | ( ent.HasFlag( ENT_FLAG_DEBUG ) ? DEBUG_SOLID | SKIP_OPAQUE : NONE ) );
-
-		if( view.CanRenderSurface( ent, material, renderFlags ) == false ) {
+		if( view.CanRenderSurface( material, renderFlags ) == false ) {
 			continue;
 		}
 

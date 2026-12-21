@@ -125,7 +125,7 @@ class GpuProgram;
 template<class AssetType>
 class Asset;
 
-enum renderFlags_t : uint32_t
+enum class renderFlags_t : uint32_t
 {
 	NONE		= 0,
 	HIDDEN		= ( 1 << 0 ),
@@ -133,8 +133,8 @@ enum renderFlags_t : uint32_t
 	WIREFRAME	= ( 1 << 2 ),	// FIXME: this needs to make a unique pipeline object if checked
 	DEBUG_SOLID	= ( 1 << 3 ),	// "
 	SKIP_OPAQUE	= ( 1 << 4 ),
-	COMMITTED	= ( 1 << 5 ),
 };
+DEFINE_ENUM_OPERATORS( renderFlags_t, uint32_t )
 
 
 enum class swapBuffering_t : uint8_t

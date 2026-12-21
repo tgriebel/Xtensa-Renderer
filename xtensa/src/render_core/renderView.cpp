@@ -474,7 +474,7 @@ const renderViewMode_t RenderView::GetViewMode() const
 }
 
 
-const bool RenderView::CanRenderSurface( const Entity& ent, const Material& material, const renderFlags_t renderFlags ) const
+const bool RenderView::CanRenderSurface( const Material& material, const renderFlags_t renderFlags ) const
 {
 	if( GetViewMode() == renderViewMode_t::SHADOW )
 	{
@@ -482,11 +482,11 @@ const bool RenderView::CanRenderSurface( const Entity& ent, const Material& mate
 		{
 			return false;
 		}
-		if( ent.HasFlag( ENT_FLAG_NO_SHADOWS ) )
+		if( HasFlags( renderFlags, renderFlags_t::NO_SHADOWS ) )
 		{
 			return false;
 		}
-		if( ( renderFlags & SKIP_OPAQUE ) != 0 )
+		if( HasFlags( renderFlags, renderFlags_t::SKIP_OPAQUE ) )
 		{
 			return false;
 		}

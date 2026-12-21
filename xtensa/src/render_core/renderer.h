@@ -126,6 +126,7 @@ private:
 	void								CommitSurfaces( const Entity& ent );
 	void								CommitViewSurfaces( RenderView& view, const Entity& ent );
 	void								CommitRayTraceInstances( const Scene* scene );
+	renderFlags_t						GetRenderFlagsFromEntity( const Entity& ent );
 	void								WaitForEndFrame();
 	void								SubmitFrame();
 

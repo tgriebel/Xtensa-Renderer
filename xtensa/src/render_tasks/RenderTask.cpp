@@ -23,7 +23,7 @@ static inline bool SkipPass( const drawSurf_t& surf, const drawPass_t pass )
 		return true;
 	}
 
-	if ( ( surf.flags & SKIP_OPAQUE ) != 0 )
+	if ( HasFlags( surf.flags, renderFlags_t::SKIP_OPAQUE ) )
 	{
 		if ( ( pass == DRAWPASS_SHADOW ) ||
 			( pass == DRAWPASS_PREPASS ) ||
@@ -35,11 +35,11 @@ static inline bool SkipPass( const drawSurf_t& surf, const drawPass_t pass )
 		}
 	}
 
-	if ( ( pass == DRAWPASS_DEBUG_3D ) && ( ( surf.flags & DEBUG_SOLID ) == 0 ) ) {
+	if ( ( pass == DRAWPASS_DEBUG_3D ) && ( HasFlags( surf.flags, renderFlags_t::DEBUG_SOLID ) == false ) ) {
 		return true;
 	}
 
-	if ( ( pass == DRAWPASS_DEBUG_WIREFRAME ) && ( ( surf.flags & WIREFRAME ) == 0 ) ) {
+	if ( ( pass == DRAWPASS_DEBUG_WIREFRAME ) && ( HasFlags( surf.flags, renderFlags_t::WIREFRAME ) == false ) ) {
 		return true;
 	}
 

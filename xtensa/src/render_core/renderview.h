@@ -139,7 +139,7 @@ public:
 
 	const char*				GetName() const;
 	const renderViewMode_t	GetViewMode() const;
-	const bool				CanRenderSurface( const Entity& ent, const Material& material, const renderFlags_t renderFlags ) const;
+	const bool				CanRenderSurface( const Material& material, const renderFlags_t renderFlags ) const;
 
 	const void				Commit();
 	bool					IsCommitted() const;

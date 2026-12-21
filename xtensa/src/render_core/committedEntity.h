@@ -3,14 +3,19 @@
 #include <cstdint>
 #include <cassert>
 #include <SysCore/bitArray.h>
+#include <SysCore/handle.h>
 #include <GfxCore/math/matrix.h>
 
 #define SHADER_STRUCTS_CPP
 #include "../../shaders/gpuShared.h" // MaxSurfaces, gpuSurface_t
 
 using slotIndex_t = int32_t;
-const static slotIndex_t	UnusedSlot = -1;
+const static slotIndex_t UnusedSlot = -1;
 
+enum class renderFlags_t : uint32_t;
+
+// Committed entities are objects that are visible to the renderer
+// Since they update at lower frequency than frame-to-frame, they are retained
 
 struct drawSurfInstance_t
 {
@@ -28,9 +33,11 @@ class CommittedEntityRegistry
 private:
 	struct committedEntitySlot_t
 	{
-		uint64_t	key;
-		slotIndex_t	baseSlot;
-		uint32_t	surfCount;
+		uint64_t		key;
+		slotIndex_t		baseSlot;
+		uint32_t		surfCount;
+		renderFlags_t	flags;
+		hdl_t			materialHdl;
 	};
 
 	const static uint32_t		SlotMapCapacity = ( MaxSurfaces * 4 );
