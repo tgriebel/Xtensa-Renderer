@@ -9,8 +9,10 @@
 #define SHADER_STRUCTS_CPP
 #include "../../shaders/gpuShared.h" // MaxSurfaces, gpuSurface_t
 
-using slotIndex_t = int32_t;
-const static slotIndex_t UnusedSlot = -1;
+enum class slotIndex_t : int32_t {};
+DEFINE_ENUM_INDEX_OPERATORS( slotIndex_t, int32_t )
+
+constexpr slotIndex_t UnusedSlot = static_cast<slotIndex_t>( -1 );
 
 class Entity;
 
@@ -32,21 +34,53 @@ struct drawSurfInstance_t
 };
 
 
+// Forware-declared for `CommittedModel` friend-relation
+class CommittedEntityRegistry;
+
+
+// Entities are 1:1 with models with now, but eventially will be 1:N
+class CommittedModel
+{
+private:
+	uint64_t		key;
+	slotIndex_t		baseSlot;
+	uint32_t		surfCount;
+	renderFlags_t	flags;
+	hdl_t			materialHdl;
+
+public:
+
+	[[nodiscard]]
+	inline uint32_t GetSurfCount() const
+	{
+		return surfCount;
+	}
+
+
+	[[nodiscard]]
+	inline renderFlags_t GetRenderFlags() const
+	{
+		return flags;
+	}
+
+
+	[[nodiscard]]
+	inline hdl_t GetMaterialHandle() const
+	{
+		return materialHdl;
+	}
+
+	friend CommittedEntityRegistry;
+};
+
+
 class CommittedEntityRegistry
 {
 private:
-	struct committedEntitySlot_t
-	{
-		uint64_t		key;
-		slotIndex_t		baseSlot;
-		uint32_t		surfCount;
-		renderFlags_t	flags;
-		hdl_t			materialHdl;
-	};
+	const static int32_t		Capacity = ( MaxSurfaces * 4 );
+	static_assert( Capacity > MaxSurfaces, "Capacity must stay comfortably above MaxSurfaces for a usable load factor" );
 
-	const static uint32_t		SlotMapCapacity = ( MaxSurfaces * 4 );
-	static_assert( SlotMapCapacity > MaxSurfaces, "SlotMapCapacity must stay comfortably above MaxSurfaces for a usable load factor" );
-	committedEntitySlot_t		slotMap[ SlotMapCapacity ];
+	CommittedModel				committedModels[ Capacity ];
 
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
 	SysCore::BitArray			initializedSlots{ MaxSurfaces };
@@ -59,6 +93,8 @@ public:
 	CommittedEntityRegistry();
 
 	slotIndex_t AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
+
+	void GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const;
 
 	void CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 

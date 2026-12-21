@@ -34,8 +34,8 @@ renderFlags_t GetRenderFlagsFromEntity( const Entity& ent )
 
 CommittedEntityRegistry::CommittedEntityRegistry()
 {
-	for( uint32_t i = 0; i < SlotMapCapacity; ++i ) {
-		slotMap[ i ].baseSlot = UnusedSlot;
+	for( uint32_t i = 0; i < Capacity; ++i ) {
+		committedModels[ i ].baseSlot = UnusedSlot;
 	}
 	memset( surfaceData, 0, sizeof( surfaceData ) );
 }
@@ -62,10 +62,10 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, cons
 
 	const uint32_t surfCount = model.surfCount;
 
-	uint32_t index = static_cast<uint32_t>( entityId % SlotMapCapacity );
-	for( uint32_t probe = 0; probe < SlotMapCapacity; ++probe )
+	uint32_t index = static_cast<uint32_t>( entityId % Capacity );
+	for( uint32_t probe = 0; probe < Capacity; ++probe )
 	{
-		committedEntitySlot_t& entry = slotMap[ index ];
+		CommittedModel& entry = committedModels[ index ];
 
 		// Same entity, but surface allotment changed
 		if( ( entry.baseSlot != UnusedSlot ) && ( entry.key == entityId ) )
@@ -89,31 +89,53 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, cons
 
 			return entry.baseSlot;
 		}
-		index = ( index + 1 ) % SlotMapCapacity;
+		index = ( index + 1 ) % Capacity;
 	}
 	assert( false ); // SlotMap is full
 	return UnusedSlot;
 }
 
 
+void CommittedEntityRegistry::GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const
+{
+	if( ( index < 0 ) || ( index >= Capacity ) )
+	{
+		*outModel = nullptr;
+		return;
+	}
+
+	if( committedModels[ index ].baseSlot == UnusedSlot )
+	{
+		*outModel = nullptr;
+		return;
+	}
+
+	*outModel = &committedModels[ index ];
+}
+
+
 void CommittedEntityRegistry::UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix )
 {
-	gpuSurface_t& surface = surfaceData[ slot ];
+	const int32_t index = ToIndex( slot );
+
+	gpuSurface_t& surface = surfaceData[ index ];
 
 	const mat4x4f transposed = modelMatrix.Transpose(); // GPU expects column-major order
-	surface.prevModel = initializedSlots.IsSet( slot ) ? surface.model : transposed;
+	surface.prevModel = initializedSlots.IsSet( index ) ? surface.model : transposed;
 	surface.model = transposed;
 
-	initializedSlots.Set( slot );
+	initializedSlots.Set( index );
 }
 
 
 void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
 {
+	const int32_t index = ToIndex( slot );
+
 	const mat4x4f transposed = instance.modelMatrix.Transpose(); // GPU expects column-major order
 
-	gpuSurface_t& surface = surfaceData[ slot ];
-	surface.prevModel = initializedSlots.IsSet( slot ) ? surface.model : transposed;
+	gpuSurface_t& surface = surfaceData[ index ];
+	surface.prevModel = initializedSlots.IsSet( index ) ? surface.model : transposed;
 	surface.model = transposed;
 	surface.envCubeId = instance.envMapId;
 	surface.diffuseIblCubeId = instance.diffuseIblId;
@@ -121,5 +143,5 @@ void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawS
 	surface.vertexOffset = instance.vertexOffset;
 	surface.firstIndex = instance.firstIndex;
 
-	initializedSlots.Set( slot );
+	initializedSlots.Set( index );
 }
