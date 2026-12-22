@@ -106,7 +106,7 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, cons
 	if( allocated || forceFlush || ( surfCount > entry.surfCount ) )
 	{
 		const slotIndex_t base = static_cast<slotIndex_t>( allocatedSlots.Count() );
-		assert( ( static_cast<uint32_t>( base ) + count ) <= MaxSurfaces );
+		assert( ( static_cast<uint32_t>( base ) + entry.surfCount ) <= MaxSurfaces );
 
 		for( uint32_t i = 0; i < surfCount; ++i )
 		{
