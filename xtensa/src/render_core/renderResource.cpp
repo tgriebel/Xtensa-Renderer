@@ -35,6 +35,36 @@ static void InsertSorted( std::vector<RenderResource*>& list, RenderResource* re
 	list.insert( it, resource );
 }
 
+
+static const char* GetLifetimeName( const resourceLifeTime_t lifetime )
+{
+	switch( lifetime )
+	{
+	case resourceLifeTime_t::FRAME:		return "Frame";
+	case resourceLifeTime_t::RESIZE:	return "Resize";
+	case resourceLifeTime_t::REBOOT:	return "Reboot";
+	case resourceLifeTime_t::TASK:		return "Task";
+	case resourceLifeTime_t::ASSET:		return "Asset";
+	case resourceLifeTime_t::UNMANAGED:	return "Unmanaged";
+	}
+	assert( 0 );
+	return "";
+}
+
+
+static const char* GetPriorityName( const resourcePriority_t priority )
+{
+	switch( priority )
+	{
+	case resourcePriority_t::HIGHEST:	return "Highest";;
+	case resourcePriority_t::HIGH:		return "High";
+	case resourcePriority_t::MEDIUM:	return "Medium";
+	case resourcePriority_t::LOWEST:	return "Lowest";
+	}
+	return "";
+}
+
+
 std::vector<RenderResource*>& RenderResource::GetResourceList( const resourceLifeTime_t lifetime )
 {
 	switch( lifetime )
@@ -107,15 +137,25 @@ void RenderResource::Cleanup( const resourceLifeTime_t lifetime )
 		return;
 	}
 
+	LogMsg( "Renderer", logSeverity_t::Info, "Destroying Resource List: %s", GetLifetimeName( lifetime ) );
+
 	for( int32_t i = ( resourceCount - 1 ); i >= 0; --i )
 	{
 		if( resourceList[ i ]->m_type == resourceType_t::GPU_IMAGE )
 		{
 			GpuImage* gpuImage = reinterpret_cast<GpuImage*>( resourceList[ i ] );
 			assert( gpuImage != nullptr );
-			LogMsg( "Vulkan", logSeverity_t::Info, "Destroying GPU Image: %s", gpuImage->GetDebugName() );
+			LogMsg( "Renderer", logSeverity_t::Info, "Destroying GPU Image: %s (%s)", gpuImage->GetDebugName(), GetPriorityName( resourceList[ i ]->GetPriority() ) );
 		}
+		else if( resourceList[ i ]->m_tag != nullptr )
+		{
+			LogMsg( "Renderer", logSeverity_t::Info, "Destroying resource: %s (%s)", resourceList[ i ]->m_tag, GetPriorityName( resourceList[ i ]->GetPriority() ) );
+		}
+
+		assert( resourceList[ i ]->m_destroyed == false );
+
 		resourceList[ i ]->Destroy();
+		resourceList[ i ]->m_destroyed = true;
 	}
 }
 
@@ -169,7 +209,7 @@ static resourcePriority_t GetPriorityForType( const resourceType_t type )
 }
 
 
-void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t lifetime )
+void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t lifetime, const char* tag )
 {
 	m_type = type;
 	m_lifetime = lifetime;
@@ -177,6 +217,8 @@ void RenderResource::Create( const resourceType_t type, const resourceLifeTime_t
 
 	m_resourceMemoryRegion = memoryRegion_t::UNKNOWN;
 	m_resourceByteCount = 0;
+	m_tag = tag;
+	m_destroyed = false;
 
 	++m_generation;
 

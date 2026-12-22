@@ -65,7 +65,7 @@ public:
 		// Manage Resources
 		{
 			m_lifetime = lifetime;
-			RenderResource::Create( resourceType_t::IMAGE_VIEW, m_lifetime );
+			RenderResource::Create( resourceType_t::IMAGE_VIEW, m_lifetime, image->GetTag() );
 		}
 
 		if( image->IsView() ) {

@@ -60,11 +60,13 @@ protected:
 	uint64_t			m_resourceByteCount		= 0;
 	uint32_t			m_id					= 0;
 	uint32_t			m_generation			= 0;
+	const char*			m_tag					= nullptr;	// Debugging
+	bool				m_destroyed				= false;	// Debugging
 
 public:
 	virtual ~RenderResource();
 
-	void Create( const resourceType_t type, const resourceLifeTime_t lifetime );
+	void Create( const resourceType_t type, const resourceLifeTime_t lifetime, const char* tag = nullptr );
 
 	static std::vector<RenderResource*>& GetResourceList( const resourceLifeTime_t lifetime );
 	static void Cleanup( const resourceLifeTime_t lifetime );
@@ -77,17 +79,20 @@ public:
 		return m_lifetime;
 	}
 
+
 	[[nodiscard]]
 	inline resourceType_t GetType() const
 	{
 		return m_type;
 	}
 
+
 	[[nodiscard]]
 	inline resourcePriority_t GetPriority() const
 	{
 		return m_priority;
 	}
+
 
 	[[nodiscard]]
 	inline memoryRegion_t GetMemoryRegion() const
@@ -101,10 +106,25 @@ public:
 		return m_resourceByteCount;
 	}
 
+
 	[[nodiscard]]
 	inline uint32_t GetGeneration() const
 	{
 		return m_generation;
+	}
+
+
+	[[nodiscard]]
+	inline const char* GetTag() const
+	{
+		return m_tag;
+	}
+
+
+	[[nodiscard]]
+	inline bool IsDestroyed() const
+	{
+		return m_destroyed;
 	}
 
 	// Returns if the resource was recreated on resize

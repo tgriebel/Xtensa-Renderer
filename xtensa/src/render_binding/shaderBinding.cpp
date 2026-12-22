@@ -120,7 +120,7 @@ void ShaderBindSet::Create( const char* name, const ShaderBinding bindings[], co
 
 	{
 		m_lifetime = resourceLifeTime_t::REBOOT;
-		RenderResource::Create( resourceType_t::BINDSET, m_lifetime );
+		RenderResource::Create( resourceType_t::BINDSET, m_lifetime, name );
 	}
 
 	m_name = name;

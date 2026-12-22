@@ -17,7 +17,7 @@ void GpuAccelerationStructure::Create( const char* name, resourceLifeTime_t life
 {
 	m_name = name;
 	m_lifetime = lifetime;
-	RenderResource::Create( resourceType_t::ACCELERATION_STRUCTURE, lifetime );
+	RenderResource::Create( resourceType_t::ACCELERATION_STRUCTURE, lifetime, name );
 
 	m_tlasInstanceBuf.Create( m_name, swapBuffering_t::SINGLE_FRAME, m_lifetime,
 		MaxSurfaces, sizeof( VkAccelerationStructureInstanceKHR ), bufferType_t::TLAS_INSTANCE_DATA );

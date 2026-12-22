@@ -82,7 +82,7 @@ void GpuBuffer::Create( const char* name, const swapBuffering_t swapBuffering, c
 {
 	// Resource Management
 	{
-		RenderResource::Create( resourceType_t::BUFFER, lifetime );
+		RenderResource::Create( resourceType_t::BUFFER, lifetime, name );
 	}
 
 #ifdef USE_VULKAN

@@ -9,7 +9,7 @@
 void AliasableImageHeap::Create( const char* name, const imageInfo_t& info, const gpuImageStateFlags_t flags, const resourceLifeTime_t lifetime )
 {
 	{
-		RenderResource::Create( resourceType_t::MEMORY, lifetime );
+		RenderResource::Create( resourceType_t::MEMORY, lifetime, name );
 	}
 
 	m_name = name;

@@ -22,7 +22,7 @@ uint32_t GpuImage::GetBufferId( const uint32_t requestedBufferId ) const
 
 GpuImage::GpuImage( const char* name, const imageInfo_t& info, const gpuImageStateFlags_t flags, const SwapChain* swapChain )
 {
-	RenderResource::Create( resourceType_t::SWAPCHAIN, resourceLifeTime_t::UNMANAGED );
+	RenderResource::Create( resourceType_t::SWAPCHAIN, resourceLifeTime_t::UNMANAGED, name );
 
 	m_dbgName = name;
 	m_swapBuffering = ( flags & GPU_IMAGE_PERSISTENT ) != 0 ? swapBuffering_t::MULTI_FRAME : swapBuffering_t::SINGLE_FRAME;
@@ -49,7 +49,7 @@ void GpuImage::Create( const char* name, const imageInfo_t& info, const gpuImage
 {
 	// Managed Resource
 	{
-		RenderResource::Create( resourceType_t::GPU_IMAGE, lifetime );
+		RenderResource::Create( resourceType_t::GPU_IMAGE, lifetime, name );
 	}
 	assert( name != nullptr && name[0] != '\0' );
 	m_isViewOwned = false;
@@ -160,7 +160,7 @@ void GpuImage::CreateAliased( const char* name, const imageInfo_t& info, const g
 	assert( heap.GetLifetime() == resourceLifeTime_t::RESIZE );
 
 #ifdef USE_VULKAN
-	RenderResource::Create( resourceType_t::GPU_IMAGE, lifetime );
+	RenderResource::Create( resourceType_t::GPU_IMAGE, lifetime, name );
 
 	assert( name != nullptr && name[ 0 ] != '\0' );
 	m_isViewOwned = false;

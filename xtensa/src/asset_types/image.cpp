@@ -104,7 +104,7 @@ void Image::Create( const imageInfo_t& _info, const char* _name, const gpuImageS
 	m_heap = nullptr;
 
 	{
-		RenderResource::Create( resourceType_t::IMAGE, m_lifetime );
+		RenderResource::Create( resourceType_t::IMAGE, m_lifetime, _name );
 
 		if( !m_resizeFn )
 		{
@@ -137,7 +137,7 @@ void Image::CreateAliased( const imageInfo_t& _info, const char* _name, const gp
 	m_heap = &heap;
 
 	{
-		RenderResource::Create( resourceType_t::IMAGE, m_lifetime );
+		RenderResource::Create( resourceType_t::IMAGE, m_lifetime, _name );
 
 		if ( !m_resizeFn )
 		{
@@ -208,7 +208,7 @@ bool Image::OnResize( uint32_t w, uint32_t h )
 			}
 		}
 
-		RenderResource::Create( resourceType_t::IMAGE, m_lifetime );
+		RenderResource::Create( resourceType_t::IMAGE, m_lifetime, GetTag() );
 
 		return true;
 	}

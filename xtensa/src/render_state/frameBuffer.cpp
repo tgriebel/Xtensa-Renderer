@@ -7,7 +7,7 @@ void FrameBuffer::Create( const frameBufferCreateInfo_t& createInfo )
 {
 	// Managed Resource
 	{
-		RenderResource::Create( resourceType_t::FRAMEBUFFER, createInfo.lifetime );
+		RenderResource::Create( resourceType_t::FRAMEBUFFER, createInfo.lifetime, createInfo.name );
 	}
 
 	assert( createInfo.context != nullptr );
