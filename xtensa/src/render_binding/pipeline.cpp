@@ -59,7 +59,6 @@ void DestroyRuntimePipelineCache()
 		{
 			rtPipelineState_t& rtState = obj.state.rtState;
 
-			rtState.sbtBuffer->Destroy();
 			delete rtState.sbtBuffer;
 			rtState.sbtBuffer = nullptr;
 		}
