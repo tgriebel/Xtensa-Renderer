@@ -110,8 +110,10 @@ void GpuAccelerationStructure::AddGeometry( CommandList* cmdList, const rtSurfac
 
 void GpuAccelerationStructure::Cleanup()
 {
-	for ( blasEntry_t& entry : m_blasEntries )
+	for ( uint32_t i = 0; i < m_blasEntryCount; ++i )
 	{
+		blasEntry_t& entry = m_blasEntries[ i ];
+
 		if ( entry.handle != VK_NULL_HANDLE )
 		{
 			context.vkDestroyAccelerationStructureKHR( context.device, entry.handle, nullptr );
@@ -121,7 +123,7 @@ void GpuAccelerationStructure::Cleanup()
 			entry.storage.Destroy();
 		}
 	}
-	m_blasEntries.clear();
+	m_blasEntryCount = 0;
 	m_pendingInstances.clear();
 
 	if ( m_blasScratch.GetMaxSize() > 0 ) {
@@ -156,7 +158,7 @@ void GpuAccelerationStructure::BuildPendingGeometry( CommandList* cmdList )
 		return;
 	}
 
-	LogMsg( "Vulkan", logSeverity_t::Info, "Building RT BLAS (%u new, %zu existing)", newCount, m_blasEntries.size() );
+	LogMsg( "Vulkan", logSeverity_t::Info, "Building RT BLAS (%u new, %u existing)", newCount, m_blasEntryCount );
 
 	// TODO: query from device properties
 	// VkPhysicalDeviceAccelerationStructurePropertiesKHR::minAccelerationStructureScratchOffsetAlignment
@@ -196,11 +198,12 @@ void GpuAccelerationStructure::BuildPendingGeometry( CommandList* cmdList )
 	}
 
 	// 2: Create a per-BLAS storage buffer and AS handle for each pending entry
-	m_blasEntries.reserve( m_blasEntries.size() + newCount );
+	assert( ( m_blasEntryCount + newCount ) <= MaxSurfaces );
 	uint32_t scratchOffset = 0;
 	for ( uint32_t i = 0; i < newCount; ++i )
 	{
-		blasEntry_t& entry = m_blasEntries.emplace_back();
+		blasEntry_t& entry = m_blasEntries[ m_blasEntryCount ];
+		++m_blasEntryCount;
 		const VkAccelerationStructureBuildSizesInfoKHR& sizes = allSizes[ i ];
 
 		// Each BLAS gets its own storage buffer so existing BLASes are unaffected by future additions
@@ -262,7 +265,7 @@ void GpuAccelerationStructure::BuildPendingGeometry( CommandList* cmdList )
 
 void GpuAccelerationStructure::UpdateSurfaceInstance( uint32_t surfaceUploadId, uint32_t materialId, uint32_t diffuseIblCubeId, uint32_t envCubeId, const mat4x4f& transform )
 {
-	if ( surfaceUploadId < static_cast<uint32_t>( m_blasEntries.size() ) ) {
+	if ( surfaceUploadId < m_blasEntryCount ) {
 		m_pendingInstances.push_back( { surfaceUploadId, materialId, diffuseIblCubeId, envCubeId, transform } );
 	}
 }
@@ -285,7 +288,7 @@ void GpuAccelerationStructure::Update( CommandList* cmdList )
 	for ( uint32_t i = 0; i < count; ++i )
 	{
 		const rtSurfInstance_t& src = m_pendingInstances[ i ];
-		assert( src.surfId < static_cast<uint32_t>( m_blasEntries.size() ) );
+		assert( src.surfId < m_blasEntryCount );
 		const blasEntry_t& blas = m_blasEntries[ src.surfId ];
 
 		VkAccelerationStructureInstanceKHR& inst = vkInstances[ i ];

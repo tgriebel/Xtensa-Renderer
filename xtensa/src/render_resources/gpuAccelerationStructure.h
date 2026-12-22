@@ -26,7 +26,7 @@ private:
 #ifdef USE_VULKAN_RTX
 	struct blasEntry_t
 	{
-		GpuBuffer					storage;	// Per-BLAS; independent so entries survive incremental additions
+		GpuBuffer					storage;			// Per-BLAS; independent so entries survive incremental additions
 		GpuBufferView				scratchView;
 		VkAccelerationStructureKHR	handle = VK_NULL_HANDLE;
 		uint32_t					vertexOffset = 0;	// Static geometry data, shared by every instance referencing this BLAS
@@ -57,7 +57,8 @@ private:
 	// Per-instance, rebuilt fresh every frame by CommitRayTraceInstances() -> UpdateSurfaceInstance()
 	std::vector<rtSurfInstance_t>		m_pendingInstances;
 
-	std::vector<blasEntry_t>		m_blasEntries;
+	blasEntry_t						m_blasEntries[ MaxSurfaces ];
+	uint32_t						m_blasEntryCount = 0;
 	GpuBuffer						m_blasScratch;		// Shared scratch for the current build batch only
 	GpuBuffer						m_rtSurfaceInfoBuf;	// One gpuRtSurface_t per TLAS instance. Rebuilt every frame
 
@@ -82,7 +83,7 @@ public:
 	void						Destroy() override;
 
 #ifdef USE_VULKAN_RTX
-	uint32_t					GetBlasCount() const { return static_cast<uint32_t>( m_blasEntries.size() ); }
+	uint32_t					GetBlasCount() const { return m_blasEntryCount; }
 	bool						IsBuilt() const { return m_tlas != VK_NULL_HANDLE; }
 	const GpuBuffer*			GetSurfaceInfoBuffer() const { return &m_rtSurfaceInfoBuf; }
 
