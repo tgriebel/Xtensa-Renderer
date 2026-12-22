@@ -1,0 +1,33 @@
+Some 2027 tech goals that will turn this into a serious renderer
+
+Retained draw lists (big perf win, worth the complexity, partially implemented)
++ This will direct all downstream state updates and save a lot of CPU performance
++ Commit entities to the renderer (way of caching all resource set-up which is expensive)
++ View assignment (assigned models into specific views -- main view, shadow view)
++ Visibility testing (frustum, distance, fewer draws, potential for caching for static cameras)
++ Parallelization
++ Draw commands (potential to bake lists)
+
+Uploader
++ Allow spot updates
++ Generalize update logic across assets
+
+Render Pipelines
++ Scene controlled pipelines (camera view + shadows + frame buffer)
+
+API
++ Multi-draw Indirect (If GPU-driven rendering is done)
+
+
+GPU
+Algorithms
++ Finish VisBuffer
++ Deferred Rendering
++ LightGrid
+
+Materials
++ Glass (partially done, but needs more work)
++ SSS (might be more algorithm depending on method)
++ POM
++ Flowmaps
+
