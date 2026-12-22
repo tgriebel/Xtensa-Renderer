@@ -118,6 +118,9 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, cons
 
 	entry.flags = GetRenderFlagsFromEntity( entity );
 	entry.materialHdl = entity.GetMaterialHandle();
+	entry.modelHdl = entity.GetModelHandle();
+	entry.sortOrder = entity.GetSortOrder();
+	entry.modelMatrix = entity.GetMatrix();
 
 	return entry.baseSlot;
 }

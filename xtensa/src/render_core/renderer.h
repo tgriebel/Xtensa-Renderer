@@ -124,7 +124,7 @@ private:
 
 	// Draw Frame
 	void								CommitSurfaces( const Entity& ent );
-	void								CommitViewSurfaces( RenderView& view, const Entity& ent );
+	void								CommitViewSurfaces( RenderView& view );
 	void								CommitRayTraceInstances( const Scene* scene );
 	void								WaitForEndFrame();
 	void								SubmitFrame();

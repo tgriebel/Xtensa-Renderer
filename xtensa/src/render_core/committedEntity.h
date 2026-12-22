@@ -47,12 +47,29 @@ struct entitySlotMapEntry_t
 class CommittedModel
 {
 private:
+	mat4x4f			modelMatrix;
 	slotIndex_t		baseSlot;
 	uint32_t		surfCount;
 	renderFlags_t	flags;
 	hdl_t			materialHdl;
+	hdl_t			modelHdl;
+	int8_t			sortOrder;
 
 public:
+
+	[[nodiscard]]
+	inline const mat4x4f& GetMatrix() const
+	{
+		return modelMatrix;
+	}
+
+
+	[[nodiscard]]
+	inline slotIndex_t GetBaseSlot() const
+	{
+		return baseSlot;
+	}
+
 
 	[[nodiscard]]
 	inline uint32_t GetSurfCount() const
@@ -72,6 +89,20 @@ public:
 	inline hdl_t GetMaterialHandle() const
 	{
 		return materialHdl;
+	}
+
+
+	[[nodiscard]]
+	inline hdl_t GetModelHandle() const
+	{
+		return modelHdl;
+	}
+
+
+	[[nodiscard]]
+	inline int8_t GetSortOrder() const
+	{
+		return sortOrder;
 	}
 
 	friend CommittedEntityRegistry;

@@ -117,9 +117,7 @@ void Renderer::Commit( const Scene* scene )
 			view.drawGroup[ passIx ].Reset();
 		}
 
-		for ( uint32_t entIx = 0; entIx < entCount; ++entIx ) {
-			CommitViewSurfaces( view, *scene->entities[ entIx ] );
-		}
+		CommitViewSurfaces( view );
 
 		uint32_t drawGroupOffset = 0;
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
@@ -192,80 +190,89 @@ void Renderer::CommitSurfaces( const Entity& ent )
 }
 
 
-void Renderer::CommitViewSurfaces( RenderView& view, const Entity& ent )
+void Renderer::CommitViewSurfaces( RenderView& view )
 {
-	if ( ent.HasFlag( ENT_FLAG_NO_DRAW ) ) {
-		return;
-	}
-
 	assert( DRAWPASS_COUNT <= Material::MaxMaterialShaders );
 
-	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
-	Model& model = modelAsset->Get();
-
-	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent );
-
-	const renderFlags_t renderFlags = GetRenderFlagsFromEntity( ent );
-
-	for ( uint32_t i = 0; i < model.surfCount; ++i )
+	const int32_t modelCount = committedEntityRegistry.GetModelCount();
+	for ( int32_t modelIx = 0; modelIx < modelCount; ++modelIx )
 	{
-		hdl_t materialHdl = ent.GetMaterialHandle().IsValid() ? ent.GetMaterialHandle() : model.surfs[ i ].materialHdl;
-		Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
-		const Material& material = materialAsset->Get();
-
-		if( view.CanRenderSurface( material, renderFlags ) == false ) {
+		const CommittedModel* committedModel = nullptr;
+		committedEntityRegistry.GetModelAtIndex( modelIx, &committedModel );
+		if ( committedModel == nullptr ) {
 			continue;
 		}
 
-		if ( view.CullTest( model.surfs[ i ], ent.GetMatrix() ) ) {
-			continue;
-		}
+		Asset<Model>* modelAsset = ModelLib().Find( committedModel->GetModelHandle() );
+		Model& model = modelAsset->Get();
 
-		drawSurf_t surf = {};
+		const renderFlags_t renderFlags = committedModel->GetRenderFlags();
+		const slotIndex_t baseSlot = committedModel->GetBaseSlot();
+		
+		const uint32_t surfCount = committedModel->GetSurfCount();
 
-		surf.uploadId = ( model.uploadId + i );
-
-		surf.stencilBit = HasFlags( renderFlags, renderFlags_t::OUTLINE ) ? OutlineStencilBit : 0;
-		surf.objectOffset = 0;
-		surf.flags = renderFlags;
-
-		surf.sortKey = {};
-		surf.sortKey.materialId = material.uploadId;
-		surf.sortKey.stencilBit = surf.stencilBit;
-		surf.sortKey.customId = ent.GetSortOrder();
-
-		surf.dbgName = materialAsset->GetName().c_str();
-
-		const slotIndex_t resolvedSlot = ( entityBaseSlot + static_cast<slotIndex_t>( i ) );
-
-		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+		for ( uint32_t i = 0; i < surfCount; ++i )
 		{
-			surf.pipelineObject = INVALID_HDL;
-			if ( material.GetShader( drawPass_t( passIx ) ).IsValid() == false ) {
+			hdl_t materialHdl = committedModel->GetMaterialHandle().IsValid() ? committedModel->GetMaterialHandle() : model.surfs[ i ].materialHdl;
+			Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
+			const Material& material = materialAsset->Get();
+
+			if( view.CanRenderSurface( material, renderFlags ) == false ) {
 				continue;
 			}
 
-			Asset<GpuProgram>* prog = GpuProgramLib().Find( material.GetShader( drawPass_t( passIx ) ) );
-			if ( prog == nullptr ) {
+			const slotIndex_t resolvedSlot = ( baseSlot + static_cast<slotIndex_t>( i ) );
+
+			if ( view.CullTest( model.surfs[ i ], committedModel->GetMatrix() ) ) {
 				continue;
 			}
 
-			const DrawPass* pass = view.passes[ 0 ][ passIx ];
-			if( pass == nullptr ){
-				continue;
+			const bool isOutlined = HasFlags( committedModel->GetRenderFlags(), renderFlags_t::OUTLINE );
+
+			drawSurf_t surf = {};
+
+			surf.uploadId = ( model.uploadId + i );
+
+			surf.stencilBit = isOutlined ? OutlineStencilBit : 0;
+			surf.objectOffset = 0;
+			surf.flags = renderFlags;
+
+			surf.sortKey = {};
+			surf.sortKey.materialId = material.uploadId;
+			surf.sortKey.stencilBit = surf.stencilBit;
+			surf.sortKey.customId = committedModel->GetSortOrder();
+
+			surf.dbgName = materialAsset->GetName().c_str();
+
+			for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+			{
+				surf.pipelineObject = INVALID_HDL;
+				if ( material.GetShader( drawPass_t( passIx ) ).IsValid() == false ) {
+					continue;
+				}
+
+				Asset<GpuProgram>* prog = GpuProgramLib().Find( material.GetShader( drawPass_t( passIx ) ) );
+				if ( prog == nullptr ) {
+					continue;
+				}
+
+				const DrawPass* pass = view.passes[ 0 ][ passIx ];
+				if( pass == nullptr ){
+					continue;
+				}
+
+				shaderPermId_t permSet = static_cast<shaderPermId_t>( material.GetShaderPerms( drawPass_t( passIx ) ) );
+
+				surf.prog = &prog->Get();
+				surf.permSet = permSet;
+				surf.pipelineObject = FindPipelineObject( pass, *prog, permSet ); // Search the cache first
+				if( surf.pipelineObject == INVALID_HDL ) {
+					surf.pipelineObject = CreateGraphicsPipeline( pass, *prog, permSet );
+				}
+				assert( surf.pipelineObject != INVALID_HDL );
+
+				view.drawGroup[ passIx ].Add( resolvedSlot, surf );
 			}
-
-			shaderPermId_t permSet = static_cast<shaderPermId_t>( material.GetShaderPerms( drawPass_t( passIx ) ) );
-
-			surf.prog = &prog->Get();
-			surf.permSet = permSet;
-			surf.pipelineObject = FindPipelineObject( pass, *prog, permSet ); // Search the cache first
-			if( surf.pipelineObject == INVALID_HDL ) {
-				surf.pipelineObject = CreateGraphicsPipeline( pass, *prog, permSet );
-			}
-			assert( surf.pipelineObject != INVALID_HDL );
-
-			view.drawGroup[ passIx ].Add( resolvedSlot, surf );
 		}
 	}
 }
