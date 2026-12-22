@@ -12,8 +12,6 @@
 enum class slotIndex_t : int32_t {};
 DEFINE_ENUM_INDEX_OPERATORS( slotIndex_t, int32_t )
 
-constexpr slotIndex_t UnusedSlot = static_cast<slotIndex_t>( -1 );
-
 class Entity;
 
 enum class renderFlags_t : uint32_t;
@@ -34,15 +32,21 @@ struct drawSurfInstance_t
 };
 
 
-// Forware-declared for `CommittedModel` friend-relation
+// Forward-declared for `CommittedModel` friend-relation
 class CommittedEntityRegistry;
+
+
+struct entitySlotMapEntry_t
+{
+	uint32_t	entityId;	// Entity owned id
+	int32_t		modelSlot;	// Renderer owned location for model data
+};
 
 
 // Entities are 1:1 with models with now, but eventially will be 1:N
 class CommittedModel
 {
 private:
-	uint64_t		key;
 	slotIndex_t		baseSlot;
 	uint32_t		surfCount;
 	renderFlags_t	flags;
@@ -77,28 +81,33 @@ public:
 class CommittedEntityRegistry
 {
 private:
-	const static int32_t		Capacity = ( MaxSurfaces * 4 );
-	static_assert( Capacity > MaxSurfaces, "Capacity must stay comfortably above MaxSurfaces for a usable load factor" );
 
-	CommittedModel				committedModels[ Capacity ];
+	// Sized for worst-case
+	const static int32_t		MaxModels = MaxSurfaces;
+
+	CommittedModel				committedModels[ MaxModels ];
+	int32_t						modelCount = 0;
+
+	entitySlotMapEntry_t		entityModelSlots[ MaxModels ];
+	int32_t						entityModelSlotCount = 0;
 
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
 	SysCore::BitArray			initializedSlots{ MaxSurfaces };
 
 	gpuSurface_t				surfaceData[ MaxSurfaces ];
 
-	slotIndex_t AllocateBlock( const uint32_t count );
+	bool		FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot );
 
 public:
 	CommittedEntityRegistry();
 
-	slotIndex_t AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
+	slotIndex_t	AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
 
-	void GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const;
+	void		GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const;
 
-	void CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
+	void		CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 
-	void UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix );
+	void		UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix );
 
 	inline const gpuSurface_t* SurfaceData() const
 	{
@@ -108,5 +117,10 @@ public:
 	inline uint32_t AllocatedSlotCount() const
 	{
 		return allocatedSlots.Count();
+	}
+
+	inline int32_t GetModelCount() const
+	{
+		return modelCount;
 	}
 };

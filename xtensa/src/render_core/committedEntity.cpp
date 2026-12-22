@@ -1,4 +1,5 @@
 #include <cstring>
+#include <SysCore/binarySearch.h>
 #include "committedEntity.h"
 #include "../scene/entity.h"
 #include "../globals/common.h"
@@ -39,77 +40,92 @@ renderFlags_t GetRenderFlagsFromEntity( const Entity& ent )
 
 CommittedEntityRegistry::CommittedEntityRegistry()
 {
-	for( uint32_t i = 0; i < Capacity; ++i ) {
-		committedModels[ i ].baseSlot = UnusedSlot;
-	}
 	memset( surfaceData, 0, sizeof( surfaceData ) );
 }
 
 
-slotIndex_t CommittedEntityRegistry::AllocateBlock( const uint32_t count )
+bool CommittedEntityRegistry::FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot )
 {
-	const slotIndex_t base = static_cast<slotIndex_t>( allocatedSlots.Count() );
-	assert( ( static_cast<uint32_t>( base ) + count ) <= MaxSurfaces );
+	uint32_t foundIndex = 0;
 
-	for( uint32_t i = 0; i < count; ++i ) {
-		allocatedSlots.Set( static_cast<uint32_t>( base ) + i );
+	// 1. Find
+	{
+		auto GetEntityKey = []( const entitySlotMapEntry_t& entry )
+			{
+				return entry.entityId;
+			};
+
+		const uint32_t entityCount = static_cast<uint32_t>( entityModelSlotCount );
+
+		const bool found = BinarySearch( entityModelSlots, entityCount, entityId, foundIndex, GetEntityKey );
+		if( found )
+		{
+			outModelSlot = entityModelSlots[ foundIndex ].modelSlot;
+			return false;
+		}
 	}
-	return base;
+
+	// 2. Allocate
+	{
+		assert( entityModelSlotCount < MaxModels );
+		assert( modelCount < MaxModels );
+
+		const int32_t stopIndex = static_cast<int32_t>( foundIndex );
+
+		// Sorted list insertion
+		for( int32_t i = entityModelSlotCount; i > stopIndex; --i )
+		{
+			entityModelSlots[ i ] = entityModelSlots[ i - 1 ];
+		}
+		++entityModelSlotCount;
+
+		entityModelSlots[ foundIndex ].entityId = entityId;
+		entityModelSlots[ foundIndex ].modelSlot = modelCount;
+
+		++modelCount;
+
+		outModelSlot = entityModelSlots[ foundIndex ].modelSlot;
+	}
+	return true;
 }
 
 
 slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, const bool forceFlush )
 {
-	const uint32_t entityId = entity.GetUniqueId().Get();
-
 	Asset<Model>* modelAsset = ModelLib().Find( entity.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
 	const uint32_t surfCount = model.surfCount;
 
-	uint32_t index = static_cast<uint32_t>( entityId % Capacity );
-	for( uint32_t probe = 0; probe < Capacity; ++probe )
+	int32_t modelSlot = 0;
+	const bool allocated = FindOrAllocateModelSlot( entity.GetUniqueId().Get(), modelSlot );
+
+	CommittedModel& entry = committedModels[ modelSlot ];
+
+	// A freshly allocated model slot has no prior surfCount to compare against, so it must always allocate
+	if( allocated || forceFlush || ( surfCount > entry.surfCount ) )
 	{
-		CommittedModel& entry = committedModels[ index ];
+		const slotIndex_t base = static_cast<slotIndex_t>( allocatedSlots.Count() );
+		assert( ( static_cast<uint32_t>( base ) + count ) <= MaxSurfaces );
 
-		// Same entity, but surface allotment changed
-		if( ( entry.baseSlot != UnusedSlot ) && ( entry.key == entityId ) )
+		for( uint32_t i = 0; i < surfCount; ++i )
 		{
-			if( forceFlush || ( surfCount > entry.surfCount ) )
-			{
-				entry.baseSlot = AllocateBlock( surfCount );
-				entry.surfCount = surfCount;
-			}
-			return entry.baseSlot;
+			allocatedSlots.Set( static_cast<uint32_t>( base ) + i );
 		}
-
-		// New entity
-		if( entry.baseSlot == UnusedSlot )
-		{
-			entry.key = entityId;
-			entry.baseSlot = AllocateBlock( surfCount );
-			entry.surfCount = surfCount;
-			entry.flags = GetRenderFlagsFromEntity( entity );
-			entry.materialHdl = entity.GetMaterialHandle();
-
-			return entry.baseSlot;
-		}
-		index = ( index + 1 ) % Capacity;
+		entry.baseSlot = base;
+		entry.surfCount = surfCount;
 	}
-	assert( false ); // SlotMap is full
-	return UnusedSlot;
+
+	entry.flags = GetRenderFlagsFromEntity( entity );
+	entry.materialHdl = entity.GetMaterialHandle();
+
+	return entry.baseSlot;
 }
 
 
 void CommittedEntityRegistry::GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const
 {
-	if( ( index < 0 ) || ( index >= Capacity ) )
-	{
-		*outModel = nullptr;
-		return;
-	}
-
-	if( committedModels[ index ].baseSlot == UnusedSlot )
+	if( ( index < 0 ) || ( index >= modelCount ) )
 	{
 		*outModel = nullptr;
 		return;
