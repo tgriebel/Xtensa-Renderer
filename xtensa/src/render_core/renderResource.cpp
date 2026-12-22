@@ -18,10 +18,11 @@ static std::vector<RenderResource*> m_unmanagedResources;
 static std::vector<RenderResource*> m_newImages;
 
 static SysCore::AtomicCounter nextMonotonicId;
+static SysCore::Mutex s_allResourceListLock;
 
 static void InsertSorted( std::vector<RenderResource*>& list, RenderResource* resource )
 {
-	SysCore::ScopedMutex allResourceListLock;
+	SysCore::ScopedLock allResourceListLock( s_allResourceListLock );
 
 	if ( std::find( list.begin(), list.end(), resource ) != list.end() ) {
 		return;
@@ -56,7 +57,7 @@ static const char* GetPriorityName( const resourcePriority_t priority )
 {
 	switch( priority )
 	{
-	case resourcePriority_t::HIGHEST:	return "Highest";;
+	case resourcePriority_t::HIGHEST:	return "Highest";
 	case resourcePriority_t::HIGH:		return "High";
 	case resourcePriority_t::MEDIUM:	return "Medium";
 	case resourcePriority_t::LOWEST:	return "Lowest";
@@ -89,7 +90,7 @@ RenderResource::~RenderResource()
 		return;
 	}
 
-	SysCore::ScopedMutex allResourceListLock;
+	SysCore::ScopedLock allResourceListLock( s_allResourceListLock );
 
 	std::vector<RenderResource*>& list = GetResourceList( m_lifetime );
 	auto it = std::find( list.begin(), list.end(), this );
@@ -128,7 +129,11 @@ void RenderResource::ResizeResources( const uint32_t displayWidth, const uint32_
 
 void RenderResource::Cleanup( const resourceLifeTime_t lifetime )
 {
-	std::vector<RenderResource*> resourceList = std::move( GetResourceList( lifetime ) );
+	std::vector<RenderResource*> resourceList;
+	{
+		SysCore::ScopedLock allResourceListLock( s_allResourceListLock );
+		resourceList = std::move( GetResourceList( lifetime ) );
+	}
 
 	// List goes in reverse priority
 	const int32_t resourceCount = static_cast<int32_t>( resourceList.size() );
@@ -163,7 +168,11 @@ void RenderResource::Cleanup( const resourceLifeTime_t lifetime )
 void RenderResource::TransitionNewImages( CommandList* cmdList )
 {
 #ifdef USE_VULKAN
-	std::vector<RenderResource*> resourceList = std::move( m_newImages );
+	std::vector<RenderResource*> resourceList;
+	{
+		SysCore::ScopedLock allResourceListLock( s_allResourceListLock );
+		resourceList = std::move( m_newImages );
+	}
 
 	const uint32_t resourceCount = static_cast<uint32_t>( resourceList.size() );
 	for ( uint32_t i = 0; i < resourceCount; ++i )
