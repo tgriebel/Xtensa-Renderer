@@ -475,7 +475,6 @@
     <ClCompile Include="src\render_core\GpuSync.cpp" />
     <ClCompile Include="src\render_core\renderer.cpp" />
     <ClCompile Include="src\render_core\committedEntity.cpp" />
-    <ClCompile Include="src\render_core\renderInit.cpp" />
     <ClCompile Include="src\render_core\renderResource.cpp" />
     <ClCompile Include="src\render_core\renderView.cpp" />
     <ClCompile Include="src\render_core\swapChain.cpp" />
