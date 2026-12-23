@@ -368,7 +368,7 @@ void ImageShaderTask::Execute( CommandList& cmdContext )
 			cmdContext.MarkerBeginRegion( ( passIndex == 0 ) ? "Pass #0" : "Pass #1", ColorToVector( Color::White ) );
 		}
 
-		m_passes[ passIndex ]->InsertResourceBarriers( cmdContext );
+		m_passes[ passIndex ]->RecordResourceBarriers( cmdContext );
 
 		hdl_t pipeLineHandle = CreateGraphicsPipeline( m_passes[ passIndex ], *m_progAsset, m_permSet );
 

@@ -70,7 +70,7 @@ RenderView::RenderView()
 
 		for( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex )
 		{
-			passes[ multiViewIndex ][ passIndex ] = nullptr;
+			m_passes[ multiViewIndex ][ passIndex ] = nullptr;
 		}
 	}
 	m_region = renderViewMode_t::UNKNOWN;
@@ -83,10 +83,10 @@ RenderView::~RenderView()
 	{
 		for ( uint32_t passIndex = 0; passIndex < DRAWPASS_COUNT; ++passIndex )
 		{
-			if ( passes[ multiViewIndex ] != nullptr )
+			if ( m_passes[ multiViewIndex ] != nullptr )
 			{
-				delete passes[ multiViewIndex ][ passIndex ];
-				passes[ multiViewIndex ][ passIndex ] = nullptr;
+				delete m_passes[ multiViewIndex ][ passIndex ];
+				m_passes[ multiViewIndex ][ passIndex ] = nullptr;
 			}
 		}
 	}
@@ -133,7 +133,7 @@ void RenderView::Init( const renderViewCreateInfo_t& info )
 	for ( uint32_t multiViewIndex = 0; multiViewIndex < m_multiViewCount; ++multiViewIndex )
 	{
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx ) {
-			passes[ multiViewIndex ][ passIx ] = nullptr;
+			m_passes[ multiViewIndex ][ passIx ] = nullptr;
 		}
 	}
 
@@ -170,36 +170,36 @@ void RenderView::Init( const renderViewCreateInfo_t& info )
 			switch( passIx )
 			{
 				case DRAWPASS_SHADOW:
-					passes[ multiViewIndex ][ passIx ] = new ShadowPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new ShadowPass( m_context, fb );
 					break;
 				case DRAWPASS_PREPASS:
-					passes[ multiViewIndex ][ passIx ] = new PrePass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new PrePass( m_context, fb );
 					break;
 				case DRAWPASS_OPAQUE:
-					passes[ multiViewIndex ][ passIx ] = new OpaquePass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new OpaquePass( m_context, fb );
 					break;
 				case DRAWPASS_SKYBOX:
-					passes[ multiViewIndex ][ passIx ] = new SkyboxPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new SkyboxPass( m_context, fb );
 					break;
 				case DRAWPASS_TRANS:
-					passes[ multiViewIndex ][ passIx ] = new TransPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new TransPass( m_context, fb );
 					break;
 				case DRAWPASS_DEBUG_3D:
-					passes[ multiViewIndex ][ passIx ] = new Debug3dPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new Debug3dPass( m_context, fb );
 					break;
 				case DRAWPASS_DEBUG_WIREFRAME:
-					passes[ multiViewIndex ][ passIx ] = new WireframePass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new WireframePass( m_context, fb );
 					break;
 				case DRAWPASS_2D:
-					passes[ multiViewIndex ][ passIx ] = new PostPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new PostPass( m_context, fb );
 					break;
 				case DRAWPASS_DEBUG_2D:
-					passes[ multiViewIndex ][ passIx ] = new Debug2dPass( m_context, fb );
+					m_passes[ multiViewIndex ][ passIx ] = new Debug2dPass( m_context, fb );
 					break;
 			}
 
 			const ShaderBindSet* bindset_pass = m_context->LookupBindSet( "bindset_pass"  );
-			passes[ multiViewIndex ][ passIx ]->parms = m_context->RegisterBindParm( std::string( m_name ) + "BindParms", bindset_pass );
+			m_passes[ multiViewIndex ][ passIx ]->parms = m_context->RegisterBindParm( std::string( m_name ) + "BindParms", bindset_pass );
 		}
 	}
 
@@ -259,7 +259,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 		{
 			for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 			{
-				DrawPass* pass = passes[ multiViewIndex ][ passIx ];
+				DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
 				if( pass == nullptr )
 				{
 					continue;
@@ -276,7 +276,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 	{
 		for ( uint32_t passIx = begin; passIx <= end; ++passIx )
 		{
-			DrawPass* pass = passes[ multiViewIndex ][ passIx ];
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
 			if ( pass == nullptr ) {
 				continue;
 			}
@@ -294,7 +294,7 @@ void RenderView::FrameEnd( const drawPass_t begin, const drawPass_t end )
 
 		for ( uint32_t passIx = begin; passIx <= end; ++passIx )
 		{
-			DrawPass* pass = passes[ multiViewIndex ][ passIx ];
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
 			if ( pass == nullptr ) {
 				continue;
 			}
@@ -320,7 +320,7 @@ void RenderView::Resize()
 	{
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 		{
-			DrawPass* pass = passes[ multiViewIndex ][ passIx ];
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
 			if ( pass == nullptr ) {
 				continue;
 			}
@@ -331,6 +331,24 @@ void RenderView::Resize()
 	SetViewRect( 0, 0, frameSize[ 0 ], frameSize[ 1 ] );
 
 	m_lastResizeFrame = m_context->FrameNumber();
+}
+
+
+void RenderView::SetDrawPassFB( FrameBuffer* fb, const uint32_t passBeginIx, const uint32_t passEndIx )
+{
+	const uint32_t multiViewCount = GetMultiViewCount();
+	for( uint32_t multiViewIndex = 0; multiViewIndex < multiViewCount; ++multiViewIndex )
+	{
+		for( uint32_t passIx = passBeginIx; passIx <= passEndIx; ++passIx )
+		{
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
+			if( pass == nullptr )
+			{
+				continue;
+			}
+			pass->SetFrameBuffer( fb );
+		}
+	}
 }
 
 
@@ -410,7 +428,7 @@ uint32_t RenderView::ClearStencil() const
 // Deprecated. RenderViews no longer own a framebuffer
 vec2i RenderView::GetFrameSize() const
 {
-	const DrawPass* pass = passes[ 0 ][ ViewRegionPassBegin() ];
+	const DrawPass* pass = m_passes[ 0 ][ ViewRegionPassBegin() ];
 	if( ( pass == nullptr ) || ( pass->GetFrameBuffer() == nullptr ) ) {
 		return vec2i( 0, 0 );
 	}
@@ -599,7 +617,7 @@ void RenderView::AddModelsToView( const CommittedModelRegistry& registry )
 						continue;
 					}
 
-					const DrawPass* pass = passes[ 0 ][ passIx ];
+					const DrawPass* pass = m_passes[ 0 ][ passIx ];
 					if( pass == nullptr ){
 						continue;
 					}

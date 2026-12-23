@@ -67,6 +67,7 @@ private:
 	RenderContext*			m_context;
 	uint32_t				m_uploadViewIds[ MaxMultiViews ];
 	GpuBufferView			m_viewParmeters[ MaxMultiViews ];
+	DrawPass*				m_passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
 
 	vec4f					m_clearColor;
 	float					m_clearDepth;
@@ -133,6 +134,16 @@ public:
 
 	uint32_t				GetMultiViewCount() const;
 
+	void					SetDrawPassFB( FrameBuffer* fb, const uint32_t passBeginIx, const uint32_t passEndIx );
+
+	inline const DrawPass*	GetDrawPass( const uint32_t index, const uint32_t multiView = 0 ) const
+	{
+		if( index >= DRAWPASS_COUNT ) {
+			return nullptr;
+		}
+		return m_passes[ multiView ][ index ];
+	}
+
 	inline void				AddCullMethod( CullMethod* method ) { m_cullMethods.push_back( method ); }
 	bool					CullTest( const Surface& surf, const mat4x4f& matrix ) const;
 
@@ -154,7 +165,6 @@ public:
 	uint32_t				lights[ MaxLights ];
 	uint32_t				numLights;
 	Image*					skyboxImage;
-	DrawPass*				passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
 	DrawGroup				drawGroup[ DRAWPASS_COUNT ]; // TODO: Make per-multiView
 	debugMenuArray_t		debugMenus;
 };

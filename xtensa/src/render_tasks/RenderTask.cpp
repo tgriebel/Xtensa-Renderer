@@ -50,7 +50,7 @@ static inline bool SkipPass( const drawSurf_t& surf, const drawPass_t pass )
 void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t multiViewIndex )
 {
 	// For now the pass state is the same for the entire view region
-	const DrawPass* pass = m_renderView->passes[ multiViewIndex ][ m_beginPass ];
+	const DrawPass* pass = m_renderView->GetDrawPass( m_beginPass, multiViewIndex );
 	if ( pass == nullptr ) {
 		THROW_ERROR( "Missing pass state!" );
 	}
@@ -136,16 +136,6 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 	VkCommandBuffer cmdBuffer = cmdContext->CommandBuffer();
 
-	for ( uint32_t passIx = m_beginPass; passIx <= m_endPass; ++passIx )
-	{
-		DrawPass* pass = m_renderView->passes[ multiViewIndex ][ passIx ];
-		if ( pass == nullptr ) {
-			continue;
-		}
-		// These barriers could be tighter by places them in between passes
-		pass->InsertResourceBarriers( *cmdContext );
-	}
-
 	if( transitionState.flags.readBefore || transitionState.flags.presentBefore )
 	{
 		const gpuImageStateFlags_t colorPriorState = transitionState.flags.presentBefore ? GPU_IMAGE_PRESENT : GPU_IMAGE_READ;
@@ -165,7 +155,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 	for ( uint32_t passIx = m_beginPass; passIx <= m_endPass; ++passIx )
 	{
-		DrawPass* pass = m_renderView->passes[ multiViewIndex ][ passIx ];
+		const DrawPass* pass = m_renderView->GetDrawPass( passIx, multiViewIndex );
 		if ( pass == nullptr ) {
 			continue;
 		}
@@ -176,6 +166,8 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 		if( surfaceCount == 0 ) {
 			continue;
 		}
+
+		pass->RecordResourceBarriers( *cmdContext );
 
 		const GeometryContext* geo = drawGroup->Geometry();
 
@@ -366,19 +358,7 @@ void RenderTask::CreateFrameBuffer( const frameBufferCreateInfo_t& fbInfo )
 	m_frameBuffer = new FrameBuffer();
 	m_frameBuffer->Create( fbInfo );
 
-	const uint32_t multiViewCount = m_renderView->GetMultiViewCount();
-	for( uint32_t multiViewIndex = 0; multiViewIndex < multiViewCount; ++multiViewIndex )
-	{
-		for( uint32_t passIx = m_beginPass; passIx <= m_endPass; ++passIx )
-		{
-			DrawPass* pass = m_renderView->passes[ multiViewIndex ][ passIx ];
-			if( pass == nullptr )
-			{
-				continue;
-			}
-			pass->SetFrameBuffer( m_frameBuffer );
-		}
-	}
+	m_renderView->SetDrawPassFB( m_frameBuffer, m_beginPass, m_endPass );
 }
 
 

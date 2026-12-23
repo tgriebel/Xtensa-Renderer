@@ -23,7 +23,7 @@ const char* DrawPassDebugName( const drawPass_t passIx )
 }
 
 
-void DrawPass::InsertResourceBarriers( CommandList& cmdContext )
+void DrawPass::RecordResourceBarriers( CommandList& cmdContext ) const
 {
 	const uint32_t codeImageCount = codeImages.Count();
 	for ( uint32_t i = 0; i < codeImageCount; ++i )
