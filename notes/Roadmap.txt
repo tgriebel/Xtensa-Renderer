@@ -27,6 +27,7 @@ Lights and Shadows
 
 
 Algorithms
++ Fog (shit...why is this not done?)
 + Finish VisBuffer
 + Deferred Rendering
 + LightGrid
