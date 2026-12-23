@@ -48,7 +48,7 @@ class CommittedModel
 {
 private:
 	mat4x4f			modelMatrix;
-	slotIndex_t		baseSlot;
+	slotIndex_t		baseSurfaceSlot;
 	uint32_t		surfCount;
 	renderFlags_t	flags;
 	hdl_t			materialHdl;
@@ -67,7 +67,7 @@ public:
 	[[nodiscard]]
 	inline slotIndex_t GetBaseSlot() const
 	{
-		return baseSlot;
+		return baseSurfaceSlot;
 	}
 
 

@@ -119,7 +119,7 @@ slotIndex_t CommittedModelRegistry::AssignSlotBlock( const Entity& entity, const
 		{
 			allocatedSlots.Set( static_cast<uint32_t>( base ) + i );
 		}
-		entry.baseSlot = base;
+		entry.baseSurfaceSlot = base;
 		entry.surfCount = surfCount;
 	}
 
@@ -129,7 +129,7 @@ slotIndex_t CommittedModelRegistry::AssignSlotBlock( const Entity& entity, const
 	entry.sortOrder = entity.GetSortOrder();
 	entry.modelMatrix = entity.GetMatrix();
 
-	return entry.baseSlot;
+	return entry.baseSurfaceSlot;
 }
 
 
