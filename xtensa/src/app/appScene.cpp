@@ -348,12 +348,12 @@ void UpdateScene( Scene* scene )
 		DrawDrawGroupDebugMenu();
 		DeviceDebugMenu();
 		DrawScheduleDebugMenu( g_renderer.GetSchedule() );
-		DrawTimerDebugMenu( &g_cpuTimerTree );
 
 		ImGui::EndTabBar();
 	}	
 
 	DrawOutlinerDebugMenu();
+	DrawTimerDebugMenu( &g_cpuTimerTree );
 	DrawImageViewerDebugMenu();
 
 	char entityName[ 256 ];

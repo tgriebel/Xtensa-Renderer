@@ -1535,7 +1535,8 @@ static void DrawTimerNode( const SysCore::TimerTree::Node* node, const char* suf
 
 void DrawTimerDebugMenu( const SysCore::TimerTree* tree )
 {
-	if( ImGui::BeginTabItem( "Timers" ) )
+#if defined( USE_IMGUI )
+	ImGui::Begin( "Timers" );
 	{
 		const char* suffix = PrecisionSuffix( tree->GetPrecision() );
 
@@ -1561,7 +1562,8 @@ void DrawTimerDebugMenu( const SysCore::TimerTree* tree )
 			}
 			ImGui::TreePop();
 		}
-		ImGui::EndTabItem();
 	}
+	ImGui::End();
+#endif
 }
 #endif
