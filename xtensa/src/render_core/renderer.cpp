@@ -448,12 +448,7 @@ void Renderer::CommitViews( const Scene* scene )
 	{
 		renderViews[ 0 ]->SetViewRect( 0, 0, width, height );
 		renderViews[ 0 ]->SetCamera( *scene->mainCamera );
-
-		renderViews[ 0 ]->numLights = lightCount;
-		renderViews[ 0 ]->skyboxImage = skyboxImage;
-		for ( uint32_t lightIx = 0; lightIx < lightCount; ++lightIx ) {
-			renderViews[ 0 ]->lights[ lightIx ] = lightIx;
-		}
+		renderViews[ 0 ]->SetSkyboxImage( skyboxImage );
 
 		if( config.useCubeViews )
 		{
@@ -461,12 +456,7 @@ void Renderer::CommitViews( const Scene* scene )
 			for ( uint32_t cubeViewIx = 0; cubeViewIx < 6; ++cubeViewIx ) {
 				renderViews[ 1 ]->SetCamera( scene->cameras[ 1 + cubeViewIx ], true, cubeViewIx );
 			}
-
-			renderViews[ 1 ]->numLights = lightCount;
-			renderViews[ 1 ]->skyboxImage = skyboxImage;
-			for ( uint32_t lightIx = 0; lightIx < lightCount; ++lightIx ) {
-				renderViews[ 1 ]->lights[ lightIx ] = lightIx;
-			}
+			renderViews[ 1 ]->SetSkyboxImage( skyboxImage );
 		}
 	}
 
@@ -484,6 +474,14 @@ void Renderer::CommitViews( const Scene* scene )
 	{
 		if( views[ i ].IsCommitted() )
 		{
+			// Currently all lights are added to a view
+			views[ i ].ResetLightCount();
+			for( uint32_t lightIx = 0; lightIx < lightCount; ++lightIx )
+			{
+				if( views[ i ].GetViewMode() != renderViewMode_t::SHADOW ) {
+					views[ i ].AddLight( i );
+				}
+			}
 			activeViews[ activeViewCount ] = &views[ i ];
 			++activeViewCount;
 		}	

@@ -38,8 +38,8 @@ void DrawDebugMenu( RenderView& view )
 
 	if ( ImGui::BeginTabBar( "Tabs" ) )
 	{
-		for ( uint32_t i = 0; i < view.debugMenus.Count(); ++i ) {
-			( *view.debugMenus[ i ] )( );
+		for ( uint32_t i = 0; i < view.GetDebugMenuCount(); ++i ) {
+			( *view.GetDebugMenu( i ) )( );
 		}
 		ImGui::EndTabBar();
 	}
@@ -58,8 +58,8 @@ RenderView::RenderView()
 	m_surfaceBufferId = -1;
 	m_committed = false;
 
-	numLights = 0;
-	skyboxImage = nullptr;
+	m_numLights = 0;
+	m_skyboxImage = nullptr;
 
 	for( uint32_t multiViewIndex = 0; multiViewIndex < MaxMultiViews; ++multiViewIndex )
 	{
@@ -241,8 +241,8 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 			viewBuffer.viewProjMat = GetViewProjMatrix( multiViewIndex );
 			viewBuffer.viewOrigin = GetViewOrigin();
 			viewBuffer.dimensions = vec4f( (float)frameSize[ 0 ], (float)frameSize[ 1 ], 1.0f / frameSize[ 0 ], 1.0f / frameSize[ 1 ] );
-			viewBuffer.numLights = numLights;
-			viewBuffer.skyboxCubeId = ( skyboxImage != nullptr ) ? skyboxImage->gpuImage->GetId() : 0;
+			viewBuffer.numLights = m_numLights;
+			viewBuffer.skyboxCubeId = ( m_skyboxImage != nullptr ) ? m_skyboxImage->gpuImage->GetId() : 0;
 
 			mat4x4f invCheck = viewBuffer.invProjMat * viewBuffer.projMat;
 			assert( IsIdentity( invCheck, 0.001f ) );
@@ -729,5 +729,5 @@ void RenderView::SetCamera2D( const Camera& camera, const vec4f& frame, const ui
 
 void RenderView::AttachDebugMenu( const debugMenuFuncPtr funcPtr )
 {
-	debugMenus.Append( funcPtr );
+	m_debugMenus.Append( funcPtr );
 }

@@ -96,6 +96,12 @@ private:
 	std::vector<CullMethod*> m_cullMethods;
 	RenderVisibilitySet		m_visibilitySets[ DRAWPASS_COUNT ];
 
+	uint32_t				m_lights[ MaxLights ];
+	uint32_t				m_numLights;
+	Image*					m_skyboxImage;
+
+	debugMenuArray_t		m_debugMenus;
+
 public:
 
 	RenderView();
@@ -174,8 +180,24 @@ public:
 
 	void					AttachDebugMenu( const debugMenuFuncPtr funcPtr );
 
-	uint32_t				lights[ MaxLights ];
-	uint32_t				numLights;
-	Image*					skyboxImage;
-	debugMenuArray_t		debugMenus;
+	inline uint32_t			GetDebugMenuCount() const { return m_debugMenus.Count(); }
+	inline debugMenuFuncPtr	GetDebugMenu( const uint32_t ix ) const { return m_debugMenus[ ix ]; }
+
+	inline void				ResetLightCount()
+	{
+		m_numLights = 0;
+	}
+
+	inline void				AddLight( const uint32_t lightIndex )
+	{
+		assert( lightIndex <= MaxLights );
+
+		m_lights[ m_numLights ] = lightIndex;
+		++m_numLights;
+	}
+
+	inline uint32_t			GetNumLights() const { return m_numLights; }
+
+	inline void				SetSkyboxImage( Image* image ) { m_skyboxImage = image; }
+	inline Image*			GetSkyboxImage() const { return m_skyboxImage; }
 };
