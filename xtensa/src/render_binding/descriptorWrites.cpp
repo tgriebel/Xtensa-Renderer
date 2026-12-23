@@ -14,7 +14,10 @@
 #include "../render_state/rhi.h"
 #include "../render_state/deviceContext.h"
 #include <SysCore/log.h>
+#include <SysCore/timerTree.h>
 #include "bindings.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 union descriptorInfo_t
 {
@@ -124,6 +127,7 @@ static DescriptorWritesBuilder writeBuilder;
 static void AppendDescriptorWrites( const ShaderBindParms& parms, const uint32_t currentBuffer, std::vector<VkWriteDescriptorSet>& descSetWrites )
 {
 	LOG_SCOPE_SYSTEM( Vulkan );
+	SCOPED_TREE_TIMER( g_cpuTimerTree, AppendDescriptorWrites )
 
 	const ShaderBindSet* set = parms.GetSet();
 
@@ -295,6 +299,8 @@ static void AppendDescriptorWrites( const ShaderBindParms& parms, const uint32_t
 
 void RenderContext::UpdateBindParms()
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, UpdateBindParms )
+
 	AllocRegisteredBindParms();
 
 	writeBuilder.Reset();
@@ -309,7 +315,9 @@ void RenderContext::UpdateBindParms()
 		AppendDescriptorWrites( bindParmsList[ i ], context.bufferId, descriptorWrites );
 	}
 
-	if( descriptorWrites.size() > 0 ) {
+	if( descriptorWrites.size() > 0 )
+	{
+		SCOPED_TREE_TIMER( g_cpuTimerTree, vkUpdateDescriptorSets )
 		vkUpdateDescriptorSets( context.device, static_cast<uint32_t>( descriptorWrites.size() ), descriptorWrites.data(), 0, nullptr );
 	}
 }

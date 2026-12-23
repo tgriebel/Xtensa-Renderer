@@ -16,6 +16,9 @@
 
 #include "swapChain.h"
 #include <SysCore/log.h>
+#include <SysCore/timerTree.h>
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 extern Scene* g_scene;
 
@@ -119,7 +122,13 @@ void RenderUploader::OnReboot()
 
 void RenderUploader::OnFrameBegin( GpuTimelineSemaphore* frameCompleteTimeline, uint64_t waitValue )
 {
-	uploadFence.Wait();
+	SCOPED_TREE_TIMER( g_cpuTimerTree, UploaderFrameBegin )
+
+	{
+		SCOPED_TREE_TIMER( g_cpuTimerTree, UploadFenceWait )
+		uploadFence.Wait();
+	}
+
 	commands.Begin();
 
 	RenderResource::TransitionNewImages( &commands );

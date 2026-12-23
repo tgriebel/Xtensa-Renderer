@@ -1,6 +1,7 @@
 #include "ImageReadbackTask.h"
 
 #include <SysCore/serializer.h>
+#include <SysCore/timerTree.h>
 #include <GfxCore/io/serializeClasses.h>
 
 #include "../render_resources/gpuBuffer.h"
@@ -10,6 +11,7 @@
 #include "../globals/assetDefs.h"
 
 extern imguiControls_t g_imguiControls;
+extern SysCore::TimerTree g_cpuTimerTree;
 
 
 std::string ImageReadbackTask::AsString() const
@@ -114,6 +116,8 @@ void ImageReadbackTask::FrameBegin()
 
 void ImageReadbackTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ImageReadbackTask_Execute )
+
 	if ( HasFlags( m_flags, SCREENSHOT ) ) {
 		if( g_imguiControls.captureScreenshot == false ) {
 			return;

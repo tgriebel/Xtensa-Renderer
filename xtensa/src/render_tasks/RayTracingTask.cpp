@@ -1,5 +1,7 @@
 #include "RayTracingTask.h"
 
+#include <SysCore/timerTree.h>
+
 #include "../render_resources/gpuBuffer.h"
 #include "../render_binding/bindings.h"
 #include "../render_binding/pipeline.h"
@@ -9,6 +11,7 @@
 #include "../render_resources/gpuAccelerationStructure.h"
 
 extern renderConstants_t rc;
+extern SysCore::TimerTree g_cpuTimerTree;
 
 
 std::string RayTracingTask::AsString() const
@@ -83,6 +86,8 @@ void RayTracingTask::FrameBegin()
 
 void RayTracingTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, RayTracingTask_Execute )
+
 #ifdef USE_VULKAN_RTX
 	cmdContext.MarkerBeginRegion( m_name.c_str(), ColorToVector( ColorLGrey ) );
 

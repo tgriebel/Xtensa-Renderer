@@ -347,12 +347,15 @@ void Renderer::SubmitFrame()
 	schedule->FrameBegin();
 
 	{
+		SCOPED_TREE_TIMER( g_cpuTimerTree, IssueCommands )
+
 		computeContext.Begin();
 		gfxContext.Begin();
 
 		g_gpuTimerPool.FrameBegin( &gfxContext, context.bufferId );
 		{
-			GpuScopedTimer frameTimer( &gfxContext, "FrameTime" );
+			SCOPED_TREE_TIMER( g_cpuTimerTree, Schedule )
+			GpuScopedTimer frameTimer( &gfxContext, "FrameTime" );	
 
 			renderContext.UpdateBindParms();
 
@@ -368,6 +371,8 @@ void Renderer::SubmitFrame()
 	computeContext.Submit();
 
 	{
+		SCOPED_TREE_TIMER( g_cpuTimerTree, SubmitContext )
+
 		gfxContext.Wait( &gfxContext.presentSemaphore );
 		gfxContext.Wait( uploader.GetFinishedSemaphore() );
 		gfxContext.Signal( &gfxContext.renderFinishedSemaphore );

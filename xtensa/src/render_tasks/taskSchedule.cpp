@@ -1,6 +1,9 @@
 #include "TaskSchedule.h"
 #include "../render_core/renderResource.h"
 #include <SysCore/log.h>
+#include <SysCore/timerTree.h>
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 
 uint32_t TaskSchedule::TaskCount() const
@@ -104,8 +107,7 @@ void TaskSchedule::DrainPending()
 
 void TaskSchedule::IssueNext( CommandList& context )
 {
-	if ( currentTask->IsEnabled() )
-	{
+	if ( currentTask->IsEnabled() ) {
 		currentTask->Execute( context );
 	}
 	currentTask = currentTask->GetChild();

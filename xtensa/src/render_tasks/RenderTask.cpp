@@ -14,6 +14,10 @@
 
 #include "../app/imguiInterface.h"
 
+#include <SysCore/timerTree.h>
+
+extern SysCore::TimerTree g_cpuTimerTree;
+
 extern imguiControls_t g_imguiControls;
 #endif
 
@@ -406,6 +410,7 @@ std::string RenderTask::AsString() const
 
 void RenderTask::Execute( CommandList& context )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, RenderTask_Execute )
 	context.MarkerBeginRegion( m_renderView->GetName(), ColorToVector( Color::Cyan ) );
 
 	const uint32_t multiViewCount = m_renderView->GetMultiViewCount();
@@ -415,6 +420,3 @@ void RenderTask::Execute( CommandList& context )
 
 	context.MarkerEndRegion();
 }
-
-
-

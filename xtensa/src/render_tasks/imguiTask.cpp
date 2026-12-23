@@ -1,4 +1,5 @@
 #include "imguiTask.h"
+#include <SysCore/timerTree.h>
 #include "../render_core/renderer.h"
 #include "../render_state/cmdContext.h"
 #include "../render_binding/bindings.h"
@@ -10,6 +11,8 @@
 #include "../app/imguiInterface.h"
 
 #include "imageShaderTask.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 struct imageStatParms_t
 {
@@ -368,6 +371,8 @@ std::string ImguiTask::AsString() const
 
 void ImguiTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ImguiTask_Execute )
+
 	cmdContext.MarkerBeginRegion( "ImGui", ColorToVector( Color::White ) );
 
 	// Image histogram dispatch — must execute outside any rendering scope.

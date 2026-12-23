@@ -5,6 +5,9 @@
 #include "../asset_types/gpuProgram.h"
 #include "../asset_types/assetLib.h"
 #include "../globals/assetDefs.h"
+#include <SysCore/timerTree.h>
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 std::string ComputeTask::AsString() const
 {
@@ -75,6 +78,7 @@ void ComputeTask::FrameBegin()
 
 void ComputeTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ComputeTask_Execute )
 	cmdContext.MarkerBeginRegion( m_name.c_str(), ColorToVector( ColorLGrey ) );
 
 	uint32_t x = 0;

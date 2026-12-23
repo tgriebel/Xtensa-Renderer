@@ -1,10 +1,14 @@
 #include "imageShaderTask.h"
 
+#include <SysCore/timerTree.h>
+
 #include "../scene/sceneBase.h"
 #include "../render_core/renderer.h"
 #include "../render_binding/bindings.h"
 #include "../draw_passes/postPass.h"
 #include "../globals/assetDefs.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 std::string ImageShaderTask::AsString() const
 {
@@ -360,6 +364,8 @@ void ImageShaderTask::FrameEnd()
 
 void ImageShaderTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ImageShaderTask_Execute )
+
 	cmdContext.MarkerBeginRegion( m_dbgName.c_str(), ColorToVector( Color::Brown ) );
 
 	for ( uint32_t passIndex = 0; passIndex < m_passCount; ++passIndex )

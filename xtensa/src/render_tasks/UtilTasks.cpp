@@ -1,8 +1,11 @@
 #include "UtilTasks.h"
 #include "imageShaderTask.h"
+#include <SysCore/timerTree.h>
 #include "../render_state/cmdContext.h"
 #include "../globals/assetDefs.h"
 #include "../render_core/renderer.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 
 // ResolveImageTask
@@ -130,6 +133,8 @@ void ResolveImageTask::Resize()
 
 void ResolveImageTask::Execute( CommandList& context )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ResolveImageTask_Execute )
+
 	for ( uint32_t i = 0; i < m_count; ++i )
 	{
 		if( m_createInfo.resolves[ i ].useApi )
@@ -157,6 +162,8 @@ std::string TransitionImageTask::AsString() const
 
 void TransitionImageTask::Execute( CommandList& context )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, TransitionImageTask_Execute )
+
 	Transition( &context, *m_img, m_srcState, m_dstState );
 }
 
@@ -223,5 +230,7 @@ void CopyImageTask::SetDestinationParms( const copyImageParms_t& dst )
 
 void CopyImageTask::Execute( CommandList& context )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, CopyImageTask_Execute )
+
 	CopyImage( &context, *m_src, m_srcParms, *m_dst, m_dstParms );
 }

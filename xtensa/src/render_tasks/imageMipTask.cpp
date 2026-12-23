@@ -1,10 +1,13 @@
 #include "imageMipTask.h"
 
 #include <SysCore/systemUtils.h>
+#include <SysCore/timerTree.h>
 
 #include "../render_resources/gpuBuffer.h"
 #include "../render_binding/bindings.h"
 #include "imageShaderTask.h"
+
+extern SysCore::TimerTree g_cpuTimerTree;
 
 std::string ImageMipTask::AsString() const
 {
@@ -343,6 +346,8 @@ void ImageMipTask::UpdateConstants()
 
 void ImageMipTask::Execute( CommandList& cmdContext )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, ImageMipTask_Execute )
+
 	cmdContext.MarkerBeginRegion( m_dbgName.c_str(), ColorToVector( ColorPurple ) );
 
 	if ( m_useApi )
