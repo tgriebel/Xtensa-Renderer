@@ -393,7 +393,7 @@
     <ClInclude Include="src\render_core\gpuTimerPool.h" />
     <ClInclude Include="src\render_core\GpuSync.h" />
     <ClInclude Include="src\render_core\renderer.h" />
-    <ClInclude Include="src\render_core\committedEntity.h" />
+    <ClInclude Include="src\render_core\committedModelRegistry.h" />
     <ClInclude Include="src\render_core\renderResource.h" />
     <ClInclude Include="src\render_core\renderview.h" />
     <ClInclude Include="src\render_core\swapChain.h" />
@@ -474,7 +474,7 @@
     <ClCompile Include="src\render_core\gpuTimerPool.cpp" />
     <ClCompile Include="src\render_core\GpuSync.cpp" />
     <ClCompile Include="src\render_core\renderer.cpp" />
-    <ClCompile Include="src\render_core\committedEntity.cpp" />
+    <ClCompile Include="src\render_core\committedModelRegistry.cpp" />
     <ClCompile Include="src\render_core\renderResource.cpp" />
     <ClCompile Include="src\render_core\renderView.cpp" />
     <ClCompile Include="src\render_core\swapChain.cpp" />

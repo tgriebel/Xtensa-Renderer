@@ -5,7 +5,7 @@
 #include <SysCore/bitArray.h>
 #include "../scene/sceneBase.h"
 #include "common.h"
-#include "../render_core/committedEntity.h"
+#include "../render_core/committedModelRegistry.h"
 #include "../render_core/renderUploader.h"
 
 class GpuBuffer;

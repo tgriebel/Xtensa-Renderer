@@ -1,6 +1,6 @@
 #include <cstring>
 #include <SysCore/binarySearch.h>
-#include "committedEntity.h"
+#include "committedModelRegistry.h"
 #include "../scene/entity.h"
 #include "../globals/common.h"
 #include "../globals/assetDefs.h"

@@ -35,7 +35,7 @@
     <ClCompile Include="src\render_core\renderer.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="src\render_core\committedEntity.cpp">
+    <ClCompile Include="src\render_core\committedModelRegistry.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="src\render_binding\pipeline.cpp">
@@ -279,7 +279,7 @@
     <ClInclude Include="src\render_core\renderer.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="src\render_core\committedEntity.h">
+    <ClInclude Include="src\render_core\committedModelRegistry.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="src\render_core\swapChain.h">
