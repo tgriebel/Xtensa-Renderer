@@ -1213,7 +1213,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 				p->Bind( BINDING_NAME( bilinearSamplerWrap ), &resources->bilinearSamplers[ samplerAddress_t::SAMPLER_ADDRESS_WRAP ] );
 				p->Bind( BINDING_NAME( bilinearSamplerClampEdge ), &resources->bilinearSamplers[ samplerAddress_t::SAMPLER_ADDRESS_CLAMP_EDGE ] );
 				p->Bind( BINDING_NAME( surfaceBuffer ), &resources->surfaceParms );
-				p->Bind( BINDING_NAME( surfaceIdBuffer ), view->drawGroup[ DRAWPASS_PREPASS ].SurfaceIdBuffer() );
+				p->Bind( BINDING_NAME( surfaceIdBuffer ), view->GetDrawGroup( DRAWPASS_PREPASS )->SurfaceIdBuffer() );
 				p->Bind( BINDING_NAME( vertexBuffer ), &geometry->vb );
 				p->Bind( BINDING_NAME( indexBuffer ), &geometry->ib );
 			};

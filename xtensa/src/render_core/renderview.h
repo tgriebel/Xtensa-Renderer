@@ -68,6 +68,7 @@ private:
 	uint32_t				m_uploadViewIds[ MaxMultiViews ];
 	GpuBufferView			m_viewParmeters[ MaxMultiViews ];
 	DrawPass*				m_passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
+	DrawGroup				m_drawGroup[ DRAWPASS_COUNT ]; // TODO: Make per-multiView
 
 	vec4f					m_clearColor;
 	float					m_clearDepth;
@@ -136,9 +137,20 @@ public:
 
 	void					SetDrawPassFB( FrameBuffer* fb, const uint32_t passBeginIx, const uint32_t passEndIx );
 
-	inline const DrawPass*	GetDrawPass( const uint32_t index, const uint32_t multiView = 0 ) const
+
+	inline const DrawGroup*	GetDrawGroup( const uint32_t index ) const
 	{
 		if( index >= DRAWPASS_COUNT ) {
+			return nullptr;
+		}
+		return &m_drawGroup[ index ];
+	}
+
+
+	inline const DrawPass* GetDrawPass( const uint32_t index, const uint32_t multiView = 0 ) const
+	{
+		if( index >= DRAWPASS_COUNT )
+		{
 			return nullptr;
 		}
 		return m_passes[ multiView ][ index ];
@@ -165,6 +177,5 @@ public:
 	uint32_t				lights[ MaxLights ];
 	uint32_t				numLights;
 	Image*					skyboxImage;
-	DrawGroup				drawGroup[ DRAWPASS_COUNT ]; // TODO: Make per-multiView
 	debugMenuArray_t		debugMenus;
 };

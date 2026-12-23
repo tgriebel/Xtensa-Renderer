@@ -264,7 +264,7 @@ void RenderView::FrameBegin( const drawPass_t begin, const drawPass_t end )
 				{
 					continue;
 				}
-				pass->parms->Bind( BINDING_NAME( surfaceIdBuffer ), drawGroup[ passIx ].SurfaceIdBuffer() );
+				pass->parms->Bind( BINDING_NAME( surfaceIdBuffer ), m_drawGroup[ passIx ].SurfaceIdBuffer() );
 			}
 		}
 
@@ -632,7 +632,7 @@ void RenderView::AddModelsToView( const CommittedModelRegistry& registry )
 					}
 					assert( surf.pipelineObject != INVALID_HDL );
 
-					drawGroup[ passIx ].Add( resolvedSlot, surf, committedModel, i );
+					m_drawGroup[ passIx ].Add( resolvedSlot, surf, committedModel, i );
 				}
 			}
 		}
@@ -647,11 +647,11 @@ void RenderView::AddModelsToView( const CommittedModelRegistry& registry )
 			RenderVisibilitySet& visibility = m_visibilitySets[ passIx ];
 			visibility.ResetVisibility();
 
-			const uint32_t rawCount = drawGroup[ passIx ].InstanceCount();
+			const uint32_t rawCount = m_drawGroup[ passIx ].InstanceCount();
 			for ( uint32_t rawIx = 0; rawIx < rawCount; ++rawIx )
 			{
-				const CommittedModel* committedModel = drawGroup[ passIx ].CommittedModelAt( rawIx );
-				const uint32_t surfIx = drawGroup[ passIx ].SurfIndexInModelAt( rawIx );
+				const CommittedModel* committedModel = m_drawGroup[ passIx ].CommittedModelAt( rawIx );
+				const uint32_t surfIx = m_drawGroup[ passIx ].SurfIndexInModelAt( rawIx );
 
 				Asset<Model>* modelAsset = ModelLib().Find( committedModel->GetModelHandle() );
 				Model& model = modelAsset->Get();
@@ -684,13 +684,13 @@ void RenderView::PackageDrawGroups( const GeometryContext* geo )
 	uint32_t drawGroupOffset = 0;
 	for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
 	{
-		drawGroup[ passIx ].Pack( m_visibilitySets[ passIx ] );
-		drawGroup[ passIx ].AssignGeometryResources( geo );
+		m_drawGroup[ passIx ].Pack( m_visibilitySets[ passIx ] );
+		m_drawGroup[ passIx ].AssignGeometryResources( geo );
 
-		const uint32_t instanceCount = drawGroup[ passIx ].VisibleInstanceCount();
+		const uint32_t instanceCount = m_drawGroup[ passIx ].VisibleInstanceCount();
 
-		drawGroup[ passIx ].AssignSurfaceIdBuffer( AllocateSurfaceBufferView( m_resources->surfaceIdParms, drawGroupOffset, instanceCount ) );
-		drawGroup[ passIx ].UploadSurfaceIds();
+		m_drawGroup[ passIx ].AssignSurfaceIdBuffer( AllocateSurfaceBufferView( m_resources->surfaceIdParms, drawGroupOffset, instanceCount ) );
+		m_drawGroup[ passIx ].UploadSurfaceIds();
 		drawGroupOffset += instanceCount;
 	}
 }

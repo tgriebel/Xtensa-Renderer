@@ -160,7 +160,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 			continue;
 		}
 
-		const DrawGroup* drawGroup = &m_renderView->drawGroup[ passIx ];
+		const DrawGroup* drawGroup = m_renderView->GetDrawGroup( passIx );
 
 		const uint32_t surfaceCount = drawGroup->SurfaceCount();
 		if( surfaceCount == 0 ) {
@@ -291,15 +291,15 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 			ImGui::PushID( passIx );
 			if ( ImGui::CollapsingHeader( DrawPassDebugName( drawPass_t( passIx ) ) ) )
 			{
-				const DrawGroup& drawGroup = m_renderView->drawGroup[ passIx ];
-				const uint32_t surfaceCount = drawGroup.SurfaceCount();
+				const DrawGroup* drawGroup = m_renderView->GetDrawGroup( passIx );
+				const uint32_t surfaceCount = drawGroup->SurfaceCount();
 
-				ImGui::Text( "Instance SurfaceCount: %u", drawGroup.VisibleInstanceCount() );
+				ImGui::Text( "Instance SurfaceCount: %u", drawGroup->VisibleInstanceCount() );
 				ImGui::Text( "Draw Call SurfaceCount: %u", surfaceCount );
 
 				if ( ImGui::TreeNode( "Draw Calls" ) )
 				{
-					const GpuBufferView* surfaceIdBuffer = drawGroup.SurfaceIdBuffer();
+					const GpuBufferView* surfaceIdBuffer = drawGroup->SurfaceIdBuffer();
 					ImGui::Text( "Buffer: offset=%llu size=%llu", surfaceIdBuffer->GetBaseOffset(), surfaceIdBuffer->GetSize() );
 
 					static const ImGuiTableFlags tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg;
@@ -314,8 +314,8 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 						uint32_t sortedIx = 0;
 						for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx )
 						{
-							const drawSurf_t& surf = drawGroup.DrawSurf( surfIx );
-							const uint32_t localInstanceCount = drawGroup.VisibleInstanceCount( surfIx );
+							const drawSurf_t& surf = drawGroup->DrawSurf( surfIx );
+							const uint32_t localInstanceCount = drawGroup->VisibleInstanceCount( surfIx );
 							for ( uint32_t localIx = 0; localIx < localInstanceCount; ++localIx )
 							{
 								ImGui::TableNextRow();
@@ -326,7 +326,7 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 								ImGui::TableSetColumnIndex( 2 );
 								ImGui::Text( "%u", surf.objectOffset );
 								ImGui::TableSetColumnIndex( 3 );
-								ImGui::Text( "%d", drawGroup.SortedSlot( sortedIx ) );
+								ImGui::Text( "%d", drawGroup->SortedSlot( sortedIx ) );
 								++sortedIx;
 							}
 						}
