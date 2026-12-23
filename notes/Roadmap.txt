@@ -19,7 +19,13 @@ API
 + Multi-draw Indirect (If GPU-driven rendering is done)
 
 
-GPU
+Lights and Shadows
++ Better light type specification -- point (done), spot (done), area (TBD)
++ Shadow Quality -- Improve PCF
++ Cascade shadows
++ Shadow Atalas? (Implement generic texture atlas layer first)
+
+
 Algorithms
 + Finish VisBuffer
 + Deferred Rendering
