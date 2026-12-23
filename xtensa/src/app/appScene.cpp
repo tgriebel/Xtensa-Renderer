@@ -379,7 +379,14 @@ void UpdateScene( Scene* scene )
 	ImGui::End();
 #endif
 
-	scene->Tick();
+#ifdef RENDERER
+	if( !c_editorMode.GetBool() )
+	{
+		scene->Update();
+	}
+#else
+	scene->Update();
+#endif
 }
 
 

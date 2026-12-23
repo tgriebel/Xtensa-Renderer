@@ -74,7 +74,7 @@ public:
 	std::string					envMap;
 	std::string					diffuseIblMap;
 	std::string					specIblMap;
-	std::vector<Entity*>		entities;
+	std::vector<Entity*>		entities;					// Pointers are used for polymorphism
 	std::vector<light_t>		lights;
 	float						defaultNear = 0.1f;
 	float						defaultFar = 1000.0f;
@@ -84,7 +84,6 @@ public:
 	virtual void Init() {}
 	virtual void Shutdown() {}
 
-	void Tick();
 
 	inline void AdvanceFrame()
 	{

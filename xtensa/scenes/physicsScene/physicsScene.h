@@ -20,7 +20,7 @@ static constexpr float		SceneEpsilon	= 0.0001f;
 static constexpr int32_t	GridWidth		= 100;
 static constexpr int32_t	GridHeight		= 100;
 
-class Ball : public Entity
+class BallEntity : public Entity
 {
 public:
 	static constexpr float Radius = 1.0f;		// For collision, assumes spherical bounds
@@ -55,8 +55,8 @@ private:
 
 	// Game State
 	ParticleSystem					m_ballParticleSystem{ BallCount };	// Sized to actual need -- default capacity is 100000
-	Ball							m_ballPool[ BallCount ];
-	SpatialGrid<Ball*>				m_ballGrid;
+	BallEntity*							m_ballPool[ BallCount ];
+	SpatialGrid<BallEntity*>				m_ballGrid;
 	Entity*							m_floor = nullptr;
 	bool							m_started = false;
 

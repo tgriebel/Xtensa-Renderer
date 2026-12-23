@@ -23,18 +23,6 @@ hdl32_t Scene::GenerateUniqueHandle()
 }
 
 
-void Scene::Tick()
-{
-#ifdef RENDERER
-	if ( !c_editorMode.GetBool() ) {
-		Update();
-	}
-#else
-	Update();
-#endif
-}
-
-
 void Scene::CreateEntityBounds( const hdl_t modelHdl, Entity& entity )
 {
 	const AssetLib<Model>& modelLib = *g_assets.GetLib<Model>();

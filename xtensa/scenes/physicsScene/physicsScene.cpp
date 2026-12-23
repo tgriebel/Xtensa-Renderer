@@ -40,7 +40,7 @@ void PhysicsScene::Init()
 		m_floor = floor;
 	}
 
-	const float ballRadius = TileSize * Ball::Radius;
+	const float ballRadius = TileSize * BallEntity::Radius;
 
 	const float halfW = 0.5f * static_cast<float>( GridWidth - 1 ) * TileSize;
 	const float halfH = 0.5f * static_cast<float>( GridHeight - 1 ) * TileSize;
@@ -53,59 +53,61 @@ void PhysicsScene::Init()
 
 	for( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& ball = m_ballPool[ i ];
-		ball.particle = m_ballParticleSystem.Alloc();
-		ball.particle->mass = Mass;
+		m_ballPool[ i ] = new BallEntity();
 
-		ball.name = "ball_" + std::to_string( i );
-		CreateEntityBounds( unitSphereHdl, ball );
-		ball.SetMaterialHandle( MaterialLib().RetrieveHdl( "ShinyBall" ) );
-		ball.SetScale( vec3f( TileSize * Ball::Radius ) );
-		ball.SetFlag( ENT_FLAG_NO_SHADOWS );
-		ball.SetSortOrder( 1 );
-		entities.push_back( &ball );
+		BallEntity* ball = m_ballPool[ i ];
+		ball->particle = m_ballParticleSystem.Alloc();
+		ball->particle->mass = Mass;
+
+		ball->name = "ball_" + std::to_string( i );
+		CreateEntityBounds( unitSphereHdl, *ball );
+		ball->SetMaterialHandle( MaterialLib().RetrieveHdl( "ShinyBall" ) );
+		ball->SetScale( vec3f( TileSize * BallEntity::Radius ) );
+		ball->SetFlag( ENT_FLAG_NO_SHADOWS );
+		ball->SetSortOrder( 1 );
+		entities.push_back( ball );
 
 		const vec2f spawnPos = placementSampler.Sample2D();
 		const float spawnHeight = ballRadius + heightSampler.Sample();
 		const vec3f spawnWorldPos = vec3f( spawnPos.x, spawnPos.y, spawnHeight );
-		ball.particle->position = spawnWorldPos;
-		ball.particle->velocity = vec3f( 0.0f );
-		ball.particle->force = vec3f( 0.0f );
-		ball.SetOrigin( spawnWorldPos );
+		ball->particle->position = spawnWorldPos;
+		ball->particle->velocity = vec3f( 0.0f );
+		ball->particle->force = vec3f( 0.0f );
+		ball->SetOrigin( spawnWorldPos );
 	}
 }
 
 
 void PhysicsScene::ApplyCollisionForces()
 {
-	const float ballRadius = TileSize * Ball::Radius;
+	const float ballRadius = TileSize * BallEntity::Radius;
 	const float collisionDistance = 2.0f * ballRadius;
 
 	// Build spatial grid for collision detection
 	{
-		const float ballRadius = TileSize * Ball::Radius;
+		const float ballRadius = TileSize * BallEntity::Radius;
 		const vec3f gridOrigin = vec3f( -0.5f * GridWidth * TileSize, -0.5f * GridHeight * TileSize, 0.0f );
 		const int32_t cellsZ = static_cast<int32_t>( DropHeightMax + ( 2.0f * ballRadius ) ) + 1;
 
 		m_ballGrid.Build( BallCount, TileSize, GridWidth, GridHeight, cellsZ, gridOrigin,
-			[ this ]( const int32_t i, vec3f& outPoint, Ball*& outItem )
+			[ this ]( const int32_t i, vec3f& outPoint, BallEntity*& outItem )
 			{
-				outPoint = m_ballPool[ i ].GetOrigin();
-				outItem = &m_ballPool[ i ];
+				outPoint = m_ballPool[ i ]->GetOrigin();
+				outItem = m_ballPool[ i ];
 			} );
 	}
 
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& currentBall = m_ballPool[ i ];
-		const vec3f currentBallPos = currentBall.GetOrigin();
+		BallEntity* currentBall = m_ballPool[ i ];
+		const vec3f currentBallPos = currentBall->GetOrigin();
 
 		int32_t cx, cy, cz;
 		m_ballGrid.CellCoords( currentBallPos, cx, cy, cz );
 
-		auto visit = [ & ]( Ball* candidate, const vec3f& candidatePos )
+		auto visit = [ & ]( BallEntity* candidate, const vec3f& candidatePos )
 		{
-			if ( candidate <= &currentBall ) {
+			if ( candidate <= currentBall ) {
 				return;
 			}
 
@@ -118,12 +120,12 @@ void PhysicsScene::ApplyCollisionForces()
 			const vec3f dir = ( dist > SceneEpsilon ) ? ( delta * ( 1.0f / dist ) ) : vec3f( 1.0f, 0.0f, 0.0f );
 
 			const float overlap = collisionDistance - dist;
-			const float closingRate = -Dot( candidate->particle->velocity - currentBall.particle->velocity, dir );
+			const float closingRate = -Dot( candidate->particle->velocity - currentBall->particle->velocity, dir );
 			const float forceMag = Max( 0.0f, ( CollisionStiffness * overlap ) + ( CollisionDamping * closingRate ) );
 
 			const vec3f force = dir * forceMag;
 
-			currentBall.particle->force += force * -1.0f;
+			currentBall->particle->force += force * -1.0f;
 			candidate->particle->force += force;
 		};
 
@@ -147,8 +149,8 @@ void PhysicsScene::ApplyDrag()
 {
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& ball = m_ballPool[ i ];
-		ball.particle->force += ball.particle->velocity * -LinearDrag;
+		BallEntity* ball = m_ballPool[ i ];
+		ball->particle->force += ball->particle->velocity * -LinearDrag;
 	}
 }
 
@@ -157,8 +159,8 @@ void PhysicsScene::ApplyGravity()
 {
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& ball = m_ballPool[ i ];
-		ball.particle->force.z += ball.particle->mass * -Gravity; // Z is up so gravity is negative in world space
+		BallEntity* ball = m_ballPool[ i ];
+		ball->particle->force.z += ball->particle->mass * -Gravity; // Z is up so gravity is negative in world space
 	}
 }
 
@@ -170,57 +172,57 @@ void PhysicsScene::ApplyFloorCollision()
 	const vec3f floorNormal = Normalize( ( m_floor->GetRotation() * vec4f( 0.0f, 0.0f, 1.0f, 0.0f ) ).xyz );
 	const Plane floorPlane = Plane::FromPointNormal( floorPoint, floorNormal );
 
-	const float ballRadius = TileSize * Ball::Radius;
+	const float ballRadius = TileSize * BallEntity::Radius;
 
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& ball = m_ballPool[ i ];
+		BallEntity* ball = m_ballPool[ i ];
 
-		if ( floorPlane.SignedDistance( ball.particle->position ) >= ballRadius ) {
+		if ( floorPlane.SignedDistance( ball->particle->position ) >= ballRadius ) {
 			continue;
 		}
 
-		ball.particle->position = floorPlane.ClosestPoint( ball.particle->position ) + ( ballRadius * floorPlane.normal );
+		ball->particle->position = floorPlane.ClosestPoint( ball->particle->position ) + ( ballRadius * floorPlane.normal );
 
-		const float normalVelocity = Dot( ball.particle->velocity, floorPlane.normal );
+		const float normalVelocity = Dot( ball->particle->velocity, floorPlane.normal );
 		if ( normalVelocity < 0.0f ) {
-			ball.particle->velocity -= ( 1.0f + FloorRestitution ) * normalVelocity * floorPlane.normal;
+			ball->particle->velocity -= ( 1.0f + FloorRestitution ) * normalVelocity * floorPlane.normal;
 		}
 
-		ball.SetOrigin( ball.particle->position );
+		ball->SetOrigin( ball->particle->position );
 	}
 }
 
 
 void PhysicsScene::ApplyGridBounds()
 {
-	const float ballRadius = TileSize * Ball::Radius;
+	const float ballRadius = TileSize * BallEntity::Radius;
 	const float clampHalfW = ( 0.5f * GridWidth * TileSize ) - ballRadius;
 	const float clampHalfH = ( 0.5f * GridHeight * TileSize ) - ballRadius;
 
 	for ( int32_t i = 0; i < BallCount; ++i )
 	{
-		Ball& ball = m_ballPool[ i ];
+		BallEntity* ball = m_ballPool[ i ];
 
-		const vec3f origin = ball.GetOrigin();
+		const vec3f origin = ball->GetOrigin();
 		const float clampedX = Clamp( origin.x, -clampHalfW, clampHalfW );
 		const float clampedY = Clamp( origin.y, -clampHalfH, clampHalfH );
 
 		if ( ( clampedX != origin.x ) || ( clampedY != origin.y ) )
 		{
-			ball.SetOrigin( vec3f( clampedX, clampedY, origin.z ) );
-			ball.particle->position.x = clampedX;
-			ball.particle->position.y = clampedY;
+			ball->SetOrigin( vec3f( clampedX, clampedY, origin.z ) );
+			ball->particle->position.x = clampedX;
+			ball->particle->position.y = clampedY;
 
-			vec3f vel = ball.particle->velocity;
+			vec3f vel = ball->particle->velocity;
 			if ( clampedX != origin.x ) {
 				vel.x = 0.0f;
 			}
 			if ( clampedY != origin.y ) {
 				vel.y = 0.0f;
 			}
-			ball.particle->velocity = vel;
-			ball.particle->force = vec3f( 0.0f );
+			ball->particle->velocity = vel;
+			ball->particle->force = vec3f( 0.0f );
 		}
 	}
 }
@@ -250,7 +252,7 @@ void PhysicsScene::Update()
 		m_ballParticleSystem.Integrate( subDt );
 
 		for ( int32_t i = 0; i < BallCount; ++i ) {
-			m_ballPool[ i ].SetOrigin( m_ballPool[ i ].particle->position );
+			m_ballPool[ i ]->SetOrigin( m_ballPool[ i ]->particle->position );
 		}
 
 		ApplyFloorCollision();
