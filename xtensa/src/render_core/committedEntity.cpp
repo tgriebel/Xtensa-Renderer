@@ -38,13 +38,13 @@ renderFlags_t GetRenderFlagsFromEntity( const Entity& ent )
 }
 
 
-CommittedEntityRegistry::CommittedEntityRegistry()
+CommittedModelRegistry::CommittedModelRegistry()
 {
 	memset( surfaceData, 0, sizeof( surfaceData ) );
 }
 
 
-bool CommittedEntityRegistry::FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot )
+bool CommittedModelRegistry::FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot )
 {
 	uint32_t foundIndex = 0;
 
@@ -90,7 +90,7 @@ bool CommittedEntityRegistry::FindOrAllocateModelSlot( const uint32_t entityId, 
 }
 
 
-slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, const bool forceFlush )
+slotIndex_t CommittedModelRegistry::AssignSlotBlock( const Entity& entity, const bool forceFlush )
 {
 	Asset<Model>* modelAsset = ModelLib().Find( entity.GetModelHandle() );
 	Model& model = modelAsset->Get();
@@ -126,7 +126,7 @@ slotIndex_t CommittedEntityRegistry::AssignSlotBlock( const Entity& entity, cons
 }
 
 
-void CommittedEntityRegistry::GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const
+void CommittedModelRegistry::GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const
 {
 	if( ( index < 0 ) || ( index >= modelCount ) )
 	{
@@ -138,7 +138,7 @@ void CommittedEntityRegistry::GetModelAtIndex( const int32_t index, const Commit
 }
 
 
-void CommittedEntityRegistry::UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix )
+void CommittedModelRegistry::UpdateSurfaceTransform( const slotIndex_t slot, const mat4x4f& modelMatrix )
 {
 	const int32_t index = ToIndex( slot );
 
@@ -152,7 +152,7 @@ void CommittedEntityRegistry::UpdateSurfaceTransform( const slotIndex_t slot, co
 }
 
 
-void CommittedEntityRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
+void CommittedModelRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
 {
 	const int32_t index = ToIndex( slot );
 

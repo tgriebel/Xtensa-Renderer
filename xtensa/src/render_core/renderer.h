@@ -102,7 +102,7 @@ private:
 	// Resources
 	ResourceContext						resources;
 	committedLightsArray_t				committedLights;
-	CommittedEntityRegistry				committedModelRegistry;
+	CommittedModelRegistry				committedModelRegistry;
 
 	uint32_t							shadowCount = 0;
 

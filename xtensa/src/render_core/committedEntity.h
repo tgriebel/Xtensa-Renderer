@@ -33,7 +33,7 @@ struct drawSurfInstance_t
 
 
 // Forward-declared for `CommittedModel` friend-relation
-class CommittedEntityRegistry;
+class CommittedModelRegistry;
 
 
 struct entitySlotMapEntry_t
@@ -105,11 +105,11 @@ public:
 		return sortOrder;
 	}
 
-	friend CommittedEntityRegistry;
+	friend CommittedModelRegistry;
 };
 
 
-class CommittedEntityRegistry
+class CommittedModelRegistry
 {
 private:
 
@@ -130,7 +130,7 @@ private:
 	bool		FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot );
 
 public:
-	CommittedEntityRegistry();
+	CommittedModelRegistry();
 
 	slotIndex_t	AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
 

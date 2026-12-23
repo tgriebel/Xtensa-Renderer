@@ -531,7 +531,7 @@ const bool RenderView::CanRenderSurface( const Material& material, const renderF
 }
 
 
-void RenderView::AddModelsToView( const CommittedEntityRegistry& registry )
+void RenderView::AddModelsToView( const CommittedModelRegistry& registry )
 {
 	SCOPED_TREE_TIMER( g_cpuTimerTree, AddModelsToView )
 
