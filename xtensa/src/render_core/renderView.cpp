@@ -1,7 +1,11 @@
+#include <SysCore/timerTree.h>
+
 #include "../render_core/renderer.h"
 #include "renderview.h"
 #include "cullMethod.h"
 #include "../render_binding/bindings.h"
+#include "../render_binding/pipeline.h"
+#include "../globals/assetDefs.h"
 #include "../scene/entity.h"
 #include "../render_resources/gpuImage.h"
 
@@ -24,6 +28,7 @@
 #include "../draw_passes/wireFramePass.h"
 
 extern Scene*	g_scene;
+extern SysCore::TimerTree g_cpuTimerTree;
 extern Window	g_window;
 
 void DrawDebugMenu( RenderView& view )
@@ -523,6 +528,107 @@ const bool RenderView::CanRenderSurface( const Material& material, const renderF
 		}
 	}
 	return true;
+}
+
+
+void RenderView::AddModelsToView( const CommittedEntityRegistry& registry )
+{
+	SCOPED_TREE_TIMER( g_cpuTimerTree, AddModelsToView )
+
+	assert( DRAWPASS_COUNT <= Material::MaxMaterialShaders );
+
+	for( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx ) {
+		m_visibilitySets[ passIx ].ResetVisibility();
+	}
+
+	m_surfaceCount = 0;
+
+	const int32_t modelCount = registry.GetModelCount();
+	for ( int32_t modelIx = 0; modelIx < modelCount; ++modelIx )
+	{
+		const CommittedModel* committedModel = nullptr;
+		registry.GetModelAtIndex( modelIx, &committedModel );
+		if ( committedModel == nullptr ) {
+			continue;
+		}
+
+		Asset<Model>* modelAsset = ModelLib().Find( committedModel->GetModelHandle() );
+		Model& model = modelAsset->Get();
+
+		const renderFlags_t renderFlags = committedModel->GetRenderFlags();
+		const slotIndex_t baseSlot = committedModel->GetBaseSlot();
+
+		const uint32_t surfCount = committedModel->GetSurfCount();
+
+		for ( uint32_t i = 0; i < surfCount; ++i )
+		{
+			hdl_t materialHdl = committedModel->GetMaterialHandle().IsValid() ? committedModel->GetMaterialHandle() : model.surfs[ i ].materialHdl;
+			Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
+			const Material& material = materialAsset->Get();
+
+			if( CanRenderSurface( material, renderFlags ) == false ) {
+				continue;
+			}
+
+			const slotIndex_t resolvedSlot = ( baseSlot + static_cast<slotIndex_t>( i ) );
+			const uint32_t candidateIx = m_surfaceCount;
+
+			++m_surfaceCount;
+
+			if ( CullTest( model.surfs[ i ], committedModel->GetMatrix() ) ) {
+				continue;
+			}
+
+			const bool isOutlined = HasFlags( committedModel->GetRenderFlags(), renderFlags_t::OUTLINE );
+
+			drawSurf_t surf = {};
+
+			surf.uploadId = ( model.uploadId + i );
+
+			surf.stencilBit = isOutlined ? OutlineStencilBit : 0;
+			surf.objectOffset = 0;
+			surf.flags = renderFlags;
+
+			surf.sortKey = {};
+			surf.sortKey.materialId = material.uploadId;
+			surf.sortKey.stencilBit = surf.stencilBit;
+			surf.sortKey.customId = committedModel->GetSortOrder();
+
+			surf.dbgName = materialAsset->GetName().c_str();
+
+			for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
+			{
+				surf.pipelineObject = INVALID_HDL;
+				if ( material.GetShader( drawPass_t( passIx ) ).IsValid() == false ) {
+					continue;
+				}
+
+				Asset<GpuProgram>* prog = GpuProgramLib().Find( material.GetShader( drawPass_t( passIx ) ) );
+				if ( prog == nullptr ) {
+					continue;
+				}
+
+				const DrawPass* pass = passes[ 0 ][ passIx ];
+				if( pass == nullptr ){
+					continue;
+				}
+
+				shaderPermId_t permSet = static_cast<shaderPermId_t>( material.GetShaderPerms( drawPass_t( passIx ) ) );
+
+				surf.prog = &prog->Get();
+				surf.permSet = permSet;
+				surf.pipelineObject = FindPipelineObject( pass, *prog, permSet ); // Search the cache first
+				if( surf.pipelineObject == INVALID_HDL ) {
+					surf.pipelineObject = CreateGraphicsPipeline( pass, *prog, permSet );
+				}
+				assert( surf.pipelineObject != INVALID_HDL );
+
+				drawGroup[ passIx ].Add( resolvedSlot, surf );
+
+				m_visibilitySets[ passIx ].MarkVisible( candidateIx );
+			}
+		}
+	}
 }
 
 

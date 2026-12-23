@@ -14,6 +14,8 @@
 #include "../asset_types/assetLib.h"
 #include "assetManager.h"
 
+static const uint32_t OutlineStencilBit = 0x01;
+
 class Entity;
 
 

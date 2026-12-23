@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <SysCore/bitArray.h>
 #include "../scene/sceneBase.h"
 #include "../globals/common.h"
 #include "../globals/drawGroup.h"
@@ -58,6 +59,32 @@ struct renderViewCreateInfo_t
 };
 
 
+class VisibilitySet
+{
+private:
+
+	SysCore::BitArray		m_visibility;
+
+public:
+
+	inline void	ResetVisibility()
+	{
+		m_visibility.Reset();
+	}
+
+	inline void	MarkVisible( const uint32_t drawGroupSurfaceIndex )
+	{
+		m_visibility.Set( drawGroupSurfaceIndex );
+	}
+
+	[[nodiscard]]
+	inline bool	IsVisible( const uint32_t drawGroupSurfaceIndex ) const
+	{
+		return m_visibility.IsSet( drawGroupSurfaceIndex );
+	}
+};
+
+
 class RenderView
 {
 private:
@@ -82,6 +109,7 @@ private:
 	const char*				m_name;
 	renderViewMode_t		m_region;
 	uint32_t				m_multiViewCount;
+	uint32_t				m_surfaceCount;
 	int32_t					m_viewBufferId;
 	int32_t					m_surfaceBufferId;
 	uint64_t				m_lastUpdateFrame = ~0u;
@@ -91,7 +119,8 @@ private:
 	bool					m_clearImage;
 	bool					m_finalizeImage;
 
-	std::vector<CullMethod*>	m_cullMethods; // Owned - see AddCullMethod()/~RenderView()
+	std::vector<CullMethod*> m_cullMethods;
+	VisibilitySet			m_visibilitySets[ DRAWPASS_COUNT ];
 
 public:
 
@@ -140,6 +169,8 @@ public:
 	const char*				GetName() const;
 	const renderViewMode_t	GetViewMode() const;
 	const bool				CanRenderSurface( const Material& material, const renderFlags_t renderFlags ) const;
+
+	void					AddModelsToView( const CommittedEntityRegistry& registry );
 
 	const void				Commit();
 	bool					IsCommitted() const;

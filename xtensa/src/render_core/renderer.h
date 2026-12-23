@@ -73,7 +73,6 @@ private:
 
 	static const uint32_t				ShadowMapWidth = 2048;
 	static const uint32_t				ShadowMapHeight = 2048;
-	static const uint32_t				OutlineStencilBit = 0x01;
 
 	RenderView							views[ MaxViews ];
 	RenderView*							activeViews[ MaxViews ];
@@ -103,7 +102,7 @@ private:
 	// Resources
 	ResourceContext						resources;
 	committedLightsArray_t				committedLights;
-	CommittedEntityRegistry				committedEntityRegistry;
+	CommittedEntityRegistry				committedModelRegistry;
 
 	uint32_t							shadowCount = 0;
 
@@ -124,7 +123,6 @@ private:
 
 	// Draw Frame
 	void								CommitSurfaces( const Entity& ent );
-	void								CommitViewSurfaces( RenderView& view );
 	void								CommitRayTraceInstances( const Scene* scene );
 	void								WaitForEndFrame();
 	void								SubmitFrame();

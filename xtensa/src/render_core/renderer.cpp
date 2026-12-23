@@ -98,11 +98,11 @@ void Renderer::Commit( const Scene* scene )
 			Asset<Model>* modelAsset = ModelLib().Find( entity->GetModelHandle() );
 			Model& model = modelAsset->Get();
 
-			const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( *entity );
+			const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( *entity );
 
 			const mat4x4f modelMatrix = entity->GetMatrix();
 			for( uint32_t i = 0; i < model.surfCount; ++i ) {
-				committedEntityRegistry.UpdateSurfaceTransform( entityBaseSlot + static_cast<slotIndex_t>( i ), modelMatrix );
+				committedModelRegistry.UpdateSurfaceTransform( entityBaseSlot + static_cast<slotIndex_t>( i ), modelMatrix );
 			}
 			entity->MarkTransformUpdate();
 		}
@@ -110,9 +110,9 @@ void Renderer::Commit( const Scene* scene )
 
 	// 3. Upload the surface data to the GPU
 	{
-		const uint32_t allocatedCount = committedEntityRegistry.AllocatedSlotCount();
+		const uint32_t allocatedCount = committedModelRegistry.AllocatedSlotCount();
 		resources.surfaceParms.SetPos( 0 );
-		resources.surfaceParms.CopyData( committedEntityRegistry.SurfaceData(), sizeof( gpuSurface_t ) * allocatedCount );
+		resources.surfaceParms.CopyData( committedModelRegistry.SurfaceData(), sizeof( gpuSurface_t ) * allocatedCount );
 	}
 
 	// 4. Add surfaces to views and draw passes
@@ -127,7 +127,7 @@ void Renderer::Commit( const Scene* scene )
 			view.drawGroup[ passIx ].Reset();
 		}
 
-		CommitViewSurfaces( view );
+		view.AddModelsToView( committedModelRegistry );
 
 		uint32_t drawGroupOffset = 0;
 		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
@@ -150,6 +150,8 @@ void Renderer::Commit( const Scene* scene )
 
 void Renderer::CommitSurfaces( const Entity& ent )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, CommitSurfaces )
+
 	if ( ent.NeedsRenderUpdate() == false ) {
 		return;
 	}
@@ -157,7 +159,7 @@ void Renderer::CommitSurfaces( const Entity& ent )
 	Asset<Model>* modelAsset = ModelLib().Find( ent.GetModelHandle() );
 	Model& model = modelAsset->Get();
 
-	const slotIndex_t entityBaseSlot = committedEntityRegistry.AssignSlotBlock( ent );
+	const slotIndex_t entityBaseSlot = committedModelRegistry.AssignSlotBlock( ent );
 
 	drawSurfInstance_t instance = {};
 	instance.modelMatrix = ent.GetMatrix();
@@ -189,101 +191,13 @@ void Renderer::CommitSurfaces( const Entity& ent )
 		instance.vertexOffset = upload.vertexOffset;
 		instance.firstIndex = upload.firstIndex;
 
-		committedEntityRegistry.CommitSurface( resolvedSlot, instance );
+		committedModelRegistry.CommitSurface( resolvedSlot, instance );
 	}
 
 	if ( allUploaded )
 	{
 		ent.MarkRenderUpdate();
-		ent.MarkTransformUpdate(); // the write above already includes the current matrix
-	}
-}
-
-
-void Renderer::CommitViewSurfaces( RenderView& view )
-{
-	assert( DRAWPASS_COUNT <= Material::MaxMaterialShaders );
-
-	const int32_t modelCount = committedEntityRegistry.GetModelCount();
-	for ( int32_t modelIx = 0; modelIx < modelCount; ++modelIx )
-	{
-		const CommittedModel* committedModel = nullptr;
-		committedEntityRegistry.GetModelAtIndex( modelIx, &committedModel );
-		if ( committedModel == nullptr ) {
-			continue;
-		}
-
-		Asset<Model>* modelAsset = ModelLib().Find( committedModel->GetModelHandle() );
-		Model& model = modelAsset->Get();
-
-		const renderFlags_t renderFlags = committedModel->GetRenderFlags();
-		const slotIndex_t baseSlot = committedModel->GetBaseSlot();
-		
-		const uint32_t surfCount = committedModel->GetSurfCount();
-
-		for ( uint32_t i = 0; i < surfCount; ++i )
-		{
-			hdl_t materialHdl = committedModel->GetMaterialHandle().IsValid() ? committedModel->GetMaterialHandle() : model.surfs[ i ].materialHdl;
-			Asset<Material>* materialAsset = MaterialLib().Find( materialHdl );
-			const Material& material = materialAsset->Get();
-
-			if( view.CanRenderSurface( material, renderFlags ) == false ) {
-				continue;
-			}
-
-			const slotIndex_t resolvedSlot = ( baseSlot + static_cast<slotIndex_t>( i ) );
-
-			if ( view.CullTest( model.surfs[ i ], committedModel->GetMatrix() ) ) {
-				continue;
-			}
-
-			const bool isOutlined = HasFlags( committedModel->GetRenderFlags(), renderFlags_t::OUTLINE );
-
-			drawSurf_t surf = {};
-
-			surf.uploadId = ( model.uploadId + i );
-
-			surf.stencilBit = isOutlined ? OutlineStencilBit : 0;
-			surf.objectOffset = 0;
-			surf.flags = renderFlags;
-
-			surf.sortKey = {};
-			surf.sortKey.materialId = material.uploadId;
-			surf.sortKey.stencilBit = surf.stencilBit;
-			surf.sortKey.customId = committedModel->GetSortOrder();
-
-			surf.dbgName = materialAsset->GetName().c_str();
-
-			for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
-			{
-				surf.pipelineObject = INVALID_HDL;
-				if ( material.GetShader( drawPass_t( passIx ) ).IsValid() == false ) {
-					continue;
-				}
-
-				Asset<GpuProgram>* prog = GpuProgramLib().Find( material.GetShader( drawPass_t( passIx ) ) );
-				if ( prog == nullptr ) {
-					continue;
-				}
-
-				const DrawPass* pass = view.passes[ 0 ][ passIx ];
-				if( pass == nullptr ){
-					continue;
-				}
-
-				shaderPermId_t permSet = static_cast<shaderPermId_t>( material.GetShaderPerms( drawPass_t( passIx ) ) );
-
-				surf.prog = &prog->Get();
-				surf.permSet = permSet;
-				surf.pipelineObject = FindPipelineObject( pass, *prog, permSet ); // Search the cache first
-				if( surf.pipelineObject == INVALID_HDL ) {
-					surf.pipelineObject = CreateGraphicsPipeline( pass, *prog, permSet );
-				}
-				assert( surf.pipelineObject != INVALID_HDL );
-
-				view.drawGroup[ passIx ].Add( resolvedSlot, surf );
-			}
-		}
+		ent.MarkTransformUpdate();
 	}
 }
 
@@ -523,6 +437,8 @@ void Renderer::CommitLight( const light_t& light )
 
 void Renderer::CommitViews( const Scene* scene )
 {
+	SCOPED_TREE_TIMER( g_cpuTimerTree, CommitViews )
+
 	int width;
 	int height;
 	g_window.GetWindowSize( width, height );
