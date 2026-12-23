@@ -172,7 +172,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 		const DrawGroup* drawGroup = &m_renderView->drawGroup[ passIx ];
 
-		const uint32_t surfaceCount = drawGroup->Count();
+		const uint32_t surfaceCount = drawGroup->SurfaceCount();
 		if( surfaceCount == 0 ) {
 			continue;
 		}
@@ -261,7 +261,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 			vkCmdPushConstants( cmdBuffer, pipelineObject->pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof( gpuPushConstants_t ), &pushConstants );
 
-			vkCmdDrawIndexed( cmdBuffer, upload.indexCount, drawGroup->InstanceCount( surfIx ), upload.firstIndex, upload.vertexOffset, 0 );
+			vkCmdDrawIndexed( cmdBuffer, upload.indexCount, drawGroup->VisibleInstanceCount( surfIx ), upload.firstIndex, upload.vertexOffset, 0 );
 		}	
 		cmdContext->MarkerEndRegion();
 	}
@@ -300,10 +300,10 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 			if ( ImGui::CollapsingHeader( DrawPassDebugName( drawPass_t( passIx ) ) ) )
 			{
 				const DrawGroup& drawGroup = m_renderView->drawGroup[ passIx ];
-				const uint32_t drawCallCount = drawGroup.Count();
+				const uint32_t surfaceCount = drawGroup.SurfaceCount();
 
-				ImGui::Text( "Instance Count: %u", drawGroup.InstanceCount() );
-				ImGui::Text( "Draw Call Count: %u", drawCallCount );
+				ImGui::Text( "Instance SurfaceCount: %u", drawGroup.VisibleInstanceCount() );
+				ImGui::Text( "Draw Call SurfaceCount: %u", surfaceCount );
 
 				if ( ImGui::TreeNode( "Draw Calls" ) )
 				{
@@ -320,10 +320,10 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 						ImGui::TableHeadersRow();
 
 						uint32_t sortedIx = 0;
-						for ( uint32_t surfIx = 0; surfIx < drawCallCount; ++surfIx )
+						for ( uint32_t surfIx = 0; surfIx < surfaceCount; ++surfIx )
 						{
 							const drawSurf_t& surf = drawGroup.DrawSurf( surfIx );
-							const uint32_t localInstanceCount = drawGroup.InstanceCount( surfIx );
+							const uint32_t localInstanceCount = drawGroup.VisibleInstanceCount( surfIx );
 							for ( uint32_t localIx = 0; localIx < localInstanceCount; ++localIx )
 							{
 								ImGui::TableNextRow();

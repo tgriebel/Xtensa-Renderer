@@ -1,7 +1,6 @@
 #pragma once
 #include <cstdint>
 #include <vector>
-#include <SysCore/bitArray.h>
 #include "../scene/sceneBase.h"
 #include "../globals/common.h"
 #include "../globals/drawGroup.h"
@@ -59,32 +58,6 @@ struct renderViewCreateInfo_t
 };
 
 
-class VisibilitySet
-{
-private:
-
-	SysCore::BitArray		m_visibility;
-
-public:
-
-	inline void	ResetVisibility()
-	{
-		m_visibility.Reset();
-	}
-
-	inline void	MarkVisible( const uint32_t drawGroupSurfaceIndex )
-	{
-		m_visibility.Set( drawGroupSurfaceIndex );
-	}
-
-	[[nodiscard]]
-	inline bool	IsVisible( const uint32_t drawGroupSurfaceIndex ) const
-	{
-		return m_visibility.IsSet( drawGroupSurfaceIndex );
-	}
-};
-
-
 class RenderView
 {
 private:
@@ -109,7 +82,6 @@ private:
 	const char*				m_name;
 	renderViewMode_t		m_region;
 	uint32_t				m_multiViewCount;
-	uint32_t				m_surfaceCount;
 	int32_t					m_viewBufferId;
 	int32_t					m_surfaceBufferId;
 	uint64_t				m_lastUpdateFrame = ~0u;
@@ -120,7 +92,7 @@ private:
 	bool					m_finalizeImage;
 
 	std::vector<CullMethod*> m_cullMethods;
-	VisibilitySet			m_visibilitySets[ DRAWPASS_COUNT ];
+	RenderVisibilitySet		m_visibilitySets[ DRAWPASS_COUNT ];
 
 public:
 
@@ -175,7 +147,7 @@ public:
 	const void				Commit();
 	bool					IsCommitted() const;
 	bool					NeedsResize() const;
-	void					PackageDrawGroups();
+	void					PackageDrawGroups( const GeometryContext* geo );
 
 	void					AttachDebugMenu( const debugMenuFuncPtr funcPtr );
 

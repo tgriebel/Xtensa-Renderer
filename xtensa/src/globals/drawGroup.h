@@ -88,15 +88,45 @@ template<> struct std::hash<drawSurf_t>
 };
 
 
+class RenderVisibilitySet
+{
+private:
+
+	SysCore::BitArray	m_visibility;
+
+public:
+
+	inline void	ResetVisibility()
+	{
+		m_visibility.Reset();
+	}
+
+	inline void	MarkVisible( const uint32_t drawGroupSurfaceIndex )
+	{
+		m_visibility.Set( drawGroupSurfaceIndex );
+	}
+
+	[[nodiscard]]
+	inline bool	IsVisible( const uint32_t drawGroupSurfaceIndex ) const
+	{
+		return m_visibility.IsSet( drawGroupSurfaceIndex );
+	}
+};
+
+
 class DrawGroup
 {
 private:
 	const GeometryContext*		geo;
 
-	uint32_t					instanceCount;
-	uint32_t					surfaceCount;
+	uint32_t					instanceCount;						// Total surfaces in the group (retained across frames)
+	uint32_t					visibleInstanceCount;				// Total visible surfaces (changes with camera or surfaces)
+	uint32_t					surfaceCount;						// Unique surfaces
 
-	slotIndex_t					surfaceId[ MaxSurfaces ]; // Unique identifiers for surfaces across frames
+	slotIndex_t					surfaceId[ MaxSurfaces ];			// Unique identifiers for surfaces across frames
+
+	const CommittedModel*		committedModel[ MaxSurfaces ];		// Back-pointer to source model
+	uint32_t					surfIndexInModel[ MaxSurfaces ];	// Index into committedModel's Model::surfs[]
 
 	uint32_t					instanceCounts[ MaxSurfaces ];
 	uint32_t					surfaceOffsets[ MaxSurfaces ];
@@ -111,6 +141,7 @@ public:
 	DrawGroup()
 	{
 		instanceCount = 0;
+		visibleInstanceCount = 0;
 		surfaceCount = 0;
 
 		geo = nullptr;
@@ -121,13 +152,20 @@ public:
 		memset( instanceCounts,		0, MaxSurfaces );
 	}
 
-	void			Pack();
+	void			Pack( const RenderVisibilitySet& visibility );
 
 
 	inline void	Reset()
 	{
 		instanceCount = 0;
+		visibleInstanceCount = 0;
 		surfaceCount = 0;
+	}
+
+
+	inline uint32_t	VisibleInstanceCount() const
+	{
+		return visibleInstanceCount;
 	}
 
 
@@ -137,7 +175,7 @@ public:
 	}
 
 
-	inline uint32_t	Count() const
+	inline uint32_t	SurfaceCount() const
 	{
 		return surfaceCount;
 	}
@@ -162,7 +200,7 @@ public:
 	}
 
 
-	inline const uint32_t InstanceCount( const uint32_t surfIx ) const
+	inline const uint32_t VisibleInstanceCount( const uint32_t surfIx ) const
 	{
 		return instanceCounts[ surfIx ];
 	}
@@ -178,7 +216,7 @@ public:
 	inline void UploadSurfaceIds()
 	{
 		surfaceIdBuffer.SetPos( 0 );
-		surfaceIdBuffer.CopyData( sortedSlots, sizeof( slotIndex_t ) * instanceCount );
+		surfaceIdBuffer.CopyData( sortedSlots, sizeof( slotIndex_t ) * visibleInstanceCount );
 	}
 
 
@@ -194,15 +232,30 @@ public:
 	}
 
 
-	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf )
+	inline void Add( const slotIndex_t resolvedSlot, const drawSurf_t& surf, const CommittedModel* model, const uint32_t surfIx )
 	{
 		assert( instanceCount < MaxSurfaces );
 
 		surfaces[ instanceCount ] = surf;
 		surfaceId[ instanceCount ] = resolvedSlot;
+		committedModel[ instanceCount ] = model;
+		surfIndexInModel[ instanceCount ] = surfIx;
 
 		++instanceCount;
 	}
+
+
+	inline const CommittedModel* CommittedModelAt( const uint32_t rawIx ) const
+	{
+		return committedModel[ rawIx ];
+	}
+
+
+	inline uint32_t SurfIndexInModelAt( const uint32_t rawIx ) const
+	{
+		return surfIndexInModel[ rawIx ];
+	}
+
 
 	void AssignGeometryResources( const GeometryContext* context );
 

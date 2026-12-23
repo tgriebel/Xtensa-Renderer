@@ -1,12 +1,22 @@
-#include <numeric>
 #include "DrawGroup.h"
 #include "../render_core/renderer.h"
 
-void DrawGroup::Pack()
+void DrawGroup::Pack( const RenderVisibilitySet& visibility )
 {
 	uint32_t sortIndices[ MaxSurfaces ];
+	uint32_t visibleCount = 0;
 
-	// 1. Sort
+	// 1. Filter
+	{
+		for ( uint32_t instanceIx = 0; instanceIx < instanceCount; ++instanceIx )
+		{
+			if ( visibility.IsVisible( instanceIx ) ) {
+				sortIndices[ visibleCount++ ] = instanceIx;
+			}
+		}
+	}
+
+	// 2. Sort
 	{
 		class Comparator
 		{
@@ -27,19 +37,18 @@ void DrawGroup::Pack()
 			}
 		};
 
-		std::iota( sortIndices, sortIndices + instanceCount, 0 );
-		std::sort( sortIndices, sortIndices + instanceCount, Comparator( this ) );
+		std::sort( sortIndices, sortIndices + visibleCount, Comparator( this ) );
 	}
 
-	// 2. Merge surfaces into instances
+	// 3. Merge surfaces into instances
 	// Pack a tight array of unique surfaces
-	// Create an expanded array of stable slots, in the same order the GPU will see instances
+	// Create an expanded array of stable slots in the same order the GPU will see instances
 	{
 		surfaceCount = 0;
 
 		uint32_t sortedIx = 0;
 		uint32_t totalCount = 0;
-		while( sortedIx < instanceCount )
+		while( sortedIx < visibleCount )
 		{
 			const uint32_t surfaceIx = sortIndices[ sortedIx ];
 			const drawSurf_t& surface = surfaces[ surfaceIx ];
@@ -50,7 +59,7 @@ void DrawGroup::Pack()
 			instanceCounts[ surfaceCount ] = 1;
 			surfaceOffsets[ surfaceCount ] = totalCount;
 
-			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < instanceCount; ++scanIx )
+			for( uint32_t scanIx = ( sortedIx + 1 ); scanIx < visibleCount; ++scanIx )
 			{
 				const uint32_t scanSurfaceIx = sortIndices[ scanIx ];
 
@@ -69,6 +78,8 @@ void DrawGroup::Pack()
 			sortedIx += instanceCounts[ surfaceCount ];
 			++surfaceCount;
 		}
+
+		visibleInstanceCount = totalCount;
 	}
 }
 

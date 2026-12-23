@@ -122,6 +122,10 @@ private:
 	entitySlotMapEntry_t		entityModelSlots[ MaxModels ];
 	int32_t						entityModelSlotCount = 0;
 
+	// Models added this frame
+	int32_t						newModelSlots[ MaxModels ];
+	int32_t						newModelCount = 0;
+
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
 	SysCore::BitArray			initializedSlots{ MaxSurfaces };
 
@@ -135,6 +139,18 @@ public:
 	slotIndex_t	AssignSlotBlock( const Entity& entity, const bool forceFlush = false );
 
 	void		GetModelAtIndex( const int32_t index, const CommittedModel** outModel ) const;
+
+	inline void FinalizeForFrame()
+	{
+		newModelCount = 0;
+	}
+
+	inline int32_t GetNewModelCount() const
+	{
+		return newModelCount;
+	}
+
+	void		GetNewModelAtIndex( const int32_t index, const CommittedModel** outModel ) const;
 
 	void		CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance );
 

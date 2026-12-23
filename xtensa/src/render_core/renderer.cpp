@@ -122,29 +122,16 @@ void Renderer::Commit( const Scene* scene )
 		if( view.IsCommitted() == false ) {
 			continue;
 		}
-		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
-		{
-			view.drawGroup[ passIx ].Reset();
-		}
 
 		view.AddModelsToView( committedModelRegistry );
-
-		uint32_t drawGroupOffset = 0;
-		for ( uint32_t passIx = 0; passIx < DRAWPASS_COUNT; ++passIx )
-		{
-			view.drawGroup[ passIx ].Pack();
-			view.drawGroup[ passIx ].AssignGeometryResources( uploader.GetGeometry() );
-
-			const uint32_t instanceCount = view.drawGroup[ passIx ].InstanceCount();
-
-			view.drawGroup[ passIx ].AssignSurfaceIdBuffer( view.AllocateSurfaceBufferView( resources.surfaceIdParms, drawGroupOffset, instanceCount ) );
-			view.drawGroup[ passIx ].UploadSurfaceIds();
-			drawGroupOffset += instanceCount;
-		}
+		view.PackageDrawGroups( uploader.GetGeometry() );
 	}
 
 	// 5. Add to RT Accerlation Structure
 	CommitRayTraceInstances( scene );
+
+	// 6. Finalize
+	committedModelRegistry.FinalizeForFrame();
 }
 
 

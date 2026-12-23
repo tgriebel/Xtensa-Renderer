@@ -100,6 +100,13 @@ slotIndex_t CommittedModelRegistry::AssignSlotBlock( const Entity& entity, const
 	int32_t modelSlot = 0;
 	const bool allocated = FindOrAllocateModelSlot( entity.GetUniqueId().Get(), modelSlot );
 
+	if( allocated )
+	{
+		assert( newModelCount < MaxModels );
+		newModelSlots[ newModelCount ] = modelSlot;
+		++newModelCount;
+	}
+
 	CommittedModel& entry = committedModels[ modelSlot ];
 
 	// A freshly allocated model slot has no prior surfCount to compare against, so it must always allocate
@@ -135,6 +142,18 @@ void CommittedModelRegistry::GetModelAtIndex( const int32_t index, const Committ
 	}
 
 	*outModel = &committedModels[ index ];
+}
+
+
+void CommittedModelRegistry::GetNewModelAtIndex( const int32_t index, const CommittedModel** outModel ) const
+{
+	if( ( index < 0 ) || ( index >= newModelCount ) )
+	{
+		*outModel = nullptr;
+		return;
+	}
+
+	*outModel = &committedModels[ newModelSlots[ index ] ];
 }
 
 
