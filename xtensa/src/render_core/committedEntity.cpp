@@ -41,6 +41,7 @@ renderFlags_t GetRenderFlagsFromEntity( const Entity& ent )
 CommittedModelRegistry::CommittedModelRegistry()
 {
 	memset( surfaceData, 0, sizeof( surfaceData ) );
+	memset( instanceData, 0, sizeof( instanceData ) );
 }
 
 
@@ -162,6 +163,9 @@ void CommittedModelRegistry::UpdateSurfaceTransform( const slotIndex_t slot, con
 	const int32_t index = ToIndex( slot );
 
 	gpuSurface_t& surface = surfaceData[ index ];
+	drawSurfInstance_t& surfInstance = instanceData[ index ];
+
+	surfInstance.modelMatrix = modelMatrix;
 
 	const mat4x4f transposed = modelMatrix.Transpose(); // GPU expects column-major order
 	surface.prevModel = initializedSlots.IsSet( index ) ? surface.model : transposed;
@@ -174,6 +178,9 @@ void CommittedModelRegistry::UpdateSurfaceTransform( const slotIndex_t slot, con
 void CommittedModelRegistry::CommitSurface( const slotIndex_t slot, const drawSurfInstance_t& instance )
 {
 	const int32_t index = ToIndex( slot );
+
+	drawSurfInstance_t& surfInstance = instanceData[ index ];
+	surfInstance = instance;
 
 	const mat4x4f transposed = instance.modelMatrix.Transpose(); // GPU expects column-major order
 

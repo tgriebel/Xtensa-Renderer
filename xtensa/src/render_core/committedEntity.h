@@ -129,7 +129,8 @@ private:
 	SysCore::BitArray			allocatedSlots{ MaxSurfaces };
 	SysCore::BitArray			initializedSlots{ MaxSurfaces };
 
-	gpuSurface_t				surfaceData[ MaxSurfaces ];
+	gpuSurface_t				surfaceData[ MaxSurfaces ];		// Packed for the GPU
+	drawSurfInstance_t			instanceData[ MaxSurfaces ];	// Used by the CPU renderer, mirrors the GPU's order
 
 	bool		FindOrAllocateModelSlot( const uint32_t entityId, int32_t& outModelSlot );
 
