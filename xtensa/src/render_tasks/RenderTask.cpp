@@ -149,6 +149,17 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 		Transition( cmdContext, *fb->GetDepthStencil(), GPU_IMAGE_READ, GPU_IMAGE_WRITE );
 	}
 
+	// FIXME: Better if these could be interleaved inbetween per-pass commands
+	// The Vulkan spec is fussy about barriers within `vkCmdBeginRendering`
+	for ( uint32_t passIx = m_beginPass; passIx <= m_endPass; ++passIx )
+	{
+		const DrawPass* pass = m_renderView->GetDrawPass( passIx, multiViewIndex );
+		if ( pass == nullptr ) {
+			continue;
+		}
+		pass->RecordResourceBarriers( *cmdContext );
+	}
+
 	vkCmdBeginRendering( cmdBuffer, &renderingInfo );
 
 	uint32_t modelOffset = 0;
@@ -166,8 +177,6 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 		if( surfaceCount == 0 ) {
 			continue;
 		}
-
-		pass->RecordResourceBarriers( *cmdContext );
 
 		const GeometryContext* geo = drawGroup->Geometry();
 
