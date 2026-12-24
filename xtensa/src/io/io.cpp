@@ -8,6 +8,7 @@
 #include <syscore/serializer.h>
 
 #include <GfxCore/image/image.h>
+#include <GfxCore/math/matrix.h>
 
 #include "../asset_types/material.h"
 #include "../asset_types/model.h"
@@ -721,16 +722,11 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 		return false;
 	}
 
-	// Pre-scan materials to tag which images are sRGB (base color, emissive).
-	// All others (normal, roughness, metallic, occlusion, clearcoat) are linear.
-	// Build a stable key for every image: uri → name → asset-name-based fallback.
-	// Used consistently in both loading and material texture lookup.
+	// Pre-scan materials to tag which images are sRGB
 	std::string modelName, modelExt;
 	SysCore::SplitFileName( fileName, modelName, modelExt );
 
-	// Pre-scan textures to find a name per image (first named texture wins).
-	// Many glTF exports leave image.name empty but set texture.name, so this
-	// provides a more semantic fallback than the "_img<idx>" convention.
+	// Pre-scan textures to find a name per image
 	std::vector<const char*> textureNameForImage( data->images_count, nullptr );
 	for( cgltf_size texIx = 0; texIx < data->textures_count; ++texIx )
 	{
@@ -761,7 +757,6 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 	}
 
 	// Pre-scan materials to tag which images are sRGB (base color, emissive).
-	// All others (normal, roughness, metallic, occlusion, clearcoat) are linear.
 	std::unordered_set<const cgltf_image*> srgbImages;
 	for ( cgltf_size matIx = 0; matIx < data->materials_count; ++matIx )
 	{
@@ -803,9 +798,58 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 		assets.GetLib<Material>()->Add( matName.c_str(), TranslateGltfMaterial( assets, mat, data, imageKeys ) );
 	}
 
+	// Walk transform graph
+	std::unordered_map<const cgltf_mesh*, mat4x4f> meshWorldTransform;
+	for ( cgltf_size nodeIx = 0; nodeIx < data->nodes_count; ++nodeIx )
+	{
+		const cgltf_node& node = data->nodes[ nodeIx ];
+		if ( node.mesh == nullptr ) {
+			continue;
+		}
+
+		if ( meshWorldTransform.find( node.mesh ) != meshWorldTransform.end() ) {
+			continue;
+		}
+
+		float worldColumnMajor[ 16 ];
+		cgltf_node_transform_world( &node, worldColumnMajor );
+
+		float worldRowMajor[ 16 ];
+		for ( size_t row = 0; row < 4; ++row )
+		{
+			for ( size_t col = 0; col < 4; ++col )
+			{
+				worldRowMajor[ row * 4 + col ] = worldColumnMajor[ col * 4 + row ];
+			}
+		}
+
+		meshWorldTransform[ node.mesh ] = mat4x4f( worldRowMajor );
+	}
+
 	for ( cgltf_size meshIx = 0; meshIx < data->meshes_count; ++meshIx )
 	{
 		const cgltf_mesh& mesh = data->meshes[ meshIx ];
+
+		mat4x4f worldTransform = mat4x4f( 1.0f );
+		const auto worldTransformIt = meshWorldTransform.find( &mesh );
+		if ( worldTransformIt != meshWorldTransform.end() ) {
+			worldTransform = worldTransformIt->second;
+		}
+
+		mat3x3f linear3x3;
+		for ( size_t row = 0; row < 3; ++row )
+		{
+			for ( size_t col = 0; col < 3; ++col )
+			{
+				linear3x3[ row ][ col ] = worldTransform[ row ][ col ];
+			}
+		}
+
+		bool linear3x3Invertible = false;
+		mat3x3f normalMatrix = Invert( linear3x3, linear3x3Invertible ).Transpose();
+		if ( linear3x3Invertible == false ) {
+			normalMatrix = linear3x3;
+		}
 
 		for ( cgltf_size primIx = 0; primIx < mesh.primitives_count; ++primIx )
 		{
@@ -883,7 +927,9 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 				cgltf_accessor_unpack_floats( posAccessor, tmp.data(), vertexCount * 3 );
 				for ( cgltf_size i = 0; i < vertexCount; ++i )
 				{
-					surf.vertices[ i ].pos = vec4f( tmp[ i * 3 + 0 ], tmp[ i * 3 + 1 ], tmp[ i * 3 + 2 ], 1.0f );
+					const vec4f localPos( tmp[ i * 3 + 0 ], tmp[ i * 3 + 1 ], tmp[ i * 3 + 2 ], 1.0f );
+
+					surf.vertices[ i ].pos = worldTransform * localPos;
 					surf.centroid += vec3f( surf.vertices[ i ].pos.xyz );
 					model.bounds.Expand( vec3f( surf.vertices[ i ].pos[ 0 ], surf.vertices[ i ].pos[ 1 ], surf.vertices[ i ].pos[ 2 ] ) );
 					surf.bounds.Expand( vec3f( surf.vertices[ i ].pos[ 0 ], surf.vertices[ i ].pos[ 1 ], surf.vertices[ i ].pos[ 2 ] ) );
@@ -897,7 +943,8 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 				cgltf_accessor_unpack_floats( normalAccessor, tmp.data(), vertexCount * 3 );
 				for ( cgltf_size i = 0; i < vertexCount; ++i )
 				{
-					surf.vertices[ i ].normal = vec3f( tmp[ i * 3 + 0 ], tmp[ i * 3 + 1 ], tmp[ i * 3 + 2 ] );
+					const vec3f localNormal( tmp[ i * 3 + 0 ], tmp[ i * 3 + 1 ], tmp[ i * 3 + 2 ] );
+					surf.vertices[ i ].normal = ( normalMatrix * localNormal ).Normalize();
 				}
 			}
 
@@ -967,9 +1014,12 @@ bool LoadRawModelGLTF( AssetManager& assets, const std::string& fileName, const 
 
 				for ( cgltf_size i = 0; i < vertexCount; ++i )
 				{
-					const float tx   = tmp[ i * 4 + 0 ];
-					const float ty   = tmp[ i * 4 + 1 ];
-					const float tz   = tmp[ i * 4 + 2 ];
+					const vec3f localTangent( tmp[ i * 4 + 0 ], tmp[ i * 4 + 1 ], tmp[ i * 4 + 2 ] );
+					const vec3f worldTangent = linear3x3 * localTangent;
+
+					const float tx = worldTangent[ 0 ];
+					const float ty = worldTangent[ 1 ];
+					const float tz = worldTangent[ 2 ];
 					const float sign = tmp[ i * 4 + 3 ];
 
 					vertex_t& v = surf.vertices[ i ];

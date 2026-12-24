@@ -19,14 +19,14 @@
 		"name" : "ToyCar",
 		"model": "models/ToyCar/ToyCar.glb",
 		"xyz": [ 4.5, 3.5, 1.5 ],
-		"rotation": [ 180.0, 0.0, 180.0 ],
-		"scale": [ 0.01, 0.01, 0.01 ]
+		"rotation": [ 90.0, 0.0, 0.0 ],
+		"scale": [ 100.0, 100.0, 100.0 ]
 	},
 	{
 		"name" : "DamagedHelmet",
 		"model": "models/DamagedHelmet/DamagedHelmet.glb",
 		"xyz": [ -1.5, 3.5, 1.5 ],
-		"rotation": [ 180.0, 0.0, 180.0 ],
+		"rotation": [ 90.0, 0.0, 180.0 ],
 		"scale": [ 1.0, 1.0, 1.0 ]
 	},
 	{
@@ -46,7 +46,7 @@
 		"name" : "PotOfCoals",
 		"model": "models/PotOfCoals/PotOfCoals.glb",
 		"xyz": [ -3.5, 3.5, 0.0 ],
-		"rotation": [ 0.0, 0.0, -90.0 ],
+		"rotation": [ 90.0, 0.0, -90.0 ],
 		"scale": [ 10.0, 10.0, 10.0 ]
 	},
 	{
@@ -54,6 +54,13 @@
 		"model" : "models/sphere/sphere.obj",
 		"hidden": "false",
 		"xyz": [ 0.0, 0.0, 10.0 ]
+	},
+	{
+		"name" : "CommercialRefrigerator",
+		"model" : "models/CommercialRefrigerator/CommercialRefrigerator.glb",
+		"xyz": [ 5.0, -2.0, 0.0 ],
+		"rotation": [ 90.0, 0.0, -90.0 ],
+		"scale": [ 3.0, 3.0, 3.0 ]
 	}
   ]
 }
