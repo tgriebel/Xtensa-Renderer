@@ -3,6 +3,7 @@
 #include "../render_core/renderResource.h"
 
 #ifdef USE_VULKAN
+#define VMA_STATS_STRING_ENABLED 1
 #include "../../external/vk_mem_alloc.h"
 #endif
 

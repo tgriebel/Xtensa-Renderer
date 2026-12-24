@@ -11,8 +11,6 @@
     } while( false )
 #endif
 
-#define VMA_STATS_STRING_ENABLED 0
-
 #define VMA_IMPLEMENTATION
 #include "allocator.h"
 #include "../render_state/deviceContext.h"
