@@ -1,0 +1,474 @@
+{
+  "General": {
+    "API": "Vulkan", 
+    "apiVersion": "1.4.351", 
+    "GPU": "NVIDIA GeForce RTX 2060 SUPER", 
+    "deviceType": 2, 
+    "maxMemoryAllocationCount": 4294967295, 
+    "bufferImageGranularity": 1024, 
+    "nonCoherentAtomSize": 64, 
+    "memoryHeapCount": 3, 
+    "memoryTypeCount": 6
+  }, 
+  "Total": {
+    "BlockCount": 40, 
+    "BlockBytes": 5125534224, 
+    "AllocationCount": 172, 
+    "AllocationBytes": 4986433712, 
+    "UnusedRangeCount": 34, 
+    "AllocationSizeMin": 64, 
+    "AllocationSizeMax": 2751463424, 
+    "UnusedRangeSizeMin": 128, 
+    "UnusedRangeSizeMax": 95854080
+  }, 
+  "MemoryInfo": {
+    "Heap 0": {
+      "Flags": ["DEVICE_LOCAL"], 
+      "Size": 8394899456, 
+      "Budget": {
+        "BudgetBytes": 6715919564, 
+        "UsageBytes": 4169855488
+      }, 
+      "Stats": {
+        "BlockCount": 31, 
+        "BlockBytes": 4169855488, 
+        "AllocationCount": 77, 
+        "AllocationBytes": 4073783808, 
+        "UnusedRangeCount": 29, 
+        "AllocationSizeMin": 512, 
+        "AllocationSizeMax": 2751463424, 
+        "UnusedRangeSizeMin": 512, 
+        "UnusedRangeSizeMax": 95854080
+      }, 
+      "MemoryPools": {
+        "Type 1": {
+          "Flags": ["DEVICE_LOCAL"], 
+          "Stats": {
+            "BlockCount": 31, 
+            "BlockBytes": 4169855488, 
+            "AllocationCount": 77, 
+            "AllocationBytes": 4073783808, 
+            "UnusedRangeCount": 29, 
+            "AllocationSizeMin": 512, 
+            "AllocationSizeMax": 2751463424, 
+            "UnusedRangeSizeMin": 512, 
+            "UnusedRangeSizeMax": 95854080
+          }
+        }, 
+        "Type 2": {
+          "Flags": ["DEVICE_LOCAL"], 
+          "Stats": {
+            "BlockCount": 0, 
+            "BlockBytes": 0, 
+            "AllocationCount": 0, 
+            "AllocationBytes": 0, 
+            "UnusedRangeCount": 0
+          }
+        }
+      }
+    }, 
+    "Heap 1": {
+      "Flags": [], 
+      "Size": 17142415360, 
+      "Budget": {
+        "BudgetBytes": 13713932288, 
+        "UsageBytes": 931135504
+      }, 
+      "Stats": {
+        "BlockCount": 6, 
+        "BlockBytes": 931135504, 
+        "AllocationCount": 8, 
+        "AllocationBytes": 897679376, 
+        "UnusedRangeCount": 1, 
+        "AllocationSizeMin": 32768, 
+        "AllocationSizeMax": 629145600
+      }, 
+      "MemoryPools": {
+        "Type 0": {
+          "Flags": [], 
+          "Stats": {
+            "BlockCount": 0, 
+            "BlockBytes": 0, 
+            "AllocationCount": 0, 
+            "AllocationBytes": 0, 
+            "UnusedRangeCount": 0
+          }
+        }, 
+        "Type 3": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT"], 
+          "Stats": {
+            "BlockCount": 2, 
+            "BlockBytes": 763363328, 
+            "AllocationCount": 2, 
+            "AllocationBytes": 763363328, 
+            "UnusedRangeCount": 0, 
+            "AllocationSizeMin": 134217728, 
+            "AllocationSizeMax": 629145600
+          }
+        }, 
+        "Type 4": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT", "HOST_CACHED"], 
+          "Stats": {
+            "BlockCount": 4, 
+            "BlockBytes": 167772176, 
+            "AllocationCount": 6, 
+            "AllocationBytes": 134316048, 
+            "UnusedRangeCount": 1, 
+            "AllocationSizeMin": 32768, 
+            "AllocationSizeMax": 44739248
+          }
+        }
+      }
+    }, 
+    "Heap 2": {
+      "Flags": ["DEVICE_LOCAL"], 
+      "Size": 224395264, 
+      "Budget": {
+        "BudgetBytes": 179516211, 
+        "UsageBytes": 24543232
+      }, 
+      "Stats": {
+        "BlockCount": 3, 
+        "BlockBytes": 24543232, 
+        "AllocationCount": 87, 
+        "AllocationBytes": 14970528, 
+        "UnusedRangeCount": 4, 
+        "AllocationSizeMin": 64, 
+        "AllocationSizeMax": 2400000, 
+        "UnusedRangeSizeMin": 128, 
+        "UnusedRangeSizeMax": 9224704
+      }, 
+      "MemoryPools": {
+        "Type 5": {
+          "Flags": ["DEVICE_LOCAL", "HOST_VISIBLE", "HOST_COHERENT"], 
+          "Stats": {
+            "BlockCount": 3, 
+            "BlockBytes": 24543232, 
+            "AllocationCount": 87, 
+            "AllocationBytes": 14970528, 
+            "UnusedRangeCount": 4, 
+            "AllocationSizeMin": 64, 
+            "AllocationSizeMax": 2400000, 
+            "UnusedRangeSizeMin": 128, 
+            "UnusedRangeSizeMax": 9224704
+          }
+        }
+      }
+    }
+  }, 
+  "DefaultPools": {
+    "Type 0": {
+      "PreferredBlockSize": 268435456, 
+      "Blocks": {
+      }, 
+      "DedicatedAllocations": [
+      ]
+    }, 
+    "Type 1": {
+      "PreferredBlockSize": 268435456, 
+      "Blocks": {
+        "0": {
+          "MapRefCount": 0, 
+          "TotalBytes": 33554432, 
+          "UnusedBytes": 53760, 
+          "Allocations": 37, 
+          "UnusedRanges": 23, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 28, "Name": "FB_defaultStorage"}, 
+            {"Offset": 512, "Type": "FREE", "Size": 512}, 
+            {"Offset": 1024, "Type": "BUFFER", "Size": 12566528, "Usage": 131106, "Name": "Scene AS"}, 
+            {"Offset": 12567552, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_lightGrey"}, 
+            {"Offset": 12568064, "Type": "FREE", "Size": 512}, 
+            {"Offset": 12568576, "Type": "IMAGE_OPTIMAL", "Size": 3072, "Usage": 7, "Name": "_defaultCube"}, 
+            {"Offset": 12571648, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_black"}, 
+            {"Offset": 12572160, "Type": "FREE", "Size": 512}, 
+            {"Offset": 12572672, "Type": "IMAGE_OPTIMAL", "Size": 3072, "Usage": 7, "Name": "models/chess_board/gray.jpg"}, 
+            {"Offset": 12575744, "Type": "IMAGE_OPTIMAL", "Size": 10398208, "Usage": 7, "Name": "models/chess_materials/Louro_Freijo_Specular.png"}, 
+            {"Offset": 22973952, "Type": "FREE", "Size": 512}, 
+            {"Offset": 22974464, "Type": "IMAGE_OPTIMAL", "Size": 5593600, "Usage": 7, "Name": "models/chess_materials/NORUS-Bump.jpg"}, 
+            {"Offset": 28568064, "Type": "FREE", "Size": 512}, 
+            {"Offset": 28568576, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_green"}, 
+            {"Offset": 28569088, "Type": "FREE", "Size": 512}, 
+            {"Offset": 28569600, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_brown"}, 
+            {"Offset": 28570112, "Type": "FREE", "Size": 512}, 
+            {"Offset": 28570624, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "models/chess_board/mahony.jpg"}, 
+            {"Offset": 28921856, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "CODE_COLOR_0"}, 
+            {"Offset": 29273088, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "CODE_COLOR_3"}, 
+            {"Offset": 29624320, "Type": "IMAGE_OPTIMAL", "Size": 846336, "Usage": 7, "Name": "textures/sapeli.jpg"}, 
+            {"Offset": 30470656, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30471168, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_orange"}, 
+            {"Offset": 30471680, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30472192, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_purple"}, 
+            {"Offset": 30472704, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30473216, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_darkGrey"}, 
+            {"Offset": 30473728, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30474240, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "CODE_COLOR_2"}, 
+            {"Offset": 30825472, "Type": "IMAGE_OPTIMAL", "Size": 3072, "Usage": 7, "Name": "textures/black.jpg"}, 
+            {"Offset": 30828544, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_yellow"}, 
+            {"Offset": 30829056, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30829568, "Type": "IMAGE_OPTIMAL", "Size": 3072, "Usage": 7, "Name": "textures/white.jpg"}, 
+            {"Offset": 30832640, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_alb"}, 
+            {"Offset": 30833152, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30833664, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_red"}, 
+            {"Offset": 30834176, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30834688, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_rgh"}, 
+            {"Offset": 30835200, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30835712, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_nml"}, 
+            {"Offset": 30836224, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30836736, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_mtl"}, 
+            {"Offset": 30837248, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30837760, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_gold"}, 
+            {"Offset": 30838272, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30838784, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_blue"}, 
+            {"Offset": 30839296, "Type": "FREE", "Size": 512}, 
+            {"Offset": 30839808, "Type": "IMAGE_OPTIMAL", "Size": 2097152, "Usage": 7, "Name": "code_assets/brdf_lut.img"}, 
+            {"Offset": 32936960, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_pink"}, 
+            {"Offset": 32937472, "Type": "FREE", "Size": 512}, 
+            {"Offset": 32937984, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_cyan"}, 
+            {"Offset": 32938496, "Type": "FREE", "Size": 512}, 
+            {"Offset": 32939008, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "textures/checker.png"}, 
+            {"Offset": 33290240, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 7, "Name": "_white"}, 
+            {"Offset": 33290752, "Type": "FREE", "Size": 512}, 
+            {"Offset": 33291264, "Type": "IMAGE_OPTIMAL", "Size": 49152, "Usage": 7, "Name": "chapel_diffuseIbl.img"}, 
+            {"Offset": 33340416, "Type": "IMAGE_OPTIMAL", "Size": 89088, "Usage": 7, "Name": "_defaultImage"}, 
+            {"Offset": 33429504, "Type": "IMAGE_OPTIMAL", "Size": 81920, "Usage": 12, "Name": "FB_dofTileCoc"}, 
+            {"Offset": 33511424, "Type": "IMAGE_OPTIMAL", "Size": 512, "Usage": 22, "Name": "FB_previousLuminance"}, 
+            {"Offset": 33511936, "Type": "FREE", "Size": 42496}
+          ]
+        }, 
+        "1": {
+          "MapRefCount": 0, 
+          "TotalBytes": 67108864, 
+          "UnusedBytes": 163328, 
+          "Allocations": 9, 
+          "UnusedRanges": 4, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "IMAGE_OPTIMAL", "Size": 22371328, "Usage": 7, "Name": "models/chess_board/Marble09_rgh.jpg"}, 
+            {"Offset": 22371328, "Type": "IMAGE_OPTIMAL", "Size": 22371328, "Usage": 7, "Name": "models/chess_board/Marble09_nrm.jpg"}, 
+            {"Offset": 44742656, "Type": "IMAGE_OPTIMAL", "Size": 10398208, "Usage": 7, "Name": "models/chess_materials/Louro_Freijo_normal.png"}, 
+            {"Offset": 55140864, "Type": "FREE", "Size": 512}, 
+            {"Offset": 55141376, "Type": "IMAGE_OPTIMAL", "Size": 846336, "Usage": 7, "Name": "models/chess_board/sapeli_normal.jpg"}, 
+            {"Offset": 55987712, "Type": "FREE", "Size": 512}, 
+            {"Offset": 55988224, "Type": "IMAGE_OPTIMAL", "Size": 5593600, "Usage": 7, "Name": "models/chess_materials/NORUS-Normal.jpg"}, 
+            {"Offset": 61581824, "Type": "FREE", "Size": 512}, 
+            {"Offset": 61582336, "Type": "IMAGE_OPTIMAL", "Size": 351232, "Usage": 7, "Name": "CODE_COLOR_1"}, 
+            {"Offset": 61933568, "Type": "IMAGE_OPTIMAL", "Size": 1081344, "Usage": 7, "Name": "chapel_specIbl.img"}, 
+            {"Offset": 63014912, "Type": "IMAGE_OPTIMAL", "Size": 1966080, "Usage": 20, "Name": "FB_ssao"}, 
+            {"Offset": 64980992, "Type": "IMAGE_OPTIMAL", "Size": 1966080, "Usage": 23, "Name": "FB_ssaoBlurredImage"}, 
+            {"Offset": 66947072, "Type": "FREE", "Size": 161792}
+          ]
+        }, 
+        "2": {
+          "MapRefCount": 0, 
+          "TotalBytes": 134217728, 
+          "UnusedBytes": 95854592, 
+          "Allocations": 3, 
+          "UnusedRanges": 2, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "IMAGE_OPTIMAL", "Size": 22371328, "Usage": 7, "Name": "models/chess_board/Marble09_disp.jpg"}, 
+            {"Offset": 22371328, "Type": "IMAGE_OPTIMAL", "Size": 10398208, "Usage": 7, "Name": "models/chess_materials/Louro_Freijo_diffuse.png"}, 
+            {"Offset": 32769536, "Type": "FREE", "Size": 512}, 
+            {"Offset": 32770048, "Type": "IMAGE_OPTIMAL", "Size": 5593600, "Usage": 7, "Name": "models/chess_materials/NORUS-Diffuse.jpg"}, 
+            {"Offset": 38363648, "Type": "FREE", "Size": 95854080}
+          ]
+        }
+      }, 
+      "DedicatedAllocations": [
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 16777216, "Usage": 36, "Name": "FB_shadowMap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 62914560, "Usage": 21, "Name": "FB_mainColor"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 62914560, "Usage": 29, "Name": "FB_gBufferLayer"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 62914560, "Usage": 29, "Name": "FB_gBufferLayer"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 62914560, "Usage": 20, "Name": "FB_visBuffer"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 62914560, "Usage": 37, "Name": "FB_viewDepth"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 23, "Name": "FB_mainColorResolvedImage"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 23, "Name": "FB_gBufferLayerResolvedImage0"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 23, "Name": "FB_gBufferLayerResolvedImage1"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 23, "Name": "FB_blurredImage"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 7864320, "Usage": 20, "Name": "FB_depthStencilResolvedImage"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 20, "Name": "FB_tempColor"}, 
+        {"Type": "UNKNOWN", "Size": 15728640, "Usage": 0, "Name": "FB_TempColorHeap"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 2798592, "Usage": 21, "Name": "FB_currentLuminance"}, 
+        {"Type": "BUFFER", "Size": 2751463424, "Usage": 655522, "Name": "VB"}, 
+        {"Type": "BUFFER", "Size": 67108864, "Usage": 655458, "Name": "IB"}, 
+        {"Type": "BUFFER", "Size": 481198080, "Usage": 1179648, "Name": "Scene AS"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 67141632, "Usage": 7, "Name": "chapel_env.img"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 50399744, "Usage": 7, "Name": "models/chess_board/marble.jpg"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 3932160, "Usage": 20, "Name": "FB_dofCoc"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 3932160, "Usage": 20, "Name": "FB_dofBokeh"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 3932160, "Usage": 20, "Name": "FB_dofBlur"}, 
+        {"Type": "IMAGE_OPTIMAL", "Size": 10706432, "Usage": 20, "Name": "FB_bloom"}
+      ]
+    }, 
+    "Type 2": {
+      "PreferredBlockSize": 268435456, 
+      "Blocks": {
+      }, 
+      "DedicatedAllocations": [
+      ]
+    }, 
+    "Type 3": {
+      "PreferredBlockSize": 268435456, 
+      "Blocks": {
+      }, 
+      "DedicatedAllocations": [
+        {"Type": "BUFFER", "Size": 629145600, "Usage": 1, "Name": "Texture Staging"}, 
+        {"Type": "BUFFER", "Size": 134217728, "Usage": 1, "Name": "Geo Staging"}
+      ]
+    }, 
+    "Type 4": {
+      "PreferredBlockSize": 268435456, 
+      "Blocks": {
+        "0": {
+          "MapRefCount": 3, 
+          "TotalBytes": 33554432, 
+          "UnusedBytes": 33456128, 
+          "Allocations": 3, 
+          "UnusedRanges": 1, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "ImageStatHistogram"}, 
+            {"Offset": 32768, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "ImageStatHistogram"}, 
+            {"Offset": 65536, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "ImageStatHistogram"}, 
+            {"Offset": 98304, "Type": "FREE", "Size": 33456128}
+          ]
+        }
+      }, 
+      "DedicatedAllocations": [
+        {"Type": "BUFFER", "Size": 44739248, "Usage": 34, "Name": "Writeback Buffer"}, 
+        {"Type": "BUFFER", "Size": 44739248, "Usage": 34, "Name": "Writeback Buffer"}, 
+        {"Type": "BUFFER", "Size": 44739248, "Usage": 34, "Name": "Writeback Buffer"}
+      ]
+    }, 
+    "Type 5": {
+      "PreferredBlockSize": 28049408, 
+      "Blocks": {
+        "1": {
+          "MapRefCount": 19, 
+          "TotalBytes": 7012352, 
+          "UnusedBytes": 128, 
+          "Allocations": 19, 
+          "UnusedRanges": 1, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 1920000, "Usage": 34, "Name": "Surface"}, 
+            {"Offset": 1920000, "Type": "BUFFER", "Size": 1920000, "Usage": 34, "Name": "Surface"}, 
+            {"Offset": 3840000, "Type": "BUFFER", "Size": 2400000, "Usage": 34, "Name": "SurfaceId"}, 
+            {"Offset": 6240000, "Type": "BUFFER", "Size": 233472, "Usage": 34, "Name": "Material"}, 
+            {"Offset": 6473472, "Type": "BUFFER", "Size": 233472, "Usage": 34, "Name": "Material"}, 
+            {"Offset": 6706944, "Type": "BUFFER", "Size": 233472, "Usage": 34, "Name": "Material"}, 
+            {"Offset": 6940416, "Type": "BUFFER", "Size": 8192, "Usage": 34, "Name": "Light"}, 
+            {"Offset": 6948608, "Type": "BUFFER", "Size": 8192, "Usage": 34, "Name": "Light"}, 
+            {"Offset": 6956800, "Type": "BUFFER", "Size": 8192, "Usage": 34, "Name": "Light"}, 
+            {"Offset": 6964992, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "Particle"}, 
+            {"Offset": 6997760, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 6999808, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7001856, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7003904, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7005952, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7008000, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7010048, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7012096, "Type": "BUFFER", "Size": 64, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 7012160, "Type": "BUFFER", "Size": 64, "Usage": 16, "Name": "ImageStatParms"}, 
+            {"Offset": 7012224, "Type": "FREE", "Size": 128}
+          ]
+        }, 
+        "0": {
+          "MapRefCount": 66, 
+          "TotalBytes": 3506176, 
+          "UnusedBytes": 347872, 
+          "Allocations": 66, 
+          "UnusedRanges": 2, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 256, "Usage": 16, "Name": "Globals"}, 
+            {"Offset": 256, "Type": "BUFFER", "Size": 256, "Usage": 16, "Name": "Globals"}, 
+            {"Offset": 512, "Type": "BUFFER", "Size": 256, "Usage": 16, "Name": "Globals"}, 
+            {"Offset": 768, "Type": "BUFFER", "Size": 33120, "Usage": 34, "Name": "View"}, 
+            {"Offset": 33888, "Type": "BUFFER", "Size": 33120, "Usage": 34, "Name": "View"}, 
+            {"Offset": 67008, "Type": "BUFFER", "Size": 33120, "Usage": 34, "Name": "View"}, 
+            {"Offset": 100128, "Type": "BUFFER", "Size": 1920000, "Usage": 34, "Name": "Surface"}, 
+            {"Offset": 2020128, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "Particle"}, 
+            {"Offset": 2052896, "Type": "BUFFER", "Size": 32768, "Usage": 34, "Name": "Particle"}, 
+            {"Offset": 2085664, "Type": "FREE", "Size": 224}, 
+            {"Offset": 2085888, "Type": "BUFFER", "Size": 640000, "Usage": 655360, "Name": "Scene AS"}, 
+            {"Offset": 2725888, "Type": "BUFFER", "Size": 320000, "Usage": 34, "Name": "Scene AS"}, 
+            {"Offset": 3045888, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3047936, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3049984, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3052032, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3054080, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3056128, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3058176, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3060224, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3062272, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3064320, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3066368, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3068416, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3070464, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3072512, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3074560, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3076608, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3078656, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3080704, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3082752, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3084800, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3086848, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3088896, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3090944, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3092992, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3095040, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3097088, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3099136, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3101184, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3103232, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3105280, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3107328, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3109376, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3111424, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3113472, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3115520, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3117568, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3119616, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3121664, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3123712, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3125760, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3127808, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3129856, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3131904, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3133952, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3136000, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3138048, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3140096, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3142144, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3144192, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3146240, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3148288, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3150336, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3152384, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3154432, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "Resource buffer"}, 
+            {"Offset": 3156480, "Type": "BUFFER", "Size": 2048, "Usage": 16, "Name": "ImguiCallbackBuffer"}, 
+            {"Offset": 3158528, "Type": "FREE", "Size": 347648}
+          ]
+        }, 
+        "2": {
+          "MapRefCount": 2, 
+          "TotalBytes": 14024704, 
+          "UnusedBytes": 9224704, 
+          "Allocations": 2, 
+          "UnusedRanges": 1, 
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 2400000, "Usage": 34, "Name": "SurfaceId"}, 
+            {"Offset": 2400000, "Type": "BUFFER", "Size": 2400000, "Usage": 34, "Name": "SurfaceId"}, 
+            {"Offset": 4800000, "Type": "FREE", "Size": 9224704}
+          ]
+        }
+      }, 
+      "DedicatedAllocations": [
+      ]
+    }
+  }, 
+  "CustomPools": {
+  }
+}

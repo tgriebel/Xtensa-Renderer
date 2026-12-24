@@ -14,6 +14,7 @@
 #endif
 
 #include <SysCore/log.h>
+#include <SysCore/systemUtils.h>
 #include "../render_core/debugMenu.h"
 #include "../render_core/gpuTimerPool.h"
 #include "../render_core/schedule.h"
@@ -459,6 +460,14 @@ void DrawSceneDebugMenu()
 				( unsigned long long )( total.allocationBytes / ( 1024 * 1024 ) ), ( unsigned long long )( total.blockBytes / ( 1024 * 1024 ) ),
 				total.allocationCount, total.blockCount );
 			LogMsg( logSeverity_t::Info, "=============================" );
+
+#if VMA_STATS_STRING_ENABLED
+			char* detailedStats = nullptr;
+			vmaBuildStatsString( AllocatorMemory::GetVmaAllocator(), &detailedStats, VK_TRUE );
+			SysCore::WriteTextFile( "vma_dump.json", detailedStats );
+			vmaFreeStatsString( AllocatorMemory::GetVmaAllocator(), detailedStats );
+			LogMsg( logSeverity_t::Info, "Detailed per-allocation VMA stats written to vma_dump.json" );
+#endif
 		}
 
 		ImGui::Checkbox( "Is Textured", &g_imguiControls.isTextured );

@@ -76,8 +76,8 @@ const uint32_t	MaxMipMaps						= 16;
 const uint32_t	Max2DViews						= 2;			// TODO: No max for specific view types
 const uint32_t	Max3DViews						= 7;			// TODO: No max for specific view types
 const uint32_t	MaxModels						= 1024;
-const uint32_t	MaxVertices						= 0x00FFFFFF;
-const uint32_t	MaxIndices						= 0x00FFFFFF;
+const uint32_t	MaxVertices						= 2097152;
+const uint32_t	MaxIndices						= 3 * MaxVertices;
 const uint32_t	MaxSurfacesDescriptors			= 1;
 const uint32_t	MaxCodeImages					= 8;
 const uint64_t	MaxSharedMemory					= MB( 1024 );
@@ -103,8 +103,6 @@ const std::string BakePath = ".\\baked\\";
 const std::string BakedModelExtension = ".mdl.bin";
 const std::string BakedTextureExtension = ".img.bin";
 const std::string BakedMaterialExtension = ".mtl.bin";
-
-uint32_t Hash( const uint8_t* bytes, const uint32_t sizeBytes );
 
 #define THROW_ERROR( MESSAGE ) \
 	do { \
