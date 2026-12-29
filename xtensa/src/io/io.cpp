@@ -615,32 +615,89 @@ static Material TranslateGltfMaterial( AssetManager& assets, const cgltf_materia
                                         const cgltf_data* data, const std::vector<std::string>& imageKeys )
 {
 	Material outMaterial;
-
-	if ( mat.alpha_mode == cgltf_alpha_mode_blend )
-	{
-		outMaterial.AddShader( DRAWPASS_TRANS, AssetLib<GpuProgram>::Handle( "LitTrans" ) );
-	}
-	else
-	{
-		outMaterial.AddShader( DRAWPASS_SHADOW, AssetLib<GpuProgram>::Handle( "Shadow" ) );
-		outMaterial.AddShader( DRAWPASS_PREPASS,  AssetLib<GpuProgram>::Handle( "Prepass" ) );
-		outMaterial.AddShader( DRAWPASS_OPAQUE, AssetLib<GpuProgram>::Handle( "LitOpaque" ) );
-	}
-	outMaterial.AddShader( DRAWPASS_DEBUG_WIREFRAME, AssetLib<GpuProgram>::Handle( "Debug" ) );
-	outMaterial.AddShader( DRAWPASS_DEBUG_3D,        AssetLib<GpuProgram>::Handle( "DebugSolid" ) );
+	materialParms_t& parms = outMaterial.GetParms();
 
 	outMaterial.usage = materialUsage_t::MATERIAL_USAGE_GGX;
 
-	if ( mat.has_pbr_metallic_roughness )
+	if( mat.has_pbr_metallic_roughness )
 	{
-		AddGltfTexture( outMaterial, assets, mat.pbr_metallic_roughness.base_color_texture,         GGX_ALBEDO_MAP_SLOT,   data, imageKeys );
+		parms.albedo = rgb32_t( mat.pbr_metallic_roughness.base_color_factor[ 0 ],
+			mat.pbr_metallic_roughness.base_color_factor[ 1 ],
+			mat.pbr_metallic_roughness.base_color_factor[ 2 ] );
+		parms.opacity = mat.pbr_metallic_roughness.base_color_factor[ 3 ];
+		parms.roughness = mat.pbr_metallic_roughness.roughness_factor;
+		parms.metalness = mat.pbr_metallic_roughness.metallic_factor;
+	}
+
+	parms.Ke = rgb32_t( mat.emissive_factor[ 0 ], mat.emissive_factor[ 1 ], mat.emissive_factor[ 2 ] );
+
+	if( mat.has_ior )
+	{
+		parms.ior = mat.ior.ior;
+	}
+
+	if( mat.has_clearcoat )
+	{
+		parms.clearcoatWeight = mat.clearcoat.clearcoat_factor;
+		parms.clearcoatRoughness = mat.clearcoat.clearcoat_roughness_factor;
+	}
+
+	if( mat.has_sheen )
+	{
+		parms.sheenColor = rgb32_t( mat.sheen.sheen_color_factor[ 0 ],
+			mat.sheen.sheen_color_factor[ 1 ],
+			mat.sheen.sheen_color_factor[ 2 ] );
+		parms.sheenRoughness = mat.sheen.sheen_roughness_factor;
+	}
+
+	if( mat.has_anisotropy )
+	{
+		parms.anisotropy = mat.anisotropy.anisotropy_strength;
+		parms.anisotropyRotation = mat.anisotropy.anisotropy_rotation;
+	}
+
+	if( mat.has_pbr_metallic_roughness )
+	{
+		AddGltfTexture( outMaterial, assets, mat.pbr_metallic_roughness.base_color_texture, GGX_ALBEDO_MAP_SLOT, data, imageKeys );
 		AddGltfTexture( outMaterial, assets, mat.pbr_metallic_roughness.metallic_roughness_texture, GGX_METALLIC_MAP_SLOT, data, imageKeys );
 		AddGltfTexture( outMaterial, assets, mat.pbr_metallic_roughness.metallic_roughness_texture, GGX_ROUGHNESS_MAP_SLOT, data, imageKeys );
 	}
 
-	AddGltfTexture( outMaterial, assets, mat.normal_texture,     GGX_NORMAL_MAP_SLOT,   data, imageKeys );
-	AddGltfTexture( outMaterial, assets, mat.occlusion_texture,  GGX_AO_MAP_SLOT,       data, imageKeys );
-	AddGltfTexture( outMaterial, assets, mat.emissive_texture,   GGX_EMISSIVE_MAP_SLOT, data, imageKeys );
+	AddGltfTexture( outMaterial, assets, mat.normal_texture, GGX_NORMAL_MAP_SLOT, data, imageKeys );
+	AddGltfTexture( outMaterial, assets, mat.occlusion_texture, GGX_AO_MAP_SLOT, data, imageKeys );
+	AddGltfTexture( outMaterial, assets, mat.emissive_texture, GGX_EMISSIVE_MAP_SLOT, data, imageKeys );
+
+	// Translate glass materials
+	if ( mat.has_transmission && mat.transmission.transmission_factor > 0.0f )
+	{
+		outMaterial.AddShader( DRAWPASS_TRANS,				AssetLib<GpuProgram>::Handle( "Glass" ) );
+		outMaterial.AddShader( DRAWPASS_DEBUG_WIREFRAME,	AssetLib<GpuProgram>::Handle( "Debug" ) );
+		outMaterial.AddShader( DRAWPASS_DEBUG_3D,			AssetLib<GpuProgram>::Handle( "DebugSolid" ) );
+
+		parms.opacity				= 1.0f; // Glass samples from a screen-buffer buffer for refraction, but the rastered pixels are opaque
+		parms.ior					= mat.has_ior ? mat.ior.ior : 1.0f;
+		parms.roughness				= mat.has_pbr_metallic_roughness ? mat.pbr_metallic_roughness.roughness_factor : 0.0f;
+		parms.metalness				= mat.has_pbr_metallic_roughness ? mat.pbr_metallic_roughness.metallic_factor : 0.0f;
+		parms.transmissionFactor	= mat.transmission.transmission_factor;
+
+		return outMaterial;
+	}
+
+	// Transparent Materials
+	if( mat.alpha_mode == cgltf_alpha_mode_blend )
+	{
+		outMaterial.AddShader( DRAWPASS_TRANS, AssetLib<GpuProgram>::Handle( "LitTrans" ) );
+	}
+	// Opaque Materials
+	else
+	{
+		outMaterial.AddShader( DRAWPASS_SHADOW, AssetLib<GpuProgram>::Handle( "Shadow" ) );
+		outMaterial.AddShader( DRAWPASS_PREPASS, AssetLib<GpuProgram>::Handle( "Prepass" ) );
+		outMaterial.AddShader( DRAWPASS_OPAQUE, AssetLib<GpuProgram>::Handle( "LitOpaque" ) );
+	}
+
+	outMaterial.AddShader( DRAWPASS_DEBUG_WIREFRAME, AssetLib<GpuProgram>::Handle( "Debug" ) );
+	outMaterial.AddShader( DRAWPASS_DEBUG_3D,        AssetLib<GpuProgram>::Handle( "DebugSolid" ) );
 
 	if ( mat.has_clearcoat )
 	{
@@ -661,44 +718,6 @@ static Material TranslateGltfMaterial( AssetManager& assets, const cgltf_materia
 
 	if ( mat.has_transmission ) {
 		AddGltfTexture( outMaterial, assets, mat.transmission.transmission_texture, GGX_TRANSMISSION_MAP_SLOT, data, imageKeys );
-	}
-
-	materialParms_t& parms = outMaterial.GetParms();
-
-	if ( mat.has_pbr_metallic_roughness )
-	{
-		parms.albedo	= rgb32_t( mat.pbr_metallic_roughness.base_color_factor[ 0 ],
-		                           mat.pbr_metallic_roughness.base_color_factor[ 1 ],
-		                           mat.pbr_metallic_roughness.base_color_factor[ 2 ] );
-		parms.opacity	= mat.pbr_metallic_roughness.base_color_factor[ 3 ];
-		parms.roughness	= mat.pbr_metallic_roughness.roughness_factor;
-		parms.metalness	= mat.pbr_metallic_roughness.metallic_factor;
-	}
-
-	parms.Ke = rgb32_t( mat.emissive_factor[ 0 ], mat.emissive_factor[ 1 ], mat.emissive_factor[ 2 ] );
-
-	if ( mat.has_ior ) {
-		parms.ior = mat.ior.ior;
-	}
-
-	if ( mat.has_clearcoat )
-	{
-		parms.clearcoatWeight = mat.clearcoat.clearcoat_factor;
-		parms.clearcoatRoughness = mat.clearcoat.clearcoat_roughness_factor;
-	}
-
-	if ( mat.has_sheen )
-	{
-		parms.sheenColor = rgb32_t( mat.sheen.sheen_color_factor[ 0 ],
-									mat.sheen.sheen_color_factor[ 1 ],
-									mat.sheen.sheen_color_factor[ 2 ] );
-		parms.sheenRoughness = mat.sheen.sheen_roughness_factor;
-	}
-
-	if ( mat.has_anisotropy )
-	{
-		parms.anisotropy         = mat.anisotropy.anisotropy_strength;
-		parms.anisotropyRotation = mat.anisotropy.anisotropy_rotation;
 	}
 
 	return outMaterial;
