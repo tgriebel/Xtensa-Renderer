@@ -102,7 +102,8 @@ psOutput_t PSMain( vsToPsInterpolators input )
 
     const float3 kD = EvaluateDiffuseAmbient( globalCubemaps[ diffuseIBL ], surfaceInput );
     const float3 specularAmbient = EvaluateSpecularAmbient( globalCubemaps[ specularIBL ], globalTextures[ brdfLutId ], surfaceInput );
-    const float3 specular = ( surfaceInput.roughness == 0.0f ) ? rtReflectionSample : specularAmbient;
+    const float3 specular = lerp( rtReflectionSample, specularAmbient, smoothstep( 0.0f, 0.5f, surfaceInput.roughness ) );
+    
     //const float3 specular = specularAmbient;
 
     const float3 ambient = ( kD * ssaoSample + specular ) * surfaceInput.ao;
