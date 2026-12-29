@@ -1175,7 +1175,19 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		prePassFbInfo.depthStencil = resources->depthStencilImage;
 		prePassFbInfo.stencil = &resources->stencilImageView;
 
-		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_PREPASS, DRAWPASS_PREPASS, prePassFbInfo ) );
+		clearColorTransition_t prePassClearTransition = {};
+		prePassClearTransition.clearColor0 = true;
+		prePassClearTransition.color0 = vec4f( 0.0f, 0.0f, 0.0f, 1.0f );
+		prePassClearTransition.clearColor1 = true;
+		prePassClearTransition.color1 = vec4f( 1.0f, 0.0f, 1.0f, 1.0f );
+		prePassClearTransition.clearColor2 = true;
+		prePassClearTransition.color2 = vec4f( 1.0f, 0.0f, 1.0f, 1.0f );
+		prePassClearTransition.clearDepth = true;
+		prePassClearTransition.depthValue = 0.0f;
+		prePassClearTransition.clearStencil = true;
+		prePassClearTransition.stencilValue = 0;
+
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_PREPASS, DRAWPASS_PREPASS, prePassFbInfo, prePassClearTransition ) );
 	}
 
 	// Visibility buffer to GBuffer conversion
@@ -1267,7 +1279,11 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		mainFbInfo.depthStencil = resources->depthStencilImage;
 		mainFbInfo.stencil = &resources->stencilImageView;
 
-		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_MAIN_END, mainFbInfo ) );
+		clearColorTransition_t mainPassClearTransition = { };
+		mainPassClearTransition.clearColor0 = true;
+		mainPassClearTransition.color0 = vec4f( 1.0f, 0.0f, 1.0f, 1.0f );
+
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_MAIN_END, mainFbInfo, mainPassClearTransition ) );
 	}
 
 	if( config.useCubeViews )

@@ -102,11 +102,7 @@ public:
 		Init( view, begin, end );
 	}
 
-	RenderTask( RenderView* view, drawPass_t begin, drawPass_t end, const frameBufferCreateInfo_t& fbInfo )
-	{
-		Init( view, begin, end );
-		CreateFrameBuffer( fbInfo );
-	}
+	RenderTask( RenderView* view, drawPass_t begin, drawPass_t end, const frameBufferCreateInfo_t& fbInfo, const clearColorTransition_t& clearTransition = { } );
 
 	~RenderTask()
 	{

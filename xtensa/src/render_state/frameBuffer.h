@@ -7,6 +7,7 @@
 #include "rhi.h"
 #include "../asset_types/image.h"
 #include "../render_resources/imageView.h"
+#include <GfxCore/math/vector.h>
 
 
 enum renderPassAttachmentMask_t : uint8_t
@@ -93,8 +94,21 @@ static_assert( sizeof( imageFmt_t ) == 1, "Bits overflowed" );
 static_assert( sizeof( renderPassAttachmentBits_t ) == 2, "Bits overflowed" );
 static_assert( sizeof( renderPassTransition_t ) == 1, "Bits overflowed" );
 
-static const uint32_t PassPermBits = 6;
-static const uint32_t PassPermCount = ( 1 << PassPermBits );
+
+struct clearColorTransition_t
+{
+	bool		clearColor0;
+	bool		clearColor1;
+	bool		clearColor2;
+	bool		clearDepth;
+	bool		clearStencil;
+
+	vec4f		color0;
+	vec4f		color1;
+	vec4f		color2;
+	float		depthValue;
+	uint32_t	stencilValue;
+};
 
 
 struct scissor_t

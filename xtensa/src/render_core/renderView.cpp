@@ -204,15 +204,32 @@ void RenderView::Init( const renderViewCreateInfo_t& info )
 	}
 
 	m_transitionState = info.transition;
-	
-	m_clearImage = info.clear;
+
 	m_finalizeImage = info.finalize;
 
-	if( m_clearImage )
+	clearColorTransition_t clearTransition = {};
+	if( info.clear )
 	{
-		m_clearColor = info.clearColor;
-		m_clearDepth = info.clearDepth;
-		m_clearStencil = info.clearStencil;
+		clearTransition.clearColor0 = true;
+		clearTransition.clearColor1 = true;
+		clearTransition.clearColor2 = true;
+		clearTransition.color0 = info.clearColor;
+		clearTransition.color1 = info.clearColor;
+		clearTransition.color2 = info.clearColor;
+		clearTransition.clearDepth = true;
+		clearTransition.depthValue = info.clearDepth;
+		clearTransition.clearStencil = true;
+		clearTransition.stencilValue = info.clearStencil;
+	}
+
+	for ( uint32_t multiViewIndex = 0; multiViewIndex < m_multiViewCount; ++multiViewIndex )
+	{
+		for ( uint32_t passIx = beginPass; passIx <= endPass; ++passIx )
+		{
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
+			pass->SetClear( info.clear );
+			pass->SetClearTransition( clearTransition );
+		}
 	}
 }
 
@@ -352,6 +369,24 @@ void RenderView::SetDrawPassFB( FrameBuffer* fb, const uint32_t passBeginIx, con
 }
 
 
+void RenderView::SetDrawPassClearTransition( const clearColorTransition_t& transition, const uint32_t passBeginIx, const uint32_t passEndIx )
+{
+	const uint32_t multiViewCount = GetMultiViewCount();
+	for( uint32_t multiViewIndex = 0; multiViewIndex < multiViewCount; ++multiViewIndex )
+	{
+		for( uint32_t passIx = passBeginIx; passIx <= passEndIx; ++passIx )
+		{
+			DrawPass* pass = m_passes[ multiViewIndex ][ passIx ];
+			if( pass == nullptr )
+			{
+				continue;
+			}
+			pass->SetClearTransition( transition );
+		}
+	}
+}
+
+
 void RenderView::SetViewRect( const int32_t x, const int32_t y, const uint32_t width, const uint32_t height )
 {
 	m_viewport.x = x;
@@ -398,30 +433,6 @@ renderPassTransition_t RenderView::TransitionState() const
 bool RenderView::Finalize() const
 {
 	return m_finalizeImage;
-}
-
-
-bool RenderView::Clear() const
-{
-	return m_clearImage;
-}
-
-
-const vec4f& RenderView::ClearColor() const
-{
-	return m_clearColor;
-}
-
-
-float RenderView::ClearDepth() const
-{
-	return m_clearDepth;
-}
-
-
-uint32_t RenderView::ClearStencil() const
-{
-	return m_clearStencil;
 }
 
 

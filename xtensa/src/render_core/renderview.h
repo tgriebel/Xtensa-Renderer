@@ -70,10 +70,7 @@ private:
 	DrawPass*				m_passes[ MaxMultiViews ][ DRAWPASS_COUNT ];
 	DrawGroup				m_drawGroup[ DRAWPASS_COUNT ]; // TODO: Make per-multiView
 
-	vec4f					m_clearColor;
-	float					m_clearDepth;
 	vec3f					m_viewOrigin;
-	uint32_t				m_clearStencil;
 	renderPassTransition_t	m_transitionState;
 	viewport_t				m_viewport;
 	mat4x4f					m_viewMatrices[ MaxMultiViews ];
@@ -90,7 +87,6 @@ private:
 	uint64_t				m_lastResizeFrame = ~0u;
 	bool					m_committed;
 	bool					m_isCubeView;
-	bool					m_clearImage;
 	bool					m_finalizeImage;
 
 	std::vector<CullMethod*> m_cullMethods;
@@ -116,10 +112,6 @@ public:
 	drawPass_t				ViewRegionPassEnd() const;
 	renderPassTransition_t	TransitionState() const;
 	bool					Finalize() const;
-	bool					Clear() const;
-	const vec4f&			ClearColor() const;
-	float					ClearDepth() const;
-	uint32_t				ClearStencil() const;
 
 	void					SetCamera( const Camera& camera, const bool reverseZ = true, const uint32_t multiView = 0 );
 	void					SetCamera2D( const Camera& camera, const vec4f& frame, const uint32_t multiView = 0 );
@@ -142,6 +134,7 @@ public:
 	uint32_t				GetMultiViewCount() const;
 
 	void					SetDrawPassFB( FrameBuffer* fb, const uint32_t passBeginIx, const uint32_t passEndIx );
+	void					SetDrawPassClearTransition( const clearColorTransition_t& transition, const uint32_t passBeginIx, const uint32_t passEndIx );
 
 
 	inline const DrawGroup*	GetDrawGroup( const uint32_t index ) const

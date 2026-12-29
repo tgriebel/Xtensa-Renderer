@@ -67,7 +67,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 	renderPassTransition_t transitionState = m_renderView->TransitionState();
 
-	transitionState.flags.clear = m_renderView->Clear() && startOnFirstPass;
+	transitionState.flags.clear = pass->Clear() && startOnFirstPass;
 	transitionState.flags.store = true;
 
 	// If this is the first write to the backbuffer then it needs to transition from the present state
@@ -80,28 +80,38 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 
 	const uint32_t colorAttachmentsCount = fb->ColorLayerCount();
 
-	const VkAttachmentLoadOp  loadOp  = transitionState.flags.clear ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
 	const VkAttachmentStoreOp storeOp = transitionState.flags.store ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-	VkClearValue clearColor = {};
+	const clearColorTransition_t& clearTransition = pass->GetClearTransition();
+
 	VkClearValue clearDepth = {};
-	if ( transitionState.flags.clear )
+	if ( clearTransition.clearDepth || clearTransition.clearStencil )
 	{
-		const vec4f c = m_renderView->ClearColor();
-		clearColor.color = { c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ] };
-		clearDepth.depthStencil = { m_renderView->ClearDepth(), m_renderView->ClearStencil() };
+		clearDepth.depthStencil = { clearTransition.depthValue, clearTransition.stencilValue };
 	}
 
 	const Image* colorImages[ 3 ] = { fb->GetColor(), fb->GetColor1(), fb->GetColor2() };
+	const bool clearColorFlags[ 3 ] = { clearTransition.clearColor0, clearTransition.clearColor1, clearTransition.clearColor2 };
+	const vec4f clearColors[ 3 ] = { clearTransition.color0, clearTransition.color1, clearTransition.color2 };
+
 	VkRenderingAttachmentInfo colorAttachments[ 3 ] = {};
 	for ( uint32_t i = 0; i < colorAttachmentsCount; ++i )
 	{
-		colorAttachments[ i ].sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-		colorAttachments[ i ].imageView   = colorImages[ i ]->gpuImage->GetVkImageView( context.bufferId );
-		colorAttachments[ i ].imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-		colorAttachments[ i ].loadOp      = loadOp;
-		colorAttachments[ i ].storeOp     = storeOp;
-		colorAttachments[ i ].clearValue  = clearColor;
+		const bool clearThisAttachment = clearColorFlags[ i ];
+
+		colorAttachments[ i ].sType			= VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+		colorAttachments[ i ].imageView		= colorImages[ i ]->gpuImage->GetVkImageView( context.bufferId );
+		colorAttachments[ i ].imageLayout	= VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+		colorAttachments[ i ].loadOp		= clearThisAttachment ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+		colorAttachments[ i ].storeOp		= storeOp;
+
+		VkClearValue attachmentClearColor = {};
+		if ( clearThisAttachment )
+		{
+			const vec4f& c = clearColors[ i ];
+			attachmentClearColor.color = { c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ] };
+		}
+		colorAttachments[ i ].clearValue = attachmentClearColor;
 	}
 
 	VkRenderingAttachmentInfo depthAttachment = {};
@@ -111,7 +121,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 		depthAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
 		depthAttachment.imageView   = fb->GetDepthStencil()->gpuImage->GetVkImageView( context.bufferId );
 		depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-		depthAttachment.loadOp      = loadOp;
+		depthAttachment.loadOp      = clearTransition.clearDepth ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
 		depthAttachment.storeOp     = storeOp;
 		depthAttachment.clearValue  = clearDepth;
 	}
@@ -123,7 +133,7 @@ void RenderTask::RenderViewSurfaces( GfxCmdList* cmdContext, const uint32_t mult
 		stencilAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
 		stencilAttachment.imageView   = fb->GetDepthStencil()->gpuImage->GetVkImageView( context.bufferId );
 		stencilAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-		stencilAttachment.loadOp      = loadOp;
+		stencilAttachment.loadOp      = clearTransition.clearStencil ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
 		stencilAttachment.storeOp     = storeOp;
 		stencilAttachment.clearValue  = clearDepth;
 	}
@@ -352,6 +362,15 @@ void RenderTask::Init( RenderView* view, drawPass_t begin, drawPass_t end )
 		}
 	} );
 #endif
+}
+
+
+RenderTask::RenderTask( RenderView* view, drawPass_t begin, drawPass_t end, const frameBufferCreateInfo_t& fbInfo, const clearColorTransition_t& clearTransition )
+{
+	Init( view, begin, end );
+	CreateFrameBuffer( fbInfo );
+
+	m_renderView->SetDrawPassClearTransition( clearTransition, m_beginPass, m_endPass );
 }
 
 

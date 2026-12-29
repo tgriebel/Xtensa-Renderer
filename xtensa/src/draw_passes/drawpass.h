@@ -15,9 +15,12 @@ class ResourceContext;
 class DrawPass
 {
 private:
-	scissor_t			m_scissor;
-	viewport_t			m_viewport;
-	FrameBuffer*		m_fb;
+	scissor_t				m_scissor;
+	viewport_t				m_viewport;
+	FrameBuffer*			m_fb;
+
+	bool					m_applyClear = false;
+	clearColorTransition_t	m_clearTransition = {};
 
 protected:
 	const char*			m_name;
@@ -32,30 +35,40 @@ public:
 	virtual void FrameBegin( const ResourceContext* resources ) = 0;
 	virtual void FrameEnd() = 0;
 
+
 	inline void Resize()
 	{
 		SetFrameBuffer( m_fb );
 	}
 
+
+	[[nodiscard]]
 	inline drawPass_t Type() const
 	{
 		return m_passId;
 	}
 
+
+	[[nodiscard]]
 	inline const char* Name() const
 	{
 		return m_name;
 	}
 
+
+	[[nodiscard]]
 	inline gfxStateBits_t StateBits() const
 	{
 		return m_stateBits;
 	}
 
+
+	[[nodiscard]]
 	inline imageSamples_t SampleRate() const
 	{
 		return m_sampleRate;
 	}
+
 
 	void SetFrameBuffer( FrameBuffer* frameBuffer )
 	{
@@ -81,6 +94,7 @@ public:
 		m_scissor.height = m_viewport.height;
 	}
 
+
 	inline void SetViewport( const int32_t x, const int32_t y, const uint32_t width, const uint32_t height )
 	{
 		m_viewport.x = x;
@@ -89,10 +103,13 @@ public:
 		m_viewport.height = height;
 	}
 
+
+	[[nodiscard]]
 	inline const viewport_t& GetViewport() const
 	{
 		return m_viewport;
 	}
+
 
 	inline void SetScissor( const int32_t x, const int32_t y, const uint32_t width, const uint32_t height )
 	{
@@ -102,21 +119,54 @@ public:
 		m_scissor.height = height;
 	}
 
+
+	[[nodiscard]]
 	inline const scissor_t& GetScissor() const
 	{
 		return m_scissor;
 	}
 
+
+	[[nodiscard]]
 	inline const FrameBuffer* GetFrameBuffer() const
 	{
 		return m_fb;
 	}
 
+
+	[[nodiscard]]
 	inline FrameBuffer* GetFrameBuffer()
 	{
 		return m_fb;
 	}
 
+
+	inline void SetClear( const bool clear )
+	{
+		m_applyClear = clear;
+	}
+
+
+	inline bool Clear() const
+	{
+		return m_applyClear;
+	}
+
+
+	inline void SetClearTransition( const clearColorTransition_t& transition )
+	{
+		m_clearTransition = transition;
+	}
+
+
+	[[nodiscard]]
+	inline const clearColorTransition_t& GetClearTransition() const
+	{
+		return m_clearTransition;
+	}
+
+
+	[[nodiscard]]
 	inline bool NeedsMrt() const
 	{
 		return HasFlags( m_stateBits, GFX_STATE_MRT_ENABLE ) && ( GetFrameBuffer()->ColorLayerCount() > 1 );
