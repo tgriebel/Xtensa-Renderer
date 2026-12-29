@@ -98,7 +98,7 @@ psOutput_t PSMain( vsToPsInterpolators input )
     Texture2D rtReflectionImage = localTextures[ 4 ]; // FIXME: Index should come from globals and determined CPU-side
 
     const float ssaoSample = ssaoImage.Sample( bilinearSamplerClampEdge, pixelUV ).r;
-    const float3 rtReflectionSample = rtReflectionImage.Sample( bilinearSamplerClampEdge, pixelUV ).rgb;
+    const float3 rtReflectionSample = rtReflectionImage.Load( int3( input.pos.xy, 0 ) ).rgb;
 
     const float3 kD = EvaluateDiffuseAmbient( globalCubemaps[ diffuseIBL ], surfaceInput );
     const float3 specularAmbient = EvaluateSpecularAmbient( globalCubemaps[ specularIBL ], globalTextures[ brdfLutId ], surfaceInput );
