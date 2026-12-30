@@ -66,6 +66,7 @@ public:
 	Image*					gBufferLayerResolvedImage0;
 	Image*					gBufferLayerResolvedImage1;
 	Image*					bloom;
+	Image*					postOpaqueDownsample;
 	Image*					blurredImage;
 	Image*					tempColorImage;
 	Image*					previousLum;
@@ -106,6 +107,7 @@ public:
 		gBufferLayerResolvedImage1 = NextImage();
 		blurredImage = NextImage();
 		bloom = NextImage();
+		postOpaqueDownsample = NextImage();
 		tempColorImage = NextImage();
 		previousLum = NextImage();
 		currentLum = NextImage();

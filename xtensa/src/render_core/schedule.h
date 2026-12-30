@@ -49,6 +49,7 @@ struct availableTasks_t
 	SubScheduleTask*	dof								= nullptr;
 	CopyImageTask*		copyPreviousLuminance			= nullptr;
 	ImageMipTask*		luminanceSceneAvg				= nullptr;
+	ResolveImageTask*	resolvePostOpaqueImage			= nullptr;
 	ImageMipTask*		mipTask							= nullptr;
 	ImageMipTask*		bloomDownsampleTask				= nullptr;
 	ImageMipTask*		bloomUpsampleTask				= nullptr;

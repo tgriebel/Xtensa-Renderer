@@ -1406,12 +1406,12 @@ void Renderer::CreateFramebuffers()
 		);
 	}
 
-	// Post-Scene Render Images
+	// Main Render Images
 	{
 		imageInfo_t info{};
 		info.width = width;
 		info.height = height;
-		info.mipLevels = MipCount( info.width, info.height );
+		info.mipLevels = 1;
 		info.layers = 1;
 		info.subsamples = IMAGE_SMP_1;
 		info.fmt = resources.mainColorImage->info.fmt;
@@ -1508,6 +1508,24 @@ void Renderer::CreateFramebuffers()
 		heapRef.tiling = IMAGE_TILING_MORTON;
 
 		resources.tempColorImageHeap.Create( "FB_TempColorHeap", heapRef, GPU_IMAGE_RW, resourceLifeTime_t::RESIZE );
+	}
+
+	// Downsampled Post-Opaque
+	{
+		imageInfo_t info{ };
+		info.width = width;
+		info.height = height;
+		info.mipLevels = MipCount( info.width, info.height );
+		info.layers = 1;
+		info.subsamples = IMAGE_SMP_1;
+		info.fmt = resources.mainColorImage->info.fmt;
+		info.type = IMAGE_TYPE_2D;
+		info.tiling = resources.mainColorImage->info.tiling;
+
+		resources.postOpaqueDownsample->Create(
+			info,
+			"FB_postOpaqueDownsample", GPU_IMAGE_RW | GPU_IMAGE_TRANSFER, lifeTime
+		);
 	}
 
 	// Luminance MIP-chain

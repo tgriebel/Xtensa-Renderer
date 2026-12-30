@@ -886,13 +886,33 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 
 	if( config.downsampleScene )
 	{
+		// Copy post-opaque image for reflections
+		{
+			resolveTaskCreateInfo_t info{};
+			info.count = 1;
+			info.context = renderContext;
+			info.resources = resources;
+			info.resolves[ 0 ].info.src = resources->mainColorImage;
+			info.resolves[ 0 ].info.dst = resources->postOpaqueDownsample;
+			info.resolves[ 0 ].info.mode = resolveMode_t::AVERAGE;
+			info.resolves[ 0 ].info.baseArray = 0;
+			info.resolves[ 0 ].info.arrayCount = 1;
+			info.resolves[ 0 ].info.baseMip = 0;
+			info.resolves[ 0 ].info.transitionSourceFromWrite = false;
+			info.resolves[ 0 ].info.writeSourceAfterResolve = false;
+			info.resolves[ 0 ].useApi = true;
+
+			tasks.resolvePostOpaqueImage = new ResolveImageTask( info );
+		}
+
 		imageMipTaskCreateInfo_t info {};
-		info.name = "MainColorDownsample";
+		info.name = "PostOpaqueDownsample";
 		info.context = renderContext;
 		info.resources = resources;
-		info.outputImage = resources->mainColorResolvedImage;
+		info.outputImage = resources->postOpaqueDownsample;
 		info.progressiveSampling = true;
-		info.progName = "DownSample";
+		info.progName = "SeparableGaussianBlur";
+		info.multiPass = true;
 		info.baseMip = 1;
 
 		tasks.mipTask = new ImageMipTask( info );
@@ -1283,7 +1303,15 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		mainPassClearTransition.clearColor0 = true;
 		mainPassClearTransition.color0 = vec4f( 1.0f, 0.0f, 1.0f, 1.0f );
 
-		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_MAIN_END, mainFbInfo, mainPassClearTransition ) );
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_OPAQUE_COLOR_BEGIN, DRAWPASS_OPAQUE_COLOR_END, mainFbInfo, mainPassClearTransition ) );
+
+		if( config.downsampleScene )
+		{
+			schedule->Link( tasks.resolvePostOpaqueImage );
+			schedule->Link( tasks.mipTask );
+		}
+
+		schedule->Link( new RenderTask( viewContext->renderViews[ 0 ], DRAWPASS_TRANS, DRAWPASS_TRANS, mainFbInfo ) );
 	}
 
 	if( config.useCubeViews )
@@ -1338,9 +1366,6 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 	if( config.bloom ) {
 		schedule->Link( tasks.bloomDownsampleTask );
 		schedule->Link( tasks.bloomUpsampleTask );
-	}
-	if( config.downsampleScene ) {
-		schedule->Link( tasks.mipTask );
 	}
 	if( config.gaussianBlur ) {
 		schedule->Link( tasks.gaussianTask );

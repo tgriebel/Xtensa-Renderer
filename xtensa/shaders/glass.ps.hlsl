@@ -22,8 +22,10 @@ psOutput_t PSMain( vsToPsInterpolators input )
     const float fresnel = F0 + ( 1.0f - F0 ) * pow( 1.0f - saturate( surfaceInput.NoV ), 5.0f );
 
     // Perturb the screen UV for fake refraction
+    const float maxDistortionOffset = 0.04f;
+    const float distortionStrength = ( saturate( material.ior )  - 1.0f ) * maxDistortionOffset; // Max UV offset, in screen fractions
     const float3 viewNormal = normalize( mul( (float3x3)view.viewMat, surfaceInput.N ) );
-    const float2 distortedUV = pixelUV + viewNormal.xy * material.transmissionFactor;
+    const float2 distortedUV = pixelUV + viewNormal.xy * distortionStrength;
 
     Texture2D sceneColorMips = localTextures[ 3 ];
     Texture2D rtReflectionImage = localTextures[ 4 ];
@@ -32,7 +34,7 @@ psOutput_t PSMain( vsToPsInterpolators input )
     sceneColorMips.GetDimensions( 0, sceneWidth, sceneHeight, sceneMipCount );
     const float mipLevel = surfaceInput.roughness * ( sceneMipCount - 1 );
 
-    const float3 transmitted = sceneColorMips.SampleLevel( bilinearSamplerClampEdge, distortedUV, mipLevel ).rgb * material.Tf;
+    const float3 transmitted = sceneColorMips.SampleLevel( bilinearSamplerClampEdge, distortedUV, mipLevel ).rgb;
     const float3 reflected = rtReflectionImage.Sample( bilinearSamplerClampEdge, pixelUV ).rgb;
 
     float4 outColor;
