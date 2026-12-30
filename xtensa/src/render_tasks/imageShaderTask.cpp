@@ -75,8 +75,9 @@ void ImageShaderTask::Init( const imageShaderCreateInfo_t& info )
 		{
 			assert( info.resources->tempColorImageHeap.GetAllocation() != VK_NULL_HANDLE );
 
-			// Single mip/layer since this is temp output
 			imageInfo_t tempInfo = imageInfo;
+
+			MipDimensions( m_mipLevel, imageInfo.width, imageInfo.height, &tempInfo.width, &tempInfo.height );
 			tempInfo.mipLevels = 1;
 			tempInfo.layers = 1;
 
