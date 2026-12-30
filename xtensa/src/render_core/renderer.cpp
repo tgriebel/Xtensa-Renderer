@@ -1512,10 +1512,12 @@ void Renderer::CreateFramebuffers()
 
 	// Downsampled Post-Opaque
 	{
+		const uint32_t minWidth = 16;
+
 		imageInfo_t info{ };
 		info.width = width;
 		info.height = height;
-		info.mipLevels = MipCount( info.width, info.height );
+		info.mipLevels = MipCountForMipWidth( info.width, info.height, minWidth );
 		info.layers = 1;
 		info.subsamples = IMAGE_SMP_1;
 		info.fmt = resources.mainColorImage->info.fmt;

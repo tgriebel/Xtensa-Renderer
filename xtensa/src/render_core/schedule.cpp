@@ -915,18 +915,23 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		info.multiPass = true;
 		info.baseMip = 1;
 
+		info.mipCount = Max( 1u, resources->postOpaqueDownsample->info.mipLevels - info.baseMip );
+
 		tasks.mipTask = new ImageMipTask( info );
 	}
 
 
 	if( config.bloom )
 	{
+		const uint32_t bloomMinMipWidth = 64;
+		const uint32_t bloomMipLevels = MipCountForMipWidth( displayWidth, displayHeight, bloomMinMipWidth );
+
 		// Create images
 		{
 			imageInfo_t info{};
 			info.width = displayWidth;
 			info.height = displayHeight;
-			info.mipLevels = MipCount( displayWidth, displayHeight );
+			info.mipLevels = bloomMipLevels;
 			info.layers = 1;
 			info.subsamples = IMAGE_SMP_1;
 			info.fmt = IMAGE_FMT_RGBA_16;
@@ -939,6 +944,8 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			);
 		}
 
+		const uint32_t bloomChainMipCount = Max( 1u, bloomMipLevels - 1 );
+
 		// First pass: Downsample
 		{
 			imageMipTaskCreateInfo_t info{};
@@ -948,7 +955,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.sourceImage = resources->mainColorResolvedImage;
 			info.outputImage = resources->bloom;
 			info.baseMip = 1;
-			info.mipCount = 4; // TODO: define relative to resolution
+			info.mipCount = bloomChainMipCount;
 			info.chainOutputToInput = true;
 			info.progName = "BloomDownsample";
 
@@ -971,7 +978,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.sourceImage = resources->bloom;
 			info.outputImage = resources->bloom; // Overwrite the previous downsampled values with upsampled ones
 			info.baseMip = 0;
-			info.mipCount = 4;
+			info.mipCount = bloomChainMipCount;
 			info.chainOutputToInput = true;
 			info.upsampleProcess = true;
 			info.progName = "BloomUpsample";
