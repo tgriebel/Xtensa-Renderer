@@ -32,7 +32,7 @@ struct imageMipTaskCreateInfo_t
 	uint32_t			viewId;											// For pairing to a RenderView
 	bool				useAPI;											// Use the API for MIP generation
 	bool				multiPass;										// Runs sequential shader passes (e.g. Separable Gaussian Blur)
-	bool				progressiveSampling;							// Chains output to input (e.g. any MIP chain generation)
+	bool				chainOutputToInput;								// Chains output to input (e.g. any MIP chain generation)
 	bool				upsampleProcess;								// Process from lower res MIP to higher
 };
 

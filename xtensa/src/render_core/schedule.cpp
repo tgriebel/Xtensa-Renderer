@@ -876,7 +876,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.resourceImages[ 1 ] = resources->previousLum;
 			info.outputImage = resources->currentLum;
 			info.mipCount = resources->currentLum->info.mipLevels;
-			info.progressiveSampling = true;
+			info.chainOutputToInput = true;
 			info.progName = "LuminanceDownsample";
 
 			tasks.luminanceSceneAvg = new ImageMipTask( info );
@@ -910,7 +910,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		info.context = renderContext;
 		info.resources = resources;
 		info.outputImage = resources->postOpaqueDownsample;
-		info.progressiveSampling = true;
+		info.chainOutputToInput = true;
 		info.progName = "SeparableGaussianBlur";
 		info.multiPass = true;
 		info.baseMip = 1;
@@ -949,7 +949,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.outputImage = resources->bloom;
 			info.baseMip = 1;
 			info.mipCount = 4; // TODO: define relative to resolution
-			info.progressiveSampling = true;
+			info.chainOutputToInput = true;
 			info.progName = "BloomDownsample";
 
 			tasks.bloomDownsampleTask = new ImageMipTask( info );
@@ -972,7 +972,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.outputImage = resources->bloom; // Overwrite the previous downsampled values with upsampled ones
 			info.baseMip = 0;
 			info.mipCount = 4;
-			info.progressiveSampling = true;
+			info.chainOutputToInput = true;
 			info.upsampleProcess = true;
 			info.progName = "BloomUpsample";
 			info.constants = &bloomUpsampleDefaults;
@@ -1003,7 +1003,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 		info.context = renderContext;
 		info.resources = resources;
 		info.outputImage = resources->cubeFbColorImage;
-		info.progressiveSampling = true;
+		info.chainOutputToInput = true;
 		info.baseMip = 1;
 
 		tasks.mipCubeTask = new ImageMipTask( info );

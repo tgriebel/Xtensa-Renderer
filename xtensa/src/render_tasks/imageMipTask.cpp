@@ -65,7 +65,7 @@ void ImageMipTask::Init( const imageMipTaskCreateInfo_t& info )
 
 	m_multiPass = info.multiPass;
 	m_useApi = ( m_progHdl == INVALID_HDL ) || info.useAPI;
-	m_progressiveSampling = info.progressiveSampling;
+	m_progressiveSampling = info.chainOutputToInput;
 	m_upsampleProcess = info.upsampleProcess;
 
 	// Images that are attached for sampling at all levels
