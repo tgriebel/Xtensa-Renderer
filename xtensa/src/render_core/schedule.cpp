@@ -70,7 +70,7 @@ SubScheduleTask* BuildDofSchedule( const renderConfig_t& config, RenderContext* 
 	const uint32_t N2 = ( N * N );
 
 	ShirleyConcentricSamplerGen sampler( 5 );
-	sampler.AddRange( 0, static_cast<float>( N ) );
+	sampler.SetGridSize( N );
 	for( uint32_t s = 0; s < N2; ++s )
 	{
 		dofBokehDefaults.samples[ s ] = sampler.Sample2D();
@@ -303,7 +303,7 @@ SubScheduleTask* BuildDofSchedule( const renderConfig_t& config, RenderContext* 
 			const uint32_t N = 7;
 			const uint32_t N2 = ( N * N );
 
-			sampler.AddRange( 0, static_cast<float>( N ) );
+			sampler.SetGridSize( N );
 			for( uint32_t s = 0; s < N2; ++s ) {
 				dofBokeh.samples[ s ] = sampler.Sample2D();
 			}
@@ -589,12 +589,12 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 
 			struct ssaoConstants_t
 			{
-				float		radius;      // World-space sampling radius (meters)
-				uint32_t	numSamples;  // Sample count — 8 (fast) to 32 (quality)
-				float		bias;        // Depth bias to prevent self-occlusion (meters)
-				float		strength;    // AO multiplier: 1 = standard, higher = darker
+				float		radius;
+				uint32_t	numSamples;
+				float		bias;
+				float		strength;
 				vec4f		sampleKernel[ maxSampleCount ];
-				vec2f		sampleNoise[ noiseSampleCount ];
+				vec4f		sampleNoise[ noiseSampleCount ]; // vec4 due to alignment requirements
 			};
 
 			ssaoConstants_t ssaoDefaults{};
@@ -604,9 +604,18 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			ssaoDefaults.strength = 1.5f;
 
 			UniformSamplerGen sampler;
-			sampler.AddRange( vec3f( -1.0f, -1.0f, 0.0f ), vec3f( 1.0f, 1.0f, 1.0f ) );
+
+			SphericalSamplerGen hemiSphereSampler( 1.0f, true );
+			hemiSphereSampler.SetPhiRange( 0.0f, PI / 2.0f );
 			for( uint32_t i = 0; i < maxSampleCount; ++i ) {
-				ssaoDefaults.sampleKernel[ i ] = vec4f( sampler.Sample3D(), 0.0f );
+				ssaoDefaults.sampleKernel[ i ] = vec4f( hemiSphereSampler.Sample3D(), 0.0f );
+			}
+
+			sampler.AddRange( vec2f( -1.0f, -1.0f ), vec2f( 1.0f, 1.0f ) );
+			for( uint32_t i = 0; i < noiseSampleCount; ++i )
+			{
+				const vec2f noiseVec = sampler.Sample2D();
+				ssaoDefaults.sampleNoise[ i ] = vec4f( noiseVec.x, noiseVec.y, 0.0f, 0.0f );
 			}
 
 			imageMipTaskCreateInfo_t info{};
@@ -617,6 +626,7 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 			info.progName = "SSAO";
 			info.resourceImages[ 0 ] = resources->depthStencilResolvedImage;
 			info.resourceImages[ 1 ] = resources->gBufferLayerResolvedImage0;
+			info.resourceImages[ 2 ] = resources->gBufferLayerResolvedImage1;
 			info.baseMip = 0;
 			info.viewId = viewContext->renderViews[ 0 ]->GetViewBufferUploadId();
 			info.constants = &ssaoDefaults;
