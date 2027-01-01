@@ -1387,7 +1387,7 @@ void Renderer::CreateFramebuffers()
 
 		resources.gBufferLayerImage1->Create(
 			info,
-			"FB_gBufferLayer", GPU_IMAGE_RW | GPU_IMAGE_STORAGE | GPU_IMAGE_TRANSFER_SRC, lifeTime
+			"FB_gBufferLayer1", GPU_IMAGE_RW | GPU_IMAGE_STORAGE | GPU_IMAGE_TRANSFER_SRC, lifeTime
 		);
 
 		info.fmt = IMAGE_FMT_RG_32_UINT;
