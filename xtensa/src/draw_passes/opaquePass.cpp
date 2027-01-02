@@ -16,7 +16,6 @@ void OpaquePass::Init( RenderContext* renderContext, FrameBuffer* frameBuffer )
 	m_stateBits |= GFX_STATE_CULL_MODE_BACK;
 	m_stateBits |= GFX_STATE_MRT_ENABLE;
 
-
 	codeImages.Resize( 5 );
 
 	SetFrameBuffer( frameBuffer );

@@ -494,7 +494,6 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 	}
 
 	// Prepass resolve
-	if( ForceDisableMSAA == false )
 	{
 		resolveTaskCreateInfo_t info{};
 		info.count = 3;
@@ -528,7 +527,6 @@ void BuildSceneSchedule( const renderConfig_t& config, RenderContext* renderCont
 	}
 
 	// Main scene resolve
-	if( ForceDisableMSAA == false )
 	{
 		resolveTaskCreateInfo_t info{};
 		info.count = 1;

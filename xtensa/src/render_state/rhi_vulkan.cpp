@@ -267,8 +267,10 @@ VkImageViewType vk_GetImageViewType( const imageType_t type )
 
 VkSampleCountFlagBits vk_GetSampleCount( const imageSamples_t sampleCount )
 {
-	switch ( sampleCount )
+	if( ForceDisableMSAA == false )
 	{
+		switch( sampleCount )
+		{
 		case IMAGE_SMP_1:			return VK_SAMPLE_COUNT_1_BIT;
 		case IMAGE_SMP_2:			return VK_SAMPLE_COUNT_2_BIT;
 		case IMAGE_SMP_4:			return VK_SAMPLE_COUNT_4_BIT;
@@ -277,6 +279,7 @@ VkSampleCountFlagBits vk_GetSampleCount( const imageSamples_t sampleCount )
 		case IMAGE_SMP_32:			return VK_SAMPLE_COUNT_32_BIT;
 		case IMAGE_SMP_64:			return VK_SAMPLE_COUNT_64_BIT;
 		default: assert( false );	break;
+		}
 	}
 	return VK_SAMPLE_COUNT_1_BIT;
 }

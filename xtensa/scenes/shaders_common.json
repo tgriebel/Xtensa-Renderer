@@ -11,6 +11,7 @@
       "name": "ResolveDepth",
       "vs": "fullscreen",
       "ps": "resolveDepth",
+	  "perms": ["msaa"],
 	  "bindset": "bindset_imageShader"
     },
     {

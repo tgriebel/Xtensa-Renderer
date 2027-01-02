@@ -172,6 +172,7 @@ public:
 		return HasFlags( m_stateBits, GFX_STATE_MRT_ENABLE ) && ( GetFrameBuffer()->ColorLayerCount() > 1 );
 	}
 
+
 	void RecordResourceBarriers( CommandList& cmdContext ) const;
 
 	ImageArray					codeImages;

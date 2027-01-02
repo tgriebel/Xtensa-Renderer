@@ -31,7 +31,20 @@ enum gfxStateBits_t : uint64_t
 	GFX_STATE_STENCIL_ENABLE	= ( 1 << 15 ),
 	GFX_STATE_COLOR_ENABLE		= ( 1 << 16 ),
 	GFX_STATE_MRT_ENABLE		= ( 1 << 17 ),
-	GFX_STATE_BIT_17			= ( 1 << 18 ),
+	GFX_STATE_BIT_18			= ( 1 << 18 ),
+	GFX_STATE_BIT_19			= ( 1 << 19 ),
+	GFX_STATE_BIT_20			= ( 1 << 20 ),
+	GFX_STATE_BIT_21			= ( 1 << 21 ),
+	GFX_STATE_BIT_22			= ( 1 << 22 ),
+	GFX_STATE_BIT_23			= ( 1 << 23 ),
+	GFX_STATE_BIT_24			= ( 1 << 24 ),
+	GFX_STATE_BIT_25			= ( 1 << 25 ),
+	GFX_STATE_BIT_26			= ( 1 << 26 ),
+	GFX_STATE_BIT_27			= ( 1 << 27 ),
+	GFX_STATE_BIT_28			= ( 1 << 28 ),
+	GFX_STATE_BIT_29			= ( 1 << 29 ),
+	GFX_STATE_BIT_30			= ( 1 << 30 ),
+	GFX_STATE_BIT_31			= ( 1 << 31 ),
 };
 DEFINE_ENUM_OPERATORS( gfxStateBits_t, uint64_t )
 

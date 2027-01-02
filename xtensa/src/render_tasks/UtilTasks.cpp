@@ -25,7 +25,7 @@ void ResolveImageTask::InitShaderTasks()
 {
 	for( uint32_t i = 0; i < m_count; ++i )
 	{
-		if( m_createInfo.resolves[ i ].useApi )
+		if( m_createInfo.resolves[ i ].useApi && ( ForceDisableMSAA == false ) )
 		{
 			m_shaderTasks[ i ] = nullptr;
 			continue;
@@ -42,7 +42,7 @@ void ResolveImageTask::InitShaderTasks()
 			info.name = "ResolveDepthSubTask";
 			info.clear = false;
 			info.progHdl = AssetLibGpuProgram::Handle( "ResolveDepth" );
-			info.permSet = shaderPermId_t::NONE;
+			info.permSet = ForceDisableMSAA ? shaderPermId_t::NONE : shaderPermId_t::MSAA;
 			info.outputImage = dstImage;
 			info.context = m_context;
 			info.resources = m_resources;
@@ -137,7 +137,7 @@ void ResolveImageTask::Execute( CommandList& context )
 
 	for ( uint32_t i = 0; i < m_count; ++i )
 	{
-		if( m_createInfo.resolves[ i ].useApi )
+		if( m_createInfo.resolves[ i ].useApi && ( ForceDisableMSAA == false ) )
 		{
 			ResolveImage( &context, m_createInfo.resolves[ i ].info );
 		}
