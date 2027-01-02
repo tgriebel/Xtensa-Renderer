@@ -5,6 +5,13 @@
 
 class CommandList;
 
+enum class swapBuffering_t : uint8_t
+{
+	SINGLE_FRAME,
+	MULTI_FRAME,
+};
+
+
 enum class resourceLifeTime_t : uint8_t
 {
 	TASK,

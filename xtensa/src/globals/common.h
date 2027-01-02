@@ -24,36 +24,9 @@
 	#include <GLFW/glfw3.h>
 #endif
 
-
-#include <iostream>
-#include <stdexcept>
-#include <cstdlib>
-#include <vector>
-#include <utility>
-#include <set>
-#include <cstdint>
-#include <algorithm>
-#include <fstream>
-#include <array>
-#include <thread>
-#include <chrono>
-#include <ctime>
-#include <ratio>
-#include <unordered_map>
-#include <stdlib.h>
-#include <math.h>
-#include <atomic>
-
-#include <GfxCore/math/vector.h>
-#include <GfxCore/image/color.h>
-#include <GfxCore/primitives/geom.h>
-#include <GfxCore/primitives/aabb.h>
-
 #include <SysCore/handle.h>
 #include <SysCore/common.h>
-#include <SysCore/array.h>
 #include <SysCore/timer.h>
-
 #include <SysCore/log.h>
 
 const uint32_t	DescriptorPoolMaxUniformBuffers	= 1024;
@@ -122,22 +95,3 @@ class GpuProgram;
 
 template<class AssetType>
 class Asset;
-
-enum class renderFlags_t : uint32_t
-{
-	NONE		= 0,
-	HIDDEN		= ( 1 << 0 ),
-	NO_SHADOWS	= ( 1 << 1 ),
-	WIREFRAME	= ( 1 << 2 ),	// FIXME: this needs to make a unique pipeline object if checked
-	DEBUG_SOLID	= ( 1 << 3 ),	// "
-	SKIP_OPAQUE	= ( 1 << 4 ),
-	OUTLINE		= ( 1 << 5 ),
-};
-DEFINE_ENUM_OPERATORS( renderFlags_t, uint32_t )
-
-
-enum class swapBuffering_t : uint8_t
-{
-	SINGLE_FRAME,
-	MULTI_FRAME,
-};

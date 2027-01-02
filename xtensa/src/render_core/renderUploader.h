@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
+
+#include <SysCore/array.h>
 
 #include "../render_resources/gpuBuffer.h"
 #include "../render_state/cmdContext.h"

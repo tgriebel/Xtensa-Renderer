@@ -2,6 +2,8 @@
 #include "../globals/common.h"
 #include "cmdContext.h"
 
+#include <vector>
+
 class Window;
 class ImageView;
 class FrameBuffer;

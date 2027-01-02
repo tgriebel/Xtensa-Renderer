@@ -2,6 +2,7 @@
 
 
 
+#include <SysCore/array.h>
 #include <SysCore/bitArray.h>
 #include "gpuImage.h"
 #include "../asset_types/image.h"

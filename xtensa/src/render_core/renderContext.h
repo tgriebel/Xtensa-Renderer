@@ -1,7 +1,9 @@
 #pragma once
 
 #include <initializer_list>
+#include <unordered_map>
 
+#include <SysCore/array.h>
 #include <SysCore/timer.h>
 
 #include "../globals/common.h"

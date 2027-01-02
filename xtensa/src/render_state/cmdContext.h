@@ -2,6 +2,10 @@
 
 
 
+#include <vector>
+
+#include <GfxCore/math/vector.h>
+
 #include "../globals/common.h"
 #include "../render_core/GpuSync.h"
 
@@ -13,6 +17,7 @@ class ImageView;
 class GpuImage;
 class FrameBuffer;
 struct imageSubResourceView_t;
+enum class swapBuffering_t : uint8_t;
 struct copyImageParms_t;
 struct resolveImageInfo_t;
 

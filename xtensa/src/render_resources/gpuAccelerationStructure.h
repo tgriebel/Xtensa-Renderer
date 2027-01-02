@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "../globals/common.h"
 #include "../render_core/renderResource.h"
 #include "gpuBuffer.h"

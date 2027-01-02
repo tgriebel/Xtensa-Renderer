@@ -10,6 +10,8 @@
 
 #ifdef SHADER_STRUCTS_CPP
 #include <cassert>
+#include <GfxCore/math/vector.h>
+#include <GfxCore/math/matrix.h>
 #define float4x4 mat4x4f
 #define float3x3 mat3x3f
 #define float2x2 mat2x2f

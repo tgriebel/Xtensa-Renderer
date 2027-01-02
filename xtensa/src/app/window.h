@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+#include <GfxCore/math/vector.h>
 #include "../globals/common.h"
 #include "input.h"
 

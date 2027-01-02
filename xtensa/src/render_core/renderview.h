@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <SysCore/array.h>
 #include "../scene/sceneBase.h"
 #include "../globals/common.h"
 #include "../globals/drawGroup.h"

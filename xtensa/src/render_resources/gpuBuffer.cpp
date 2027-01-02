@@ -1,3 +1,5 @@
+#include <GfxCore/core/common.h>
+
 #include "gpuBuffer.h"
 #include "../render_state/deviceContext.h"
 

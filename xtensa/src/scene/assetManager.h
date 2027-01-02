@@ -3,6 +3,7 @@
 #include "../asset_types/asset.h"
 #include "../asset_types/assetLib.h"
 #include <cassert>
+#include <vector>
 
 class AssetManager
 {
