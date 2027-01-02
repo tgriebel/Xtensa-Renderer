@@ -1,6 +1,8 @@
 #include "globals.h"
 #include "util.h"
 
+#define USE_ACES 1
+
 struct postProcess_t
 {
     float4 padding;
@@ -75,10 +77,33 @@ float3 ApplyBloom( const Texture2D bloomTexture, const float3 sceneColor, const 
 }
 
 
+// Narkowicz's fitted approximation of ACES tonemap
+// https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+float3 ApplyAcesFilm( const float3 x )
+{
+	const float a = 2.51f;
+	const float b = 0.03f;
+	const float c = 2.43f;
+	const float d = 0.59f;
+	const float e = 0.14f;
+	return saturate( ( x * ( a * x + b ) ) / ( x * ( c * x + d ) + e ) );
+}
+
+
+// Reinhard tonemap
+// https://filmicworlds.com/blog/filmic-tonemapping-operators/
+float3 ApplyReinhard( const float3 hdrColor, const float whitePoint )
+{
+    const float whitePointSquared = whitePoint * whitePoint;
+    const float3 mappedColor = hdrColor * ( 1.0f + hdrColor / whitePointSquared ) / ( 1.0f + hdrColor );
+
+    return mappedColor;
+}
+
+
 float3 ApplyTonemap( const Texture2D luminanceTexture, const float3 sceneColor )
 {
 	const float middleGrey = globals.exposure.x;
-	const float whitePoint = globals.exposure.z;
 	const float darkLimit  = globals.exposure.w;
 
 	const float reinhardAlpha = clamp( middleGrey, 0.045f, 0.72f ); // Suggested middle-grey range from reinhard paper
@@ -94,10 +119,12 @@ float3 ApplyTonemap( const Texture2D luminanceTexture, const float3 sceneColor )
 		tonemapColor *= exposure;
 	}
 
-	const float whitePoint2 = whitePoint * whitePoint;
-    tonemapColor = tonemapColor * ( 1.0f + tonemapColor / whitePoint2 ) / ( 1.0f + tonemapColor );
-
-	return tonemapColor;
+#ifdef USE_ACES
+    return ApplyAcesFilm( tonemapColor );
+#else
+    const float whitePoint = globals.exposure.z;
+    return ApplyReinhard( tonemapColor, whitePoint );
+#endif
 }
 
 
